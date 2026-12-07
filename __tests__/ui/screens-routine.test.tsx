@@ -86,17 +86,16 @@ describe('Routine detail: daily_4', () => {
     expect(screen.getByText('3 steps')).toBeTruthy();
   });
 
-  it('marks the evidence row and the start button as not built yet', async () => {
+  it('opens the safe evidence modal and enables Start session', async () => {
     await render(withSafeArea(<RoutineDetailScreen />));
 
     const start = screen.getByTestId('routine-start');
-    expect(start.props.accessibilityState).toMatchObject({ disabled: true });
-    expect(start.props.accessibilityHint).toBe('Not built yet');
+    expect(start.props.accessibilityState).toMatchObject({ disabled: false });
 
     const evidence = screen.getByTestId('routine-evidence-row');
-    expect(evidence.props.accessibilityLabel).toBe('About the evidence. Not built yet.');
-    expect(evidence.props.onPress).toBeUndefined();
-    expect(screen.getAllByText('Not built yet').length).toBeGreaterThanOrEqual(2);
+    expect(evidence.props.accessibilityRole).toBe('button');
+    await fireEvent.press(evidence);
+    expect(screen.getByTestId('routine-evidence-modal')).toBeTruthy();
   });
 
   it('goes back from the hero header', async () => {

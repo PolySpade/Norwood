@@ -40,14 +40,122 @@ export default function RootLayout() {
   return (
     <ThemeProvider value={toNavigationTheme(theme)}>
       <DatabaseGate onSettled={onDatabaseSettled} renderError={() => <DatabaseErrorScreen />}>
-        {/* (onboarding) exists but is not wired in until phase 2. */}
         <Stack screenOptions={{ headerShown: false }}>
           <Stack.Screen name="(tabs)" />
+          <Stack.Screen name="(onboarding)" />
           <Stack.Screen
             name="profile"
             options={{
               headerShown: true,
               // The screen draws its own title.
+              title: '',
+              headerBackTitle: t('common.back'),
+              headerBackButtonDisplayMode: 'minimal',
+              headerShadowVisible: false,
+              headerStyle: { backgroundColor: theme.colors.bgBase },
+              headerTintColor: theme.colors.textPrimary,
+            }}
+          />
+          <Stack.Screen
+            name="care/index"
+            options={{
+              headerShown: true,
+              title: '',
+              headerBackTitle: t('common.back'),
+              headerBackButtonDisplayMode: 'minimal',
+              headerShadowVisible: false,
+              headerStyle: { backgroundColor: theme.colors.bgBase },
+              headerTintColor: theme.colors.textPrimary,
+            }}
+          />
+          <Stack.Screen
+            name="care/[id]"
+            options={{
+              headerShown: true,
+              title: '',
+              headerBackTitle: t('common.back'),
+              headerBackButtonDisplayMode: 'minimal',
+              headerShadowVisible: false,
+              headerStyle: { backgroundColor: theme.colors.bgBase },
+              headerTintColor: theme.colors.textPrimary,
+            }}
+          />
+          <Stack.Screen
+            name="care/custom"
+            options={{
+              headerShown: true,
+              title: '',
+              headerBackTitle: t('common.back'),
+              headerBackButtonDisplayMode: 'minimal',
+              headerShadowVisible: false,
+              headerStyle: { backgroundColor: theme.colors.bgBase },
+              headerTintColor: theme.colors.textPrimary,
+            }}
+          />
+          <Stack.Screen
+            name="treatments/index"
+            options={{
+              headerShown: true,
+              title: '',
+              headerBackTitle: t('common.back'),
+              headerBackButtonDisplayMode: 'minimal',
+              headerShadowVisible: false,
+              headerStyle: { backgroundColor: theme.colors.bgBase },
+              headerTintColor: theme.colors.textPrimary,
+            }}
+          />
+          <Stack.Screen
+            name="treatments/add"
+            options={{
+              headerShown: true,
+              title: '',
+              headerBackTitle: t('common.back'),
+              headerBackButtonDisplayMode: 'minimal',
+              headerShadowVisible: false,
+              headerStyle: { backgroundColor: theme.colors.bgBase },
+              headerTintColor: theme.colors.textPrimary,
+            }}
+          />
+          <Stack.Screen
+            name="treatments/[id]"
+            options={{
+              headerShown: true,
+              title: '',
+              headerBackTitle: t('common.back'),
+              headerBackButtonDisplayMode: 'minimal',
+              headerShadowVisible: false,
+              headerStyle: { backgroundColor: theme.colors.bgBase },
+              headerTintColor: theme.colors.textPrimary,
+            }}
+          />
+          <Stack.Screen
+            name="treatments/side-effects"
+            options={{
+              headerShown: true,
+              title: '',
+              headerBackTitle: t('common.back'),
+              headerBackButtonDisplayMode: 'minimal',
+              headerShadowVisible: false,
+              headerStyle: { backgroundColor: theme.colors.bgBase },
+              headerTintColor: theme.colors.textPrimary,
+            }}
+          />
+          <Stack.Screen
+            name="photos/index"
+            options={{
+              headerShown: true,
+              title: '',
+              headerBackTitle: t('common.back'),
+              headerBackButtonDisplayMode: 'minimal',
+              headerShadowVisible: false,
+              headerStyle: { backgroundColor: theme.colors.bgBase },
+              headerTintColor: theme.colors.textPrimary,
+            }}
+          />
+          <Stack.Screen
+            name="routine/play/[id]"
+            options={{
+              headerShown: true,
               title: '',
               headerBackTitle: t('common.back'),
               headerBackButtonDisplayMode: 'minimal',

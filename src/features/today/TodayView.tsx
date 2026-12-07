@@ -8,6 +8,7 @@ import {
   User,
   type LucideIcon,
 } from '@/ui/icons';
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
@@ -39,8 +40,10 @@ export type TodayViewProps = {
   massageRoutines: readonly MassageRoutineListItem[];
   onOpenProfile: () => void;
   onOpenRoutine: (id: string) => void;
-  /** Phase 3: opens a timeline item. Rows are not pressable without it. */
+  /** Phase 3: opens or toggles a timeline item. Rows are not pressable without it. */
   onOpenTimelineItem?: (id: string) => void;
+  /** Additional sections rendered below the massage routines card. */
+  extraSections?: ReactNode;
 };
 
 const KIND_ICONS: Record<TimelineKind, LucideIcon> = {
@@ -54,8 +57,7 @@ const KIND_ICONS: Record<TimelineKind, LucideIcon> = {
 
 /**
  * The Today screen, drawn from a summary. Presentational: it reads no clock
- * and no database, so it can be shown empty (the real screen until phase 3)
- * or populated (tests, style gallery).
+ * and no database, so it can be shown empty or populated (tests, style gallery).
  */
 export function TodayView({
   summary,
@@ -64,6 +66,7 @@ export function TodayView({
   onOpenProfile,
   onOpenRoutine,
   onOpenTimelineItem,
+  extraSections,
 }: TodayViewProps) {
   const theme = useTheme();
   const { t, i18n } = useTranslation();
@@ -213,6 +216,7 @@ export function TodayView({
           </View>
         </SectionCard>
       ) : null}
+      {extraSections}
     </Screen>
   );
 }

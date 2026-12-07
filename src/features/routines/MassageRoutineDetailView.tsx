@@ -1,12 +1,15 @@
-import { BookOpen, Lock } from '@/ui/icons';
+import { BookOpen, ExternalLink, Play } from '@/ui/icons';
+import * as WebBrowser from 'expo-web-browser';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, View } from 'react-native';
+import { Modal, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
   GradeBadge,
   HeroHeader,
   ListRow,
+  NotMedicalAdviceFooter,
   PillButton,
   PlaceholderArt,
   Screen,
@@ -16,12 +19,18 @@ import {
 } from '@/ui/components';
 import { maxContentWidth, useTheme } from '@/ui/theme';
 
+import {
+  buildSafeMassageEvidenceSheet,
+  type MassageTrackingSummary,
+} from './massagePlayer';
 import { splitDuration, type MassageRoutineDetail } from './massageRoutineDetail';
 
 const THUMBNAIL_SIZE = 56;
 
 export type MassageRoutineDetailViewProps = {
   routine: MassageRoutineDetail;
+  tracking?: MassageTrackingSummary;
+  onStart?: () => void;
   onBack: () => void;
 };
 
@@ -30,12 +39,19 @@ export type MassageRoutineDetailViewProps = {
  * comes from the content database through the view-model; the strings here
  * are headings, units and controls only.
  */
-export function MassageRoutineDetailView({ routine, onBack }: MassageRoutineDetailViewProps) {
+export function MassageRoutineDetailView({
+  routine,
+  tracking,
+  onStart,
+  onBack,
+}: MassageRoutineDetailViewProps) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const { t } = useTranslation();
+  const [evidenceOpen, setEvidenceOpen] = useState(false);
 
   const length = t('routine.length', { minutes: routine.minutes });
+  const evidenceSheet = evidenceOpen ? buildSafeMassageEvidenceSheet(routine.id) : null;
 
   const formatDuration = (totalSeconds: number) => {
     const { minutes, seconds } = splitDuration(totalSeconds);
@@ -85,8 +101,6 @@ export function MassageRoutineDetailView({ routine, onBack }: MassageRoutineDeta
             items={[
               { label: t('routine.stats.length'), value: length },
               { label: t('routine.stats.frequency'), value: routine.frequency },
-              // TODO(content): when the evidence entry is hidden or missing
-              // there is no grade to show; the cell then holds a dash.
               { label: t('routine.stats.grade'), value: routine.grade?.grade ?? '–' },
             ]}
           />
@@ -99,7 +113,12 @@ export function MassageRoutineDetailView({ routine, onBack }: MassageRoutineDeta
               <View
                 accessibilityElementsHidden
                 importantForAccessibility="no-hide-descendants"
-                style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.s12, flex: 1 }}>
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: theme.spacing.s12,
+                  flex: 1,
+                }}>
                 <GradeBadge grade={routine.grade.grade} label={gradeLabel} />
                 <Text variant="caption" tone="secondary" style={{ flex: 1 }}>
                   {routine.grade.meaning}
@@ -109,16 +128,28 @@ export function MassageRoutineDetailView({ routine, onBack }: MassageRoutineDeta
           ) : null}
         </SectionCard>
 
+        {tracking ? (
+          <SectionCard testID="routine-tracking" title={t('routine.tracking.title')}>
+            {/* Neutral stats per massage.tracking.copy_rule: no hours target or result promise. */}
+            <StatTriplet
+              items={[
+                { label: t('routine.tracking.thisWeek'), value: String(tracking.sessionsThisWeek) },
+                { label: t('routine.tracking.streak'), value: String(tracking.streak) },
+                {
+                  label: t('routine.tracking.totalHours'),
+                  value: t('routine.tracking.hoursUnit', { hours: tracking.totalHours }),
+                },
+              ]}
+            />
+          </SectionCard>
+        ) : null}
+
         <SectionCard testID="routine-nav">
-          {/* The evidence sheet is phase 4. Until it exists the row says so
-              and is not pressable. "What the label says" applies to treatment
-              presets only, so it has no row here. */}
           <ListRow
             testID="routine-evidence-row"
             icon={BookOpen}
             title={t('routine.evidence')}
-            caption={t('routine.notBuiltYet')}
-            accessibilityLabel={t('routine.unavailableRow', { title: t('routine.evidence') })}
+            onPress={() => setEvidenceOpen(true)}
           />
         </SectionCard>
 
@@ -159,21 +190,93 @@ export function MassageRoutineDetailView({ routine, onBack }: MassageRoutineDeta
           </View>
         </SectionCard>
 
-        {/* The guided player is phase 4: the button is present but disabled,
-            with a lock icon and a caption so the state is not colour alone. */}
-        <View style={{ gap: theme.spacing.s8 }}>
-          <PillButton
-            testID="routine-start"
-            label={t('routine.start')}
-            leadingIcon={Lock}
-            disabled
-            accessibilityHint={t('routine.notBuiltYet')}
-          />
-          <Text variant="caption" tone="secondary" style={{ textAlign: 'center' }}>
-            {t('routine.notBuiltYet')}
-          </Text>
-        </View>
+        <PillButton
+          testID="routine-start"
+          label={t('routine.start')}
+          leadingIcon={Play}
+          onPress={onStart}
+          disabled={!onStart}
+        />
       </View>
+
+      <Modal
+        visible={evidenceOpen}
+        animationType="slide"
+        onRequestClose={() => setEvidenceOpen(false)}>
+        <Screen testID="routine-evidence-modal" edges={['top', 'left', 'right', 'bottom']}>
+          <Text variant="title">{t('routine.evidenceSheet.title')}</Text>
+          {evidenceSheet ? (
+            <>
+              <SectionCard title={t('routine.about')}>
+                <Text>{evidenceSheet.honestSummary}</Text>
+                <Text variant="label" tone="secondary">
+                  {t('routine.fidelityHeading')}
+                </Text>
+                <Text>{evidenceSheet.fidelity}</Text>
+              </SectionCard>
+
+              {evidenceSheet.study ? (
+                <SectionCard title={t('routine.evidenceSheet.studyGroup')}>
+                  <Text>{evidenceSheet.study.who}</Text>
+                  {evidenceSheet.study.findings ? (
+                    <>
+                      <Text variant="label" tone="secondary">
+                        {t('routine.evidenceSheet.findings')}
+                      </Text>
+                      <Text>{evidenceSheet.study.findings}</Text>
+                    </>
+                  ) : null}
+                  {evidenceSheet.study.notReported.length > 0 ? (
+                    <>
+                      <Text variant="label" tone="secondary">
+                        {t('routine.evidenceSheet.notReported')}
+                      </Text>
+                      {evidenceSheet.study.notReported.map((item) => (
+                        <Text key={item}>• {item}</Text>
+                      ))}
+                    </>
+                  ) : null}
+                </SectionCard>
+              ) : null}
+
+              {evidenceSheet.interventionSummary ? (
+                <SectionCard title={t('routine.evidenceSheet.summary')}>
+                  <Text>{evidenceSheet.interventionSummary}</Text>
+                  {evidenceSheet.interventionLimitations ? (
+                    <>
+                      <Text variant="label" tone="secondary">
+                        {t('routine.evidenceSheet.limitations')}
+                      </Text>
+                      <Text>{evidenceSheet.interventionLimitations}</Text>
+                    </>
+                  ) : null}
+                </SectionCard>
+              ) : null}
+
+              {evidenceSheet.sources.length > 0 ? (
+                <SectionCard title={t('common.sources')}>
+                  {evidenceSheet.sources.map((url) => (
+                    <ListRow
+                      key={url}
+                      icon={ExternalLink}
+                      title={t('common.openSource')}
+                      caption={url}
+                      onPress={() => void WebBrowser.openBrowserAsync(url)}
+                    />
+                  ))}
+                </SectionCard>
+              ) : null}
+            </>
+          ) : null}
+          <NotMedicalAdviceFooter />
+          <PillButton
+            testID="routine-evidence-close"
+            variant="secondary"
+            label={t('common.close')}
+            onPress={() => setEvidenceOpen(false)}
+          />
+        </Screen>
+      </Modal>
     </ScrollView>
   );
 }

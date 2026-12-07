@@ -1,23 +1,357 @@
 import { useRouter } from 'expo-router';
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Modal, TextInput, View } from 'react-native';
 
+import { useAppStore } from '@/data/appStore';
+import { toLocalDate } from '@/db/helpers';
+import type { DayOfWeek } from '@/db/schema';
+import { listDatabaseHabitCatalog, type WashDaySlotId } from '@/features/habits/catalog';
+import { parseMinutes } from '@/features/habits/reminders';
+import { calculateForgivingStreak } from '@/features/habits/streaks';
 import { listMassageRoutines } from '@/features/routines/massageRoutineDetail';
 import { TodayView } from '@/features/today/TodayView';
-import { EMPTY_TODAY_INPUT, greetingPeriod, summarizeToday } from '@/features/today/todaySummary';
-
-// Habits, routine runs and check-ins arrive in phases 3-7. Until they exist
-// the screen shows real zeros and empty states, never sample data.
-const SUMMARY = summarizeToday(EMPTY_TODAY_INPUT);
+import {
+  greetingPeriod,
+  summarizeToday,
+  type TimelineItemInput,
+  type TimelineKind,
+} from '@/features/today/todaySummary';
+import {
+  Badge,
+  Chip,
+  ListRow,
+  PillButton,
+  Screen,
+  SectionCard,
+  Text,
+} from '@/ui/components';
+import { ArrowDown, ArrowUp, Check, Droplets, Pill, Plus } from '@/ui/icons';
+import { useTheme } from '@/ui/theme';
 
 export default function TodayScreen() {
   const router = useRouter();
+  const theme = useTheme();
+  const { t } = useTranslation();
+
+  const todayDate = new Date();
+  const today = toLocalDate(todayDate);
+  const dow = todayDate.getDay() as DayOfWeek;
+
+  const habits = useAppStore((s) => s.habits);
+  const habitLogs = useAppStore((s) => s.habitLogs);
+  const routineRuns = useAppStore((s) => s.routineRuns);
+  const treatments = useAppStore((s) => s.treatments);
+  const treatmentLogs = useAppStore((s) => s.treatmentLogs);
+  const morningCheckins = useAppStore((s) => s.morningCheckins);
+  const eveningCheckins = useAppStore((s) => s.eveningCheckins);
+  const washDayEnabled = useAppStore((s) => s.washDayEnabled);
+  const washDayOrder = useAppStore((s) => s.washDayOrder);
+  const toggleHabitDone = useAppStore((s) => s.toggleHabitDone);
+  const addHabit = useAppStore((s) => s.addHabit);
+  const setWashDayEnabled = useAppStore((s) => s.setWashDayEnabled);
+  const reorderWashDaySlot = useAppStore((s) => s.reorderWashDaySlot);
+  const logTreatmentTaken = useAppStore((s) => s.logTreatmentTaken);
+
+  const [addHabitOpen, setAddHabitOpen] = useState(false);
+  const [customHabitName, setCustomHabitName] = useState('');
+  const [customHabitTime, setCustomHabitTime] = useState('09:00');
+
+  const catalog = listDatabaseHabitCatalog();
+
+  const activeHabitsToday = habits.filter((h) => !h.archived && h.daysOfWeek.includes(dow));
+
+  const activeTreatmentsToday = treatments.filter((tr) => {
+    if (tr.endedAt !== null || tr.paused) return false;
+    if (tr.schedule.kind === 'weekdays') return tr.schedule.days.includes(dow);
+    return true;
+  });
+
+  const hasKetoconazoleToday = activeTreatmentsToday.some(
+    (tr) => tr.presetId === 'ketoconazole_shampoo'
+  );
+
+  const timeline: TimelineItemInput[] = [];
+
+  for (const h of activeHabitsToday) {
+    const done = habitLogs.some(
+      (l) => l.habitId === h.id && l.localDate === today && l.status === 'done'
+    );
+    const kind: TimelineKind =
+      h.sourceCollection === 'massage'
+        ? 'massage'
+        : h.sourceId === 'progress_photo'
+          ? 'photos'
+          : h.sourceId === 'sleep_checkin' || h.sourceId === 'stress_checkin'
+            ? 'checkin'
+            : 'habit';
+    timeline.push({
+      id: `habit:${h.id}`,
+      title: h.name,
+      kind,
+      minutesOfDay: h.timeOfDay ? parseMinutes(h.timeOfDay) : 9 * 60,
+      done,
+    });
+  }
+
+  for (const tr of activeTreatmentsToday) {
+    const done = treatmentLogs.some((l) => l.treatmentId === tr.id && l.localDate === today);
+    const firstTime =
+      tr.schedule.kind !== 'as_directed' && tr.schedule.times.length > 0
+        ? parseMinutes(tr.schedule.times[0]!)
+        : 20 * 60;
+    timeline.push({
+      id: `treatment:${tr.id}`,
+      title: tr.name,
+      kind: 'treatment',
+      minutesOfDay: firstTime,
+      done,
+    });
+  }
+
+  const routinesPlanned = timeline.length;
+  const routinesDone = timeline.filter((item) => item.done).length;
+
+  const massageMinutesDone = Math.round(
+    routineRuns
+      .filter((r) => r.routineKind === 'massage' && r.status === 'completed' && r.localDate === today)
+      .reduce((acc, r) => acc + r.durationSeconds, 0) / 60
+  );
+
+  const checkInsDone =
+    (morningCheckins.some((c) => c.localDate === today) ? 1 : 0) +
+    (eveningCheckins.some((c) => c.localDate === today) ? 1 : 0);
+
+  const summary = summarizeToday({
+    routinesPlanned,
+    routinesDone,
+    massageMinutesPlanned: 0,
+    massageMinutesDone,
+    checkInsPlanned: 0,
+    checkInsDone,
+    timeline,
+  });
+
+  const streakDates = [
+    ...habitLogs.filter((l) => l.status === 'done').map((l) => l.localDate),
+    ...routineRuns.filter((r) => r.status === 'completed').map((r) => r.localDate),
+    ...treatmentLogs.map((l) => l.localDate),
+  ];
+  const overallStreak = calculateForgivingStreak({ completedDates: streakDates, today });
+
+  const handleOpenTimelineItem = (timelineId: string) => {
+    if (timelineId.startsWith('habit:')) {
+      const habitId = timelineId.slice('habit:'.length);
+      toggleHabitDone(habitId, today);
+      return;
+    }
+    if (timelineId.startsWith('treatment:')) {
+      const trId = timelineId.slice('treatment:'.length);
+      logTreatmentTaken(trId);
+    }
+  };
+
+  const washSlotLabel = (slot: WashDaySlotId): string => {
+    switch (slot) {
+      case 'massage_or_oil':
+        return t('today.washDay.slotMassageOrOil');
+      case 'shampoo':
+        return hasKetoconazoleToday
+          ? t('today.washDay.slotShampooKeto')
+          : t('today.washDay.slotShampoo');
+      case 'dry':
+        return t('today.washDay.slotDry');
+      case 'topical_treatment':
+        return t('today.washDay.slotTopical');
+    }
+  };
 
   return (
-    <TodayView
-      summary={SUMMARY}
-      greeting={greetingPeriod(new Date())}
-      massageRoutines={listMassageRoutines()}
-      onOpenProfile={() => router.push('/profile')}
-      onOpenRoutine={(id) => router.push({ pathname: '/routine/[id]', params: { id } })}
-    />
+    <>
+      <TodayView
+        summary={summary}
+        greeting={greetingPeriod(todayDate)}
+        massageRoutines={listMassageRoutines()}
+        onOpenProfile={() => router.push('/profile')}
+        onOpenRoutine={(id) => router.push({ pathname: '/routine/[id]', params: { id } })}
+        onOpenTimelineItem={handleOpenTimelineItem}
+        extraSections={
+          <View style={{ gap: theme.layout.cardGap }}>
+            {/* Habits & forgiving streak */}
+            <SectionCard testID="today-habits-card" title={t('today.habits.title')}>
+              {overallStreak.currentStreak > 0 ? (
+                <Badge
+                  label={t('today.habits.streak', { count: overallStreak.currentStreak })}
+                />
+              ) : null}
+              <Text variant="caption" tone="secondary">
+                {t('today.habits.streakRule')}
+              </Text>
+              <PillButton
+                testID="today-add-habit"
+                variant="secondary"
+                leadingIcon={Plus}
+                label={t('today.habits.addHabit')}
+                onPress={() => setAddHabitOpen(true)}
+              />
+            </SectionCard>
+
+            {/* Wash-day sequence ("a common sequence", reorderable) */}
+            <SectionCard testID="today-wash-day-card" title={t('today.washDay.title')}>
+              <Text variant="caption" tone="secondary">
+                {t('today.washDay.subtitle')}
+              </Text>
+              <Chip
+                testID="today-wash-day-toggle"
+                label={
+                  washDayEnabled ? t('today.washDay.toggleOn') : t('today.washDay.toggleOff')
+                }
+                selected={washDayEnabled}
+                onPress={() => setWashDayEnabled(!washDayEnabled)}
+              />
+              {washDayEnabled ? (
+                <View style={{ gap: theme.spacing.s8 }}>
+                  {washDayOrder.map((slot, idx) => (
+                    <View
+                      key={slot}
+                      style={{
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        gap: theme.spacing.s8,
+                        backgroundColor: theme.colors.bgCardRaised,
+                        padding: theme.spacing.s12,
+                        borderRadius: theme.radius.inner,
+                      }}>
+                      <Text style={{ flex: 1 }}>
+                        {idx + 1}. {washSlotLabel(slot)}
+                      </Text>
+                      <PillButton
+                        variant="secondary"
+                        leadingIcon={ArrowUp}
+                        label=""
+                        accessibilityLabel={t('today.washDay.moveUp')}
+                        disabled={idx === 0}
+                        onPress={() => reorderWashDaySlot(idx, 'up')}
+                      />
+                      <PillButton
+                        variant="secondary"
+                        leadingIcon={ArrowDown}
+                        label=""
+                        accessibilityLabel={t('today.washDay.moveDown')}
+                        disabled={idx === washDayOrder.length - 1}
+                        onPress={() => reorderWashDaySlot(idx, 'down')}
+                      />
+                    </View>
+                  ))}
+                </View>
+              ) : null}
+            </SectionCard>
+
+            {/* Quick links to Care routines & Treatments */}
+            <SectionCard>
+              <ListRow
+                testID="today-open-care"
+                icon={Droplets}
+                title={t('today.care.title')}
+                caption={t('today.care.openAll')}
+                onPress={() => router.push('/care')}
+              />
+              <ListRow
+                testID="today-open-treatments"
+                icon={Pill}
+                title={t('today.treatments.title')}
+                caption={t('today.treatments.openAll')}
+                onPress={() => router.push('/treatments')}
+              />
+            </SectionCard>
+          </View>
+        }
+      />
+
+      <Modal visible={addHabitOpen} animationType="slide" onRequestClose={() => setAddHabitOpen(false)}>
+        <Screen testID="add-habit-modal" edges={['top', 'left', 'right', 'bottom']}>
+          <Text variant="title">{t('today.habits.addHabit')}</Text>
+
+          <SectionCard title={t('today.habits.customHabit')}>
+            <TextInput
+              testID="custom-habit-name"
+              value={customHabitName}
+              onChangeText={setCustomHabitName}
+              placeholder={t('today.habits.habitNamePlaceholder')}
+              placeholderTextColor={theme.colors.textSecondary}
+              style={{
+                backgroundColor: theme.colors.bgCardRaised,
+                color: theme.colors.textPrimary,
+                padding: theme.spacing.s12,
+                borderRadius: theme.radius.inner,
+                minHeight: theme.minTouchTarget,
+              }}
+            />
+            <TextInput
+              testID="custom-habit-time"
+              value={customHabitTime}
+              onChangeText={setCustomHabitTime}
+              placeholder={t('today.habits.timePlaceholder')}
+              placeholderTextColor={theme.colors.textSecondary}
+              style={{
+                backgroundColor: theme.colors.bgCardRaised,
+                color: theme.colors.textPrimary,
+                padding: theme.spacing.s12,
+                borderRadius: theme.radius.inner,
+                minHeight: theme.minTouchTarget,
+              }}
+            />
+            <PillButton
+              testID="custom-habit-save"
+              label={t('common.add')}
+              disabled={!customHabitName.trim()}
+              onPress={() => {
+                addHabit({
+                  sourceKind: 'user',
+                  name: customHabitName.trim(),
+                  timeOfDay: /^\d{2}:\d{2}$/.test(customHabitTime) ? customHabitTime : '09:00',
+                  reminderEnabled: true,
+                });
+                setCustomHabitName('');
+                setAddHabitOpen(false);
+              }}
+            />
+          </SectionCard>
+
+          <SectionCard title={t('today.habits.fromLibrary')}>
+            <View style={{ gap: theme.spacing.s8 }}>
+              {catalog.map((item) => {
+                const alreadyAdded = habits.some((h) => h.sourceId === item.sourceId);
+                return (
+                  <ListRow
+                    key={`${item.collection}:${item.sourceId}`}
+                    icon={alreadyAdded ? Check : Plus}
+                    title={item.name}
+                    onPress={() => {
+                      if (!alreadyAdded) {
+                        addHabit({
+                          sourceKind: 'database',
+                          sourceCollection: item.collection,
+                          sourceId: item.sourceId,
+                          name: item.name,
+                          reminderEnabled: true,
+                        });
+                      }
+                      setAddHabitOpen(false);
+                    }}
+                  />
+                );
+              })}
+            </View>
+          </SectionCard>
+
+          <PillButton
+            variant="secondary"
+            label={t('common.close')}
+            onPress={() => setAddHabitOpen(false)}
+          />
+        </Screen>
+      </Modal>
+    </>
   );
 }

@@ -10,19 +10,22 @@ import { useTheme } from '@/ui/theme';
 
 import { useReduceMotion } from './useReduceMotion';
 
+export type AddSheetAction = 'routine' | 'checkin' | 'photos' | 'treatment';
+
 export type AddSheetProps = {
   visible: boolean;
   onClose: () => void;
+  onSelectAction?: (action: AddSheetAction) => void;
 };
 
 /** Far enough to start fully below any phone screen. */
 const OFFSCREEN = 600;
 
 /**
- * The sheet behind the "+" button. Its four actions belong to later build
- * phases, so each row says it is not built yet and does nothing when pressed.
+ * The sheet behind the "+" button. Opens routines, check-ins, photo sessions,
+ * or treatment setup.
  */
-export function AddSheet({ visible, onClose }: AddSheetProps) {
+export function AddSheet({ visible, onClose, onSelectAction }: AddSheetProps) {
   const theme = useTheme();
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
@@ -59,12 +62,37 @@ export function AddSheet({ visible, onClose }: AddSheetProps) {
     }).start(() => onClose());
   };
 
-  const rows: { key: string; icon: LucideIcon; title: string }[] = [
-    { key: 'routine', icon: Play, title: t('addSheet.startRoutine') },
-    { key: 'checkin', icon: ClipboardCheck, title: t('addSheet.logCheckIn') },
-    { key: 'photos', icon: Camera, title: t('addSheet.takePhotos') },
-    { key: 'treatment', icon: Pill, title: t('addSheet.addTreatment') },
+  const rows: { key: AddSheetAction; icon: LucideIcon; title: string; caption: string }[] = [
+    {
+      key: 'routine',
+      icon: Play,
+      title: t('addSheet.startRoutine'),
+      caption: t('addSheet.startRoutineCaption'),
+    },
+    {
+      key: 'checkin',
+      icon: ClipboardCheck,
+      title: t('addSheet.logCheckIn'),
+      caption: t('addSheet.logCheckInCaption'),
+    },
+    {
+      key: 'photos',
+      icon: Camera,
+      title: t('addSheet.takePhotos'),
+      caption: t('addSheet.takePhotosCaption'),
+    },
+    {
+      key: 'treatment',
+      icon: Pill,
+      title: t('addSheet.addTreatment'),
+      caption: t('addSheet.addTreatmentCaption'),
+    },
   ];
+
+  const handleRowPress = (action: AddSheetAction) => {
+    onClose();
+    onSelectAction?.(action);
+  };
 
   return (
     <Modal
@@ -143,8 +171,8 @@ export function AddSheet({ visible, onClose }: AddSheetProps) {
               key={row.key}
               icon={row.icon}
               title={row.title}
-              caption={t('addSheet.notBuiltYet')}
-              accessibilityLabel={t('addSheet.rowUnavailable', { title: row.title })}
+              caption={row.caption}
+              onPress={onSelectAction ? () => handleRowPress(row.key) : undefined}
               testID={`add-sheet-row-${row.key}`}
             />
           ))}

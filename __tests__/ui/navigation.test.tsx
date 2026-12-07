@@ -9,6 +9,10 @@ import { AddSheet } from '@/ui/navigation/AddSheet';
 import { BottomTabBar, type TabBarItem } from '@/ui/navigation/BottomTabBar';
 import { RouterTabBar } from '@/ui/navigation/RouterTabBar';
 
+jest.mock('expo-router', () => ({
+  useRouter: () => ({ push: jest.fn() }),
+}));
+
 const METRICS = {
   frame: { x: 0, y: 0, width: 390, height: 844 },
   insets: { top: 47, left: 0, right: 0, bottom: 34 },
@@ -78,19 +82,23 @@ describe('AddSheet', () => {
     expect(screen.queryByTestId('add-sheet')).toBeNull();
   });
 
-  it('lists the four actions, each marked as not built and not pressable', async () => {
-    await render(withSafeArea(<AddSheet visible onClose={jest.fn()} />));
+  it('lists the four actions and invokes onSelectAction when pressed', async () => {
+    const onClose = jest.fn();
+    const onSelectAction = jest.fn();
+    await render(
+      withSafeArea(<AddSheet visible onClose={onClose} onSelectAction={onSelectAction} />)
+    );
 
     for (const title of ['Start a routine', 'Log a check-in', 'Take photos', 'Add a treatment']) {
       expect(screen.getByText(title)).toBeTruthy();
-      expect(screen.getByLabelText(`${title}. Not built yet.`)).toBeTruthy();
     }
-    expect(screen.getAllByText('Not built yet')).toHaveLength(4);
     for (const id of ROW_IDS) {
       const row = screen.getByTestId(id);
-      expect(row.props.accessibilityRole).toBeUndefined();
-      expect(row.props.onPress).toBeUndefined();
+      expect(row.props.accessibilityRole).toBe('button');
     }
+    await fireEvent.press(screen.getByTestId('add-sheet-row-photos'));
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(onSelectAction).toHaveBeenCalledWith('photos');
   });
 
   it('traps screen-reader focus inside the sheet', async () => {

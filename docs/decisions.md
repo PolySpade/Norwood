@@ -17,3 +17,4 @@ Recorded 2026-11-27. Each one answers a question raised before phase 1.
 13. **Interventions as habits.** Only interventions with `requires_clinician` false are offered as plain habits. Clinician-only ones are reachable through treatment presets.
 14. **Prose-only review markers** (`mix.dilution_basis`, `patch_test.basis`) are treated as active `needs_clinical_review` flags.
 15. **Stack.** Drizzle 0.45 (stable), i18next, Zustand, zod for content validation. Routes live in `src/app/` (the SDK 58 template default).
+16. **Storage & Backend.** Local on-device SQLite (`expo-sqlite` + Drizzle ORM via `src/data/sqliteRepository.ts`) is the active source of truth for the testing phase. Firebase (Auth, Firestore, Storage; region `asia-southeast1`, zero Analytics SDKs, client-side AES-256-GCM E2EE backup) is scaffolded and kept disabled by default until `EXPO_PUBLIC_ENABLE_FIREBASE=true` is set.

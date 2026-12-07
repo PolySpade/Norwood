@@ -1,6 +1,7 @@
 import { useEffect, type ReactNode } from 'react';
 
-import { useDatabaseMigrations } from './client';
+import { connectStoreToSqlite } from '@/data/sqliteRepository';
+import { db, useDatabaseMigrations } from './client';
 
 type Props = {
   children: ReactNode;
@@ -11,12 +12,18 @@ type Props = {
 };
 
 /**
- * Opens the on-device database, applies pending migrations and only then
- * renders the app. Native only; see DatabaseGate.web.tsx.
+ * Opens the on-device SQLite database, applies pending Drizzle migrations,
+ * connects `useAppStore` to SQLite with write-through persistence, and only
+ * then renders the app. Native only; see DatabaseGate.web.tsx.
  */
 export function DatabaseGate({ children, renderError, onSettled }: Props) {
   const { success, error } = useDatabaseMigrations();
   const settled = success || error !== undefined;
+
+  useEffect(() => {
+    if (!success) return;
+    return connectStoreToSqlite(db);
+  }, [success]);
 
   useEffect(() => {
     if (settled) {
