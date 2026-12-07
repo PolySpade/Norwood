@@ -1,0 +1,120 @@
+{
+  "app": {
+    "name": "[APP_NAME]"
+  },
+  "common": {
+    "notBuiltYet": "This part of the app is not built yet.",
+    "back": "Back",
+    "close": "Close"
+  },
+  "tabs": {
+    "listLabel": "Main sections",
+    "today": "Today",
+    "progress": "Progress",
+    "calm": "Calm",
+    "learn": "Learn",
+    "add": "Add"
+  },
+  "addSheet": {
+    "title": "Add",
+    "startRoutine": "Start a routine",
+    "logCheckIn": "Log a check-in",
+    "takePhotos": "Take photos",
+    "addTreatment": "Add a treatment",
+    "notBuiltYet": "Not built yet",
+    "rowUnavailable": "{{title}}. Not built yet."
+  },
+  "screens": {
+    "today": {
+      "title": "Today",
+      "placeholder": "Your routines and reminders for the day will appear here."
+    },
+    "progress": {
+      "title": "Progress",
+      "placeholder": "Your photo sessions and check-in history will appear here."
+    },
+    "calm": {
+      "title": "Calm",
+      "placeholder": "Breathing sessions and your sleep and stress check-ins will appear here."
+    },
+    "learn": {
+      "title": "Learn",
+      "placeholder": "The evidence guide and care guides will appear here."
+    },
+    "profile": {
+      "title": "Profile",
+      "placeholder": "Your hair profile, settings and data controls will appear here."
+    }
+  },
+  "today": {
+    "greeting": {
+      "morning": "Good morning",
+      "afternoon": "Good afternoon",
+      "evening": "Good evening"
+    },
+    "openProfile": "Open profile",
+    "progress": {
+      "title": "Today's routines",
+      "count": "{{done}} of {{planned}} done",
+      "percent": "{{percent}}%",
+      "accessibilityLabel": "Routines completed today: {{done}} of {{planned}}",
+      "empty": "No routines set up yet."
+    },
+    "stats": {
+      "title": "Today",
+      "routines": "Routines done",
+      "massage": "Massage minutes",
+      "checkIns": "Check-ins",
+      "target": "/ {{planned}}",
+      "summary": "{{label}}: {{done}} of {{planned}}",
+      "summaryNoTarget": "{{label}}: {{done}}"
+    },
+    "upNext": {
+      "title": "Up next",
+      "empty": "Nothing scheduled yet.",
+      "rowAccessibilityLabel": "{{title}}, {{time}}"
+    },
+    "massage": {
+      "title": "Massage routines",
+      "rowCaption": "{{length}} · {{frequency}}"
+    }
+  },
+  "routine": {
+    "length": "{{minutes}} min",
+    "steps_one": "{{count}} step",
+    "steps_other": "{{count}} steps",
+    "about": "About",
+    "fidelityHeading": "How this compares with the study",
+    "stats": {
+      "length": "Length",
+      "frequency": "Frequency",
+      "grade": "Evidence grade"
+    },
+    "gradeLabel": "Evidence grade {{grade}}: {{meaning}}",
+    "evidence": "About the evidence",
+    "stepsTitle": "Steps",
+    "stepNumber": "Step {{number}}",
+    "duration": {
+      "minutes": "{{minutes}} min",
+      "seconds": "{{seconds}} sec",
+      "both": "{{minutes}} min {{seconds}} sec"
+    },
+    "start": "Start session",
+    "notBuiltYet": "Not built yet",
+    "unavailableRow": "{{title}}. Not built yet.",
+    "notFound": {
+      "title": "Routine not found",
+      "body": "This routine is not available.",
+      "back": "Go back"
+    }
+  },
+  "errors": {
+    "database": {
+      "title": "Something went wrong",
+      "body": "Your data could not be opened. Close the app and open it again. Nothing has been deleted."
+    }
+  },
+  "disclaimer": {
+    "notMedicalAdvice": "$t(app.name) is a wellness and habit-tracking app, not a medical device. It does not diagnose, treat or predict any condition, and nothing here is medical advice."
+  }
+}

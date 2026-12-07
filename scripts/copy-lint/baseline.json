@@ -1,0 +1,17 @@
+{
+  "description": "Reviewed baseline for the copy lint. Each entry accepts ONE existing hit in data/evidence-database.json (exact path + phrase) and downgrades it to a warning. New hits are not covered and fail the build. Every entry needs an honest reason. Remove an entry once the text is reworded. UI strings cannot be baselined.",
+  "entries": [
+    {
+      "path": "massage.do_not_massage.draft_list[1]",
+      "phrase": "diagnose",
+      "rule": "banned-phrase",
+      "reason": "Existing database prose, found when the lint was first run (2026-11-27). 'Diagnosed' here refers to a condition a doctor has already diagnosed, not to the app diagnosing anything, but it is still a form of a banned word in user-facing copy. The list is a draft hidden behind needs_clinical_review. Not reworded by the lint author because the database is the owner's health content: owner or clinical reviewer to reword or accept before the flag is cleared."
+    },
+    {
+      "path": "nutrition.supplements[5].cautions",
+      "phrase": "avoid",
+      "rule": "section-wording",
+      "reason": "Existing database prose, found when the lint was first run (2026-11-27). 'avoid stacking several multi-ingredient products' uses a word that nutrition.app_rules says never to use. This entry carries no review flag, so the text is live content. Not reworded by the lint author because the database is the owner's health content: owner or nutritionist reviewer to reword."
+    }
+  ]
+}

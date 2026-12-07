@@ -1,18 +1,64 @@
-import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router';
+// Initialises i18next before any screen renders.
+import '@/i18n';
+
+import { Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
-import { useColorScheme } from 'react-native';
+import { StatusBar } from 'expo-status-bar';
+import { useCallback, useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
-import { AnimatedSplashOverlay } from '@/components/animated-icon';
-import AppTabs from '@/components/app-tabs';
+import { DatabaseGate } from '@/db/DatabaseGate';
+import { CautionCard, Screen } from '@/ui/components';
+import { toNavigationTheme, useLoadBrandFont, useTheme } from '@/ui/theme';
 
+// Keep the native splash up until the database and the fonts have settled.
 SplashScreen.preventAutoHideAsync();
 
-export default function TabLayout() {
-  const colorScheme = useColorScheme();
+function DatabaseErrorScreen() {
+  const { t } = useTranslation();
   return (
-    <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-      <AnimatedSplashOverlay />
-      <AppTabs />
+    <Screen>
+      <CautionCard title={t('errors.database.title')} body={t('errors.database.body')} />
+    </Screen>
+  );
+}
+
+export default function RootLayout() {
+  const theme = useTheme();
+  const { t } = useTranslation();
+  // A font that fails to load still settles; the app then uses the system font.
+  const { settled: fontsSettled } = useLoadBrandFont();
+  const [databaseSettled, setDatabaseSettled] = useState(false);
+  const onDatabaseSettled = useCallback(() => setDatabaseSettled(true), []);
+
+  useEffect(() => {
+    if (fontsSettled && databaseSettled) {
+      SplashScreen.hide();
+    }
+  }, [fontsSettled, databaseSettled]);
+
+  return (
+    <ThemeProvider value={toNavigationTheme(theme)}>
+      <DatabaseGate onSettled={onDatabaseSettled} renderError={() => <DatabaseErrorScreen />}>
+        {/* (onboarding) exists but is not wired in until phase 2. */}
+        <Stack screenOptions={{ headerShown: false }}>
+          <Stack.Screen name="(tabs)" />
+          <Stack.Screen
+            name="profile"
+            options={{
+              headerShown: true,
+              // The screen draws its own title.
+              title: '',
+              headerBackTitle: t('common.back'),
+              headerBackButtonDisplayMode: 'minimal',
+              headerShadowVisible: false,
+              headerStyle: { backgroundColor: theme.colors.bgBase },
+              headerTintColor: theme.colors.textPrimary,
+            }}
+          />
+        </Stack>
+      </DatabaseGate>
+      <StatusBar style={theme.scheme === 'dark' ? 'light' : 'dark'} />
     </ThemeProvider>
   );
 }

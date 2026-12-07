@@ -1,0 +1,1759 @@
+{
+  "meta": {
+    "title": "Hair, scalp and stress evidence database",
+    "version": "1.0.0",
+    "compiled": "2026-11-27",
+    "status": "DRAFT - must be reviewed by a licensed dermatologist before public release",
+    "purpose": "Single source of truth for the in-app Evidence Guide, routine templates and safety prompts. The app must never show a health claim that is not in this file.",
+    "grade_scale": {
+      "A": "Supported by multiple randomized trials or meta-analyses",
+      "B": "Some randomized trials, but results or methods vary",
+      "C": "Small, low-quality or single studies only",
+      "D": "No good evidence of benefit, or benefit only when a deficiency is confirmed",
+      "W": "General wellbeing practice; not shown to change hair outcomes directly"
+    },
+    "rules_for_app_copy": [
+      "Describe what studies found; never promise regrowth or a result for the user.",
+      "Never diagnose a type of hair loss from photos, logs or wearable data.",
+      "Medicines are described for education only. Starting, stopping or dosing is a doctor's decision.",
+      "Every intervention screen shows its grade, its limitations and its source links."
+    ],
+    "external_references": {
+      "tressless_learn": "https://tressless.com/learn (A-Z index of treatment and condition pages, each linking top studies on PubMed; pattern https://tressless.com/learn/<slug>)",
+      "tressless_research": "https://tressless.com/research (monthly summaries of new hair-loss papers with PubMed links)",
+      "note": "Use these to find primary studies. Cite the PubMed paper in the app, not the index page or community posts."
+    },
+    "pairs_with": "CLAUDE_CODE_MASTER_PROMPT.md v1.0 (consolidated)",
+    "review_flags": [
+      "needs_source",
+      "needs_clinical_review",
+      "needs_nutritionist_review",
+      "cautions_needs_clinical_review",
+      "stop_and_see_doctor_needs_review"
+    ]
+  },
+  "hair_profile": {
+    "status": "DRAFT. Asks about traits, never about ethnicity. Drives routine defaults and shampoo guidance only; it is not a diagnosis.",
+    "questions": [
+      {
+        "id": "scalp",
+        "label": "How does your scalp usually feel a day after washing?",
+        "options": [
+          "oily",
+          "balanced",
+          "dry_tight",
+          "flaky",
+          "itchy_or_sensitive"
+        ],
+        "multi": true
+      },
+      {
+        "id": "texture",
+        "label": "Hair texture",
+        "options": [
+          "straight",
+          "wavy",
+          "curly",
+          "coily"
+        ]
+      },
+      {
+        "id": "strand",
+        "label": "Single strands feel",
+        "options": [
+          "fine",
+          "medium",
+          "thick"
+        ]
+      },
+      {
+        "id": "volume",
+        "label": "Overall volume",
+        "options": [
+          "flat_low",
+          "medium",
+          "full"
+        ]
+      },
+      {
+        "id": "length",
+        "label": "Length",
+        "options": [
+          "short",
+          "medium",
+          "long"
+        ]
+      },
+      {
+        "id": "wash_frequency",
+        "label": "How often do you wash?",
+        "options": [
+          "daily",
+          "5_6_per_week",
+          "3_4_per_week",
+          "1_2_per_week"
+        ]
+      },
+      {
+        "id": "styling",
+        "label": "Do you use any of these?",
+        "options": [
+          "wax_or_pomade",
+          "hair_spray",
+          "heat_styling",
+          "colour_or_bleach",
+          "none"
+        ],
+        "multi": true
+      },
+      {
+        "id": "concerns",
+        "label": "Main concerns",
+        "options": [
+          "thinning",
+          "shedding",
+          "oily_roots",
+          "dandruff",
+          "itch",
+          "flat_hair",
+          "dryness",
+          "breakage"
+        ],
+        "multi": true
+      }
+    ],
+    "quick_picks": [
+      {
+        "id": "straight_flat_oily",
+        "label": "Straight, flat, gets oily fast, low volume",
+        "sets": {
+          "scalp": [
+            "oily"
+          ],
+          "texture": "straight",
+          "volume": "flat_low",
+          "concerns": [
+            "oily_roots",
+            "flat_hair"
+          ]
+        },
+        "note": "A common pattern among East and Southeast Asian men, offered as a shortcut. All answers stay editable."
+      },
+      {
+        "id": "dry_flaky",
+        "label": "Dry or flaky scalp",
+        "sets": {
+          "scalp": [
+            "flaky"
+          ],
+          "concerns": [
+            "dandruff"
+          ]
+        }
+      },
+      {
+        "id": "sensitive",
+        "label": "Sensitive, easily irritated scalp",
+        "sets": {
+          "scalp": [
+            "itchy_or_sensitive"
+          ],
+          "concerns": [
+            "itch"
+          ]
+        }
+      }
+    ],
+    "background": {
+      "asian_hair": "Reviews describe East Asian hair as typically straight, round in cross-section and large in diameter, with a thicker cuticle. Measured density is lower than Caucasian hair (about 175 versus 226 hairs per cm2 in one comparison), so strands are thick but fewer.",
+      "why_it_matters": "Fewer, straighter strands lie flat and show the scalp more easily, which users may read as low volume. This is our interpretation, not a study finding.",
+      "oiliness": "Whether a scalp gets oily fast is an individual trait. The app asks; it does not assume it from background.",
+      "sources": [
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC7187942"
+      ]
+    },
+    "effects": [
+      "Preselects the matching shampoo_guide profile",
+      "oily: default the pre-shower oil routine to lengths only, never scalp",
+      "flaky or itchy: triggers scalp_oil_gate and suggests a dermatologist check if it persists",
+      "flat_low + oily: hides heavy leave-in suggestions",
+      "Stored locally with other health data; editable in Profile"
+    ]
+  },
+  "hair_loss_types": [
+    {
+      "id": "aga",
+      "name": "Pattern hair loss (androgenetic alopecia)",
+      "summary": "The most common type worldwide. Gradual, patterned thinning after puberty, linked to an excessive response to androgens.",
+      "typical_course": "Slowly progressive",
+      "sources": [
+        "https://pmc.ncbi.nlm.nih.gov/articles/10173235"
+      ]
+    },
+    {
+      "id": "te",
+      "name": "Stress-related shedding (telogen effluvium)",
+      "summary": "A physical or emotional shock pushes many follicles into the resting phase at once, causing diffuse shedding. Usually temporary once the trigger passes.",
+      "typical_course": "Temporary in most cases",
+      "notes": "The cortisol and follicle stem cell mechanism comes from mouse studies and has not been demonstrated in humans.",
+      "sources": [
+        "https://www.nih.gov/news-events/nih-research-matters/how-stress-causes-hair-loss",
+        "https://news.harvard.edu/gazette/story/2021/03/researchers-discover-how-chronic-stress-leads-to-hair-loss"
+      ]
+    },
+    {
+      "id": "aa",
+      "name": "Alopecia areata",
+      "summary": "Immune-related hair loss that often starts suddenly as a smooth round or oval bald patch on the scalp or beard.",
+      "typical_course": "Variable; needs a doctor",
+      "sources": [
+        "https://www.aad.org/public/diseases/hair-loss/types/alopecia/symptoms"
+      ]
+    },
+    {
+      "id": "scarring",
+      "name": "Scarring alopecia",
+      "summary": "Inflammation destroys follicles and leaves scar tissue. Less common, but early medical care matters because the loss can be permanent.",
+      "typical_course": "Can be permanent; needs a doctor early",
+      "sources": [
+        "https://now.tufts.edu/2026/04/03/im-losing-my-hair-what-should-i-do"
+      ]
+    },
+    {
+      "id": "seb_derm",
+      "name": "Seborrheic dermatitis and dandruff",
+      "summary": "A long-term condition causing flaky, scaly, greasy and sometimes itchy, inflamed skin on oil-rich areas such as the scalp. Mild scalp cases are often called dandruff, though dandruff can have other causes.",
+      "typical_course": "Long-term; manageable",
+      "notes": "A scalp-health condition, not a hair-loss type in itself. Persistent symptoms belong with a doctor.",
+      "sources": [
+        "https://tressless.com/learn/seborrheic-dermatitis"
+      ]
+    },
+    {
+      "id": "traction",
+      "name": "Traction alopecia",
+      "summary": "Hair loss from mechanical pulling on the hair.",
+      "typical_course": "Needs content",
+      "needs_source": true,
+      "sources": [
+        "https://tressless.com/learn/traction-alopecia"
+      ]
+    }
+  ],
+  "interventions": [
+    {
+      "id": "minoxidil_topical",
+      "name": "Topical minoxidil",
+      "category": "medicine",
+      "access": "Over the counter in many countries; check local rules",
+      "grade": "A",
+      "applies_to": [
+        "aga"
+      ],
+      "what_studies_found": "Network meta-analyses of randomized trials show it increases hair counts versus placebo. Among over-the-counter topicals for men, 5% applied twice daily ranked most effective.",
+      "limitations": "Benefit depends on continued use; one analysis found some regrowth was lost over time. Scalp irritation is possible. Effects are reversible: hair gained is expected to be lost if treatment stops.",
+      "trackable_as_habit": true,
+      "requires_clinician": false,
+      "app_note": "Tell users to read the product label and ask a pharmacist or doctor before starting.",
+      "sources": [
+        "https://jamanetwork.com/journals/jama/fullarticle/2788258",
+        "https://www.mdpi.com/1422-0067/26/16/7920",
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC9900126/",
+        "https://tressless.com/learn/minoxidil",
+        "https://pubmed.ncbi.nlm.nih.gov/31496654"
+      ]
+    },
+    {
+      "id": "five_ari_oral",
+      "name": "Oral finasteride and dutasteride (5-alpha reductase inhibitors)",
+      "category": "medicine",
+      "access": "Prescription only",
+      "grade": "A",
+      "applies_to": [
+        "aga"
+      ],
+      "what_studies_found": "A network meta-analysis of 23 trials in men ranked oral dutasteride as most likely the most effective of the drugs compared, followed by oral finasteride.",
+      "limitations": "Trial evidence is mainly in men. In the registration trials of 1 mg finasteride, sexual side effects were reported by 3.8% of men versus 2.1% on placebo. A JAMA Dermatology meta-analysis of 34 trials judged the safety reporting limited and of poor quality, so true rates are uncertain, and persistent symptoms after stopping have been reported. Not suitable for everyone; a doctor's decision.",
+      "trackable_as_habit": true,
+      "requires_clinician": true,
+      "app_note": "The app may let users log a prescribed medicine as a habit. It must not suggest starting one, compare doses, or link to sellers.",
+      "sources": [
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC8811710",
+        "https://jamanetwork.com/journals/jama/fullarticle/2788258",
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC6369643/table/T1",
+        "https://jamanetwork.com/journals/jamadermatology/fullarticle/2212246",
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC5264352"
+      ]
+    },
+    {
+      "id": "minoxidil_oral",
+      "name": "Low-dose oral minoxidil",
+      "category": "medicine",
+      "access": "Prescription only",
+      "grade": "B",
+      "applies_to": [
+        "aga"
+      ],
+      "what_studies_found": "Included in network meta-analyses alongside topical minoxidil and the 5-alpha reductase inhibitors, with effects on hair count.",
+      "limitations": "The 2022 JAMA Dermatology authors noted a lack of controlled trials of oral minoxidil in male pattern hair loss at that time. It is a blood pressure medicine and needs medical supervision. A November 2026 review found cardiovascular events were uncommon with no consistent excess risk, but higher than with topical minoxidil, and women appeared more susceptible.",
+      "trackable_as_habit": true,
+      "requires_clinician": true,
+      "sources": [
+        "https://jamanetwork.com/journals/jama/fullarticle/2788258",
+        "https://ajmc.com/view/meta-analysis-describes-relative-efficacy-of-common-treatments-for-androgenetic-alopecia",
+        "https://pubmed.ncbi.nlm.nih.gov/43021429"
+      ]
+    },
+    {
+      "id": "lllt",
+      "name": "Low-level laser or light therapy devices",
+      "category": "device",
+      "access": "Consumer devices",
+      "grade": "B",
+      "applies_to": [
+        "aga"
+      ],
+      "what_studies_found": "The only non-drug option cleared by the US FDA for pattern hair loss. Reviews find most physical-therapy evidence supports it, and one network meta-analysis ranked it highly.",
+      "limitations": "Critical reviews point to small samples, varying study lengths and a lack of visual evidence, which makes comparison with minoxidil or finasteride difficult. Outcomes vary by device.",
+      "trackable_as_habit": true,
+      "requires_clinician": false,
+      "sources": [
+        "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC11313483/",
+        "https://pubmed.ncbi.nlm.nih.gov/27618394/",
+        "https://pubmed.ncbi.nlm.nih.gov/29797431/"
+      ]
+    },
+    {
+      "id": "microneedling",
+      "name": "Microneedling (as an add-on to minoxidil)",
+      "category": "procedure",
+      "access": "Clinic procedure; home devices exist",
+      "grade": "B",
+      "applies_to": [
+        "aga",
+        "aa"
+      ],
+      "what_studies_found": "In a 2013 randomized trial of 100 men, weekly microneedling plus 5% minoxidil gave a mean hair-count gain of 91.4 at 12 weeks versus 22.2 with minoxidil alone. A 2018 trial of 68 men found the same direction with a smaller gain (12.5 versus 1.89). A systematic review covering 17 studies and 911 pattern hair loss subjects found improvement when paired with minoxidil or similar topicals, with no serious adverse events reported.",
+      "limitations": "The two trials differ widely in effect size, the first was a 12-week pilot, and review authors rate data quality as relatively low with very different protocols. Large trials are still needed to set best practice and long-term safety.",
+      "trackable_as_habit": true,
+      "requires_clinician": true,
+      "app_note": "Do not publish needle depths, frequencies or how-to steps. Point users to a dermatologist.",
+      "sources": [
+        "https://pubmed.ncbi.nlm.nih.gov/34854067/",
+        "https://pubmed.ncbi.nlm.nih.gov/23960389/",
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC6371730"
+      ]
+    },
+    {
+      "id": "ketoconazole_shampoo",
+      "name": "Ketoconazole shampoo",
+      "category": "topical",
+      "access": "Over the counter or prescription depending on strength and country",
+      "grade": "C",
+      "applies_to": [
+        "aga"
+      ],
+      "what_studies_found": "A systematic review found the human studies reported increases in hair shaft diameter.",
+      "limitations": "Few human studies; only nine papers were assessed for eligibility in the review. Treated as a possible add-on, not a first-line treatment.",
+      "trackable_as_habit": true,
+      "requires_clinician": false,
+      "sources": [
+        "https://pubmed.ncbi.nlm.nih.gov/31858672/"
+      ]
+    },
+    {
+      "id": "rosemary_oil",
+      "name": "Rosemary oil",
+      "category": "natural_topical",
+      "access": "Consumer product",
+      "grade": "C",
+      "applies_to": [
+        "aga"
+      ],
+      "what_studies_found": "One randomized trial of 100 people with pattern hair loss over 6 months compared rosemary oil with 2% minoxidil. Neither group changed at 3 months; both had higher hair counts at 6 months, with no significant difference between them.",
+      "limitations": "A single trial, compared against the weaker minoxidil strength, with no placebo group. The published summary does not state the concentration or how often it was applied. Scalp itching increased in both groups. Essential oils can cause irritation and contact allergy.",
+      "trackable_as_habit": true,
+      "requires_clinician": false,
+      "sources": [
+        "https://pubmed.ncbi.nlm.nih.gov/25842469/",
+        "https://karger.com/sad/article/11/3/270/917486/Do-Non-Prescription-Products-Help-in-Managing",
+        "https://pubmed.ncbi.nlm.nih.gov/27427818/"
+      ]
+    },
+    {
+      "id": "scalp_massage",
+      "name": "Scalp massage",
+      "category": "habit",
+      "access": "Free",
+      "grade": "C",
+      "applies_to": [
+        "general"
+      ],
+      "what_studies_found": "Three small studies. (1) Nine men without hair loss used a massage device on one side of the scalp for 4 minutes a day for 24 weeks; hair thickness on that side rose from 0.085 mm to 0.092 mm. (2) In a survey of 319 people with self-assessed pattern hair loss doing hand massages, 37.3% reported stabilization and 31.7% reported regrowth, with more total hours linked to better self-rated results. (3) In 34 female office workers, therapist-delivered head, neck and shoulder massage twice a week for 10 weeks lowered cortisol, norepinephrine and blood pressure versus no massage.",
+      "limitations": "Study 1: nine men, hair count fell at 12 weeks, growth rate did not change, the massaged and control sides were not significantly different from each other, and it was part-funded by a hair-care company. Study 2: retrospective, self-reported, no control group, 19% response rate, and participants had bought the instructions. Study 3: tiny groups, no sham comparison, and it measured stress markers, not hair. Temporary shedding was commonly reported with massage.",
+      "trackable_as_habit": true,
+      "requires_clinician": false,
+      "app_note": "Good low-risk default habit. Present as relaxing and possibly helpful, not as a treatment.",
+      "sources": [
+        "https://pubmed.ncbi.nlm.nih.gov/26904154/",
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC4740347",
+        "https://link.springer.com/article/10.1007/s13555-019-0281-6",
+        "https://pubmed.ncbi.nlm.nih.gov/27821918/",
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC5088109"
+      ]
+    },
+    {
+      "id": "supplements",
+      "name": "Vitamin and mineral supplements (iron, vitamin D, zinc, biotin)",
+      "category": "nutrition",
+      "access": "Consumer product",
+      "grade": "D",
+      "applies_to": [
+        "te",
+        "general"
+      ],
+      "what_studies_found": "Reviews support correcting a deficiency confirmed by lab tests, such as low iron or low vitamin D. Biotin and vitamin E are not supported for pattern hair loss or stress shedding.",
+      "limitations": "Little evidence that supplements help people who are not deficient. Excess can be harmful; too much iron is toxic.",
+      "trackable_as_habit": true,
+      "requires_clinician": true,
+      "app_note": "Suggest asking a doctor about blood tests rather than suggesting any supplement.",
+      "sources": [
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC6380979",
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC5315033",
+        "https://www.health.harvard.edu/staying-healthy/vitamins-minerals-and-hair-loss-is-there-a-connection"
+      ]
+    },
+    {
+      "id": "cetirizine_topical",
+      "name": "Topical cetirizine",
+      "category": "topical",
+      "access": "Compounded product",
+      "grade": "D",
+      "applies_to": [
+        "aga"
+      ],
+      "what_studies_found": "A November 2026 paper found no consistent advantage over minoxidil, or as an add-on to it.",
+      "limitations": "Not an established treatment.",
+      "trackable_as_habit": false,
+      "requires_clinician": true,
+      "sources": [
+        "https://pubmed.ncbi.nlm.nih.gov/43044787"
+      ]
+    },
+    {
+      "id": "coconut_oil",
+      "name": "Coconut oil (pre-wash)",
+      "category": "natural_topical",
+      "access": "Consumer product",
+      "grade": "C",
+      "applies_to": [
+        "hair_shaft",
+        "general"
+      ],
+      "what_studies_found": "In laboratory tests on hair samples, coconut oil was the only one of three oils that clearly reduced protein loss from hair, and it worked better before washing than after. A separate 16-week study of 140 Indian women (70 with dandruff) reported that coconut oil on the scalp was associated with more of the bacteria linked to a healthy scalp.",
+      "limitations": "The protein-loss work measures damage to the hair strand, not hair growth or hair loss, and came from a coconut-oil manufacturer's lab. Dermatologists have warned that oils such as coconut and olive oil on the scalp may feed the Malassezia yeast involved in dandruff and seborrheic dermatitis, and advise keeping oil to the hair lengths in people with those conditions. The scalp evidence therefore conflicts.",
+      "trackable_as_habit": true,
+      "requires_clinician": false,
+      "app_note": "Claim allowed: may help protect hair strands from wash damage. No growth or scalp-health claim.",
+      "sources": [
+        "https://pubmed.ncbi.nlm.nih.gov/12715094/",
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC8012655",
+        "https://karger.com/sad/article/9/2/151/832285/Hair-Oils-May-Worsen-Seborrheic-Dermatitis-in"
+      ]
+    }
+  ],
+  "treatment_presets": {
+    "status": "DRAFT. Steps paraphrase official product labels. The user's own product label or prescription always overrides. Needs pharmacist or dermatologist review.",
+    "global_rules": [
+      "Every preset opens with: 'Follow your own product label or your doctor's instructions. This is a reminder tool.'",
+      "The app never tells a user to start, stop, increase or combine a medicine.",
+      "Label facts are shown as 'What the label says', with the source.",
+      "Each preset links to its evidence-guide entry and to the side-effect log."
+    ],
+    "presets": [
+      {
+        "id": "minoxidil_topical",
+        "name": "Minoxidil (topical)",
+        "intervention": "minoxidil_topical",
+        "gate": "User confirms they have read their product's label. Not offered under 18.",
+        "variants": [
+          "solution",
+          "foam"
+        ],
+        "default_schedule": "Twice daily for solution, about 12 hours apart; foam and women's products vary, so the user picks what their label says",
+        "steps": [
+          {
+            "label": "Start with dry hair and a dry scalp"
+          },
+          {
+            "label": "Apply the amount your label states directly to the scalp in the thinning area, not the hair"
+          },
+          {
+            "label": "Spread gently with fingertips, then wash your hands"
+          },
+          {
+            "label": "Let it dry before styling, wearing a hat or going to bed",
+            "timer_optional": true
+          }
+        ],
+        "label_facts": [
+          "Men's 5% solution labels direct 1 mL twice a day on the scalp in the hair loss area.",
+          "Using more, or more often, will not improve results.",
+          "Results may appear at 2 months; some men need at least 4 months.",
+          "Continued use is needed, or hair loss will begin again.",
+          "Men's 5% solution labels describe it for the top of the scalp (vertex), not a receding hairline.",
+          "Labels say not to use it if hair loss is sudden or patchy, if you don't know the cause, or if you are under 18.",
+          "Use the product made for you: some labels are for men only."
+        ],
+        "stop_and_see_doctor": [
+          "Chest pain, rapid heartbeat, faintness or dizziness",
+          "Sudden, unexplained weight gain",
+          "Scalp irritation that continues"
+        ],
+        "tracking": "Doses taken per day, adherence %, a 4-month progress checkpoint that prompts a photo session",
+        "sources": [
+          "https://www.accessdata.fda.gov/drugsatfda_docs/label/2015/020834orig1s014lbl.pdf",
+          "https://drugs.com/otc/223678/nioxin-hair-regrowth-treatment-extra-strength-for-men.html",
+          "https://assets.hpra.ie/products/Human/35648/Licence_PA22753-001-001_05092025113826.pdf",
+          "https://www.medicines.org.uk/emc/product/100306/pil"
+        ]
+      },
+      {
+        "id": "ketoconazole_shampoo",
+        "name": "Ketoconazole shampoo",
+        "intervention": "ketoconazole_shampoo",
+        "gate": "None for 1% over-the-counter. For 2%, user confirms it was prescribed and follows the doctor's directions.",
+        "default_schedule": "Every 3-4 days (app suggests two fixed weekdays), with an 8-week course counter",
+        "steps": [
+          {
+            "label": "Wet hair and scalp thoroughly"
+          },
+          {
+            "label": "Apply, work into a generous lather over the whole scalp"
+          },
+          {
+            "label": "Rinse thoroughly"
+          },
+          {
+            "label": "Repeat once if your label says so"
+          }
+        ],
+        "label_facts": [
+          "The 1% over-the-counter label directs use every 3-4 days for up to 8 weeks, then as needed to control dandruff.",
+          "Dandruff symptoms should improve in the first 2-4 weeks; if not, or if it worsens, see a doctor.",
+          "It is labelled for dandruff. Its use for hair loss is off-label and rests on limited studies (grade C).",
+          "Keep out of eyes. If pregnant or breastfeeding, ask a doctor first."
+        ],
+        "after_course": "At 8 weeks, show: 'Your label's course is complete. Use as needed for dandruff, or ask a doctor about continuing.'",
+        "integrates_with": "Fills the shampoo slot of wash_day_stack on its scheduled days; a regular shampoo is used on other days.",
+        "sources": [
+          "https://www.drugs.com/pro/nizoral-shampoo.html",
+          "https://medlineplus.gov/druginfo/meds/a605014.html"
+        ]
+      },
+      {
+        "id": "finasteride",
+        "name": "Finasteride (prescription)",
+        "intervention": "five_ari_oral",
+        "gate": "User must confirm 'A doctor prescribed this for me'. Never offered to users who selected female or under 18. No dose field.",
+        "default_schedule": "Once daily reminder at a time the user picks",
+        "steps": [
+          {
+            "label": "Take as your doctor prescribed"
+          }
+        ],
+        "label_facts": [
+          "Taken once daily, with or without food.",
+          "Daily use for three months or more is generally needed before any benefit is seen.",
+          "Benefit lasts only with continued use; stopping reverses the effect within 12 months.",
+          "Labelled for men only. Women who are or may be pregnant should not handle crushed or broken tablets.",
+          "It lowers PSA blood test values, so tell any doctor ordering a PSA test that you take it."
+        ],
+        "stop_and_see_doctor": [
+          "Any side effect that worries you: log it and contact your prescriber",
+          "Breast changes such as lumps, pain or discharge"
+        ],
+        "stop_and_see_doctor_needs_review": true,
+        "tracking": "Daily taken/missed, side-effect log shortcut, a 3-month and 12-month photo checkpoint",
+        "sources": [
+          "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=291a2037-2b4f-a2fe-e063-6294a90a1e9a",
+          "https://www.drugs.com/pro/propecia.html"
+        ]
+      },
+      {
+        "id": "other_prescription",
+        "name": "Other prescribed treatment (for example dutasteride or oral minoxidil)",
+        "gate": "Same prescription confirmation",
+        "steps": [
+          {
+            "label": "Take as your doctor prescribed"
+          }
+        ],
+        "label_facts": [],
+        "note": "Reminder only. No label facts are shown."
+      }
+    ],
+    "combination_note": "Users can run several presets together. The app shows them on one daily timeline and never comments on the combination."
+  },
+  "massage": {
+    "status": "DRAFT. Built from the only three human studies found. Evidence grade C for hair, C for stress. Needs dermatologist review before release.",
+    "honest_summary": "No massage pattern has been proven to regrow hair. These routines reproduce what was actually done in the studies, state how far each is from the original, and make no outcome claim.",
+    "studies": [
+      {
+        "id": "koyama_2016",
+        "what_was_done": "Panasonic EH-HM75 device, 170 rpm, 4 minutes daily for 24 weeks on one temporal site; the mirror site was the untreated control",
+        "who": "9 healthy Japanese men aged 25-46 with no obvious hair loss",
+        "not_reported": [
+          "pressure or force",
+          "motion pattern"
+        ],
+        "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4740347"
+      },
+      {
+        "id": "english_barazesh_2019",
+        "what_was_done": "Hand-only. Two 20-minute sessions a day, 12 hours apart. 3-minute warm-up of presses over the whole scalp, then 17 minutes on one region: 6 minutes pinches, 6 minutes presses, 5 minutes stretches. Each move held 1-2 seconds, then shifted 1-2 inches. Regions rotated between frontal/temporal, vertex, and sides/back.",
+        "study_forces": "Pinches and warm-up presses 5-10 lb per hand; region presses 10-20 lb; stretches firm but comfortable. The original aimed for mild redness by the end of a session.",
+        "who": "319 survey respondents (296 men, 29 women) with self-assessed pattern hair loss",
+        "findings": "Mean adherence 7.4 months. Stabilization or better was reported after 4.5 months on average. Changes beyond stabilization appeared after about 36 hours of total massage; median total effort was 50 hours.",
+        "not_reported": [
+          "rotation schedule between regions"
+        ],
+        "source": "https://link.springer.com/article/10.1007/s13555-019-0281-6"
+      },
+      {
+        "id": "kim_2016",
+        "what_was_done": "Therapist-delivered sequence with stretching before and after: shoulder massage, thumb and wrist compression, finger grasp and squeeze, neck massage, occiput massage, zig-zag strokes, finger effleurage and light tapping, lifting grasp of the scalp, circular rolling at the temples, ear massage. 15 or 25 minutes, twice a week for 10 weeks.",
+        "who": "34 female office workers (11 / 11 / 12 control)",
+        "findings": "Cortisol, norepinephrine and blood pressure fell in both massage groups versus control. Heart rate did not change significantly.",
+        "not_reported": [
+          "minutes per technique",
+          "pressure"
+        ],
+        "note": "The paper's text and table disagree on which group had which session length.",
+        "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5088109"
+      }
+    ],
+    "zones": [
+      {
+        "id": "frontal_temporal",
+        "label": "Hairline and temples"
+      },
+      {
+        "id": "vertex",
+        "label": "Top and crown"
+      },
+      {
+        "id": "sides_back",
+        "label": "Sides and back"
+      },
+      {
+        "id": "neck_shoulders",
+        "label": "Neck and shoulders",
+        "used_in": [
+          "wind_down"
+        ]
+      }
+    ],
+    "techniques": [
+      {
+        "id": "press",
+        "how": "Place knuckles or palms flat on the scalp and press straight down. Hold 1-2 seconds, release, move 1-2 inches.",
+        "from": "english_barazesh_2019"
+      },
+      {
+        "id": "pinch",
+        "how": "With one or both hands, place fingers 1-2 inches apart and gently gather the scalp skin between them. Hold 1-2 seconds, release, move 1-2 inches.",
+        "from": "english_barazesh_2019"
+      },
+      {
+        "id": "stretch",
+        "how": "Place fingers 1-2 inches apart, press lightly and move the skin apart so the scalp slides over the skull. Hold 1-2 seconds, release, move 1-2 inches.",
+        "from": "english_barazesh_2019"
+      },
+      {
+        "id": "circle",
+        "how": "Finger pads stay planted on one spot and move the scalp in small circles; the fingers do not slide through the hair.",
+        "from": "kim_2016 (temple rolling); koyama_2016 used a rotating device"
+      },
+      {
+        "id": "squeeze",
+        "how": "Grasp and squeeze the muscles of the neck and shoulders, then release.",
+        "from": "kim_2016"
+      },
+      {
+        "id": "stroke",
+        "how": "Light gliding strokes with the fingers from front to back.",
+        "from": "kim_2016 (effleurage)"
+      }
+    ],
+    "routines": [
+      {
+        "id": "daily_4",
+        "name": "Daily 4",
+        "goal": "hair_habit",
+        "minutes": 4,
+        "frequency": "Once daily",
+        "based_on": "koyama_2016",
+        "fidelity": "Matches the study's dose (4 minutes daily). The study used a device on one small area; this hand version across zones is an adaptation that has not itself been tested.",
+        "device_option": "If the user owns a scalp massage device, offer a plain 4-minute timer instead of hand steps.",
+        "steps": [
+          {
+            "zone": "frontal_temporal",
+            "technique": "circle",
+            "seconds": 80
+          },
+          {
+            "zone": "vertex",
+            "technique": "circle",
+            "seconds": 80
+          },
+          {
+            "zone": "sides_back",
+            "technique": "circle",
+            "seconds": 80
+          }
+        ]
+      },
+      {
+        "id": "ssm_starter",
+        "name": "Press, pinch, stretch - starter",
+        "goal": "hair_habit",
+        "minutes": 10,
+        "frequency": "Once daily",
+        "based_on": "english_barazesh_2019",
+        "fidelity": "Same moves, order and proportions as the survey protocol at one quarter of its daily time. Shorter versions were not studied.",
+        "region_rotation": "One region per session, rotating in order",
+        "steps": [
+          {
+            "zone": "whole_scalp",
+            "technique": "press",
+            "seconds": 90,
+            "label": "Warm-up"
+          },
+          {
+            "zone": "region_of_the_day",
+            "technique": "pinch",
+            "seconds": 180
+          },
+          {
+            "zone": "region_of_the_day",
+            "technique": "press",
+            "seconds": 180
+          },
+          {
+            "zone": "region_of_the_day",
+            "technique": "stretch",
+            "seconds": 150
+          }
+        ]
+      },
+      {
+        "id": "ssm_full",
+        "name": "Press, pinch, stretch - full session",
+        "goal": "hair_habit",
+        "minutes": 20,
+        "frequency": "Once or twice daily; twice daily, 12 hours apart, is what the survey participants were told to do",
+        "based_on": "english_barazesh_2019",
+        "fidelity": "Matches the survey protocol's timings.",
+        "region_rotation": "One region per session, rotating in order (the paper does not give the schedule)",
+        "steps": [
+          {
+            "zone": "whole_scalp",
+            "technique": "press",
+            "seconds": 180,
+            "label": "Warm-up"
+          },
+          {
+            "zone": "region_of_the_day",
+            "technique": "pinch",
+            "seconds": 360
+          },
+          {
+            "zone": "region_of_the_day",
+            "technique": "press",
+            "seconds": 360
+          },
+          {
+            "zone": "region_of_the_day",
+            "technique": "stretch",
+            "seconds": 300
+          }
+        ]
+      },
+      {
+        "id": "wind_down",
+        "name": "Wind-down head and neck",
+        "goal": "stress",
+        "minutes": 15,
+        "frequency": "Twice a week",
+        "based_on": "kim_2016",
+        "fidelity": "Follows the study's order of areas and its 15-minute, twice-weekly dose. The study massage was given by a trained therapist; self-massage is an adaptation, and per-step times are our own split because the paper gives none.",
+        "hair_claim_allowed": false,
+        "steps": [
+          {
+            "zone": "neck_shoulders",
+            "technique": "stretch",
+            "seconds": 120,
+            "label": "Gentle neck and shoulder stretches"
+          },
+          {
+            "zone": "neck_shoulders",
+            "technique": "squeeze",
+            "seconds": 180,
+            "label": "Shoulders"
+          },
+          {
+            "zone": "neck_shoulders",
+            "technique": "squeeze",
+            "seconds": 120,
+            "label": "Back of neck"
+          },
+          {
+            "zone": "sides_back",
+            "technique": "press",
+            "seconds": 120,
+            "label": "Base of skull"
+          },
+          {
+            "zone": "vertex",
+            "technique": "stroke",
+            "seconds": 120,
+            "label": "Front-to-back strokes"
+          },
+          {
+            "zone": "frontal_temporal",
+            "technique": "circle",
+            "seconds": 120,
+            "label": "Temples"
+          },
+          {
+            "zone": "neck_shoulders",
+            "technique": "stretch",
+            "seconds": 120,
+            "label": "Closing stretches"
+          }
+        ]
+      }
+    ],
+    "pressure_guidance_for_app": "Firm but comfortable, never painful. The app does not show force numbers or tell users to aim for redness; those study details stay in this file for the reviewer.",
+    "technique_rules": [
+      "Use finger pads, knuckles or palms, never nails.",
+      "Move the scalp over the skull; do not rub fingers through the hair or pull on it.",
+      "Dry hair, or follow the product label if applying a topical afterwards."
+    ],
+    "pre_session_check": {
+      "question": "Any pain, sores, broken skin, or a red, scaly or inflamed patch on your scalp today?",
+      "if_yes": "Skip the session and show the dermatologist card."
+    },
+    "shedding_notice": "Both hair studies saw temporary shedding or a dip in hair count, which the authors attribute to resting hairs being dislodged. Tell users this before their first session. If the weekly scalp check-in shows 'more shedding' for longer than the see_a_doctor_triggers threshold, show the dermatologist card.",
+    "do_not_massage": {
+      "needs_clinical_review": true,
+      "draft_list": [
+        "Painful, infected, inflamed or broken scalp skin",
+        "Diagnosed or suspected scarring alopecia unless a doctor agrees",
+        "Soon after a hair transplant, microneedling or any scalp procedure"
+      ]
+    },
+    "tracking": {
+      "log": [
+        "routine id",
+        "minutes completed",
+        "zones done",
+        "date"
+      ],
+      "show": "Sessions this week, current streak and total hours to date",
+      "copy_rule": "Total hours is shown as a neutral stat. Do not set an hours target or imply a result at any number; the survey's 36-hour and 4.5-month figures appear only in the Learn article, with its limitations."
+    },
+    "allowed_claims": [
+      "Based on the routine used in a small study",
+      "May help you relax",
+      "Evidence for hair benefit is limited and early"
+    ],
+    "content_needed": [
+      "Illustrations or short loops for each technique and zone",
+      "Dermatologist sign-off on pressure wording and the do-not-massage list"
+    ]
+  },
+  "care_routines": {
+    "status": "DRAFT. Home-care routines requested by the owner. Each states what is and is not backed by a study. Needs dermatologist review, especially dilution, contact times and frequency.",
+    "honest_summary": "Coconut oil has lab evidence for protecting the hair strand during washing. Rosemary oil has one small trial for pattern hair loss. No study has tested the two mixed together, a 10-minute contact time, or these exact sequences.",
+    "routines": [
+      {
+        "id": "prewash_coconut",
+        "name": "Pre-shower coconut oil",
+        "goal": "hair_strand_care",
+        "total_minutes": 12,
+        "default_frequency": "Before washes, user-set",
+        "evidence": {
+          "grade": "C",
+          "supported": "Using coconut oil before washing reduced protein loss from hair in lab tests.",
+          "not_studied": "The 10-minute wait is a practical default, not a studied duration. No effect on hair loss has been shown.",
+          "sources": [
+            "https://pubmed.ncbi.nlm.nih.gov/12715094/"
+          ]
+        },
+        "default_area": "lengths_and_ends",
+        "scalp_option": "Off by default; see scalp_oil_gate",
+        "steps": [
+          {
+            "label": "Apply a small amount to dry hair, mid-lengths to ends",
+            "seconds": 120
+          },
+          {
+            "label": "Leave on",
+            "seconds": 600,
+            "timer": true,
+            "notify_when_done": true
+          },
+          {
+            "label": "Shower and shampoo as usual; a second lather may be needed to remove oil",
+            "seconds": 0
+          }
+        ]
+      },
+      {
+        "id": "rosemary_coconut_scalp",
+        "name": "Rosemary and coconut scalp treatment",
+        "goal": "scalp_habit",
+        "total_minutes": 16,
+        "default_frequency": "User-set; no studied frequency is available",
+        "evidence": {
+          "grade": "C",
+          "supported": "Rosemary oil alone matched 2% minoxidil in one 6-month trial, with no change seen at 3 months.",
+          "not_studied": "The mix with coconut oil, this dilution, this contact time and wash-out use. The trial's own preparation is not given in its summary.",
+          "sources": [
+            "https://pubmed.ncbi.nlm.nih.gov/25842469/",
+            "https://pubmed.ncbi.nlm.nih.gov/12715094/"
+          ]
+        },
+        "requires": [
+          "patch_test_passed",
+          "scalp_oil_gate_clear"
+        ],
+        "mix": {
+          "dilution": "About 1-2% rosemary essential oil in coconut oil, roughly 1-2 drops per teaspoon (5 mL)",
+          "dilution_basis": "Common consumer safety convention, NOT from the trial and not from a clinical guideline. needs_clinical_review.",
+          "rule": "Never apply undiluted essential oil.",
+          "alternative": "A ready-made rosemary scalp product used as its label directs."
+        },
+        "steps": [
+          {
+            "label": "Mix fresh and part hair into sections",
+            "seconds": 60
+          },
+          {
+            "label": "Apply to the scalp with fingertips",
+            "seconds": 60
+          },
+          {
+            "label": "Massage",
+            "seconds": 240,
+            "massage_routine": "daily_4"
+          },
+          {
+            "label": "Leave on",
+            "seconds": 600,
+            "timer": true,
+            "notify_when_done": true
+          },
+          {
+            "label": "Shower and shampoo thoroughly",
+            "seconds": 0
+          }
+        ],
+        "expectation_note": "In the one trial, nothing changed before 6 months."
+      },
+      {
+        "id": "wash_day_stack",
+        "name": "Wash-day routine",
+        "goal": "combined",
+        "default_frequency": "On wash days",
+        "evidence": {
+          "grade": "C",
+          "supported": "Each part carries its own evidence note.",
+          "not_studied": "The sequence as a whole."
+        },
+        "sequence": [
+          "pre_session_check",
+          "prewash_coconut OR rosemary_coconut_scalp",
+          "shampoo (the user's own; a medicated shampoo only if they already use one)",
+          "gentle towel dry, no rubbing",
+          "user's leave-on treatment if any, per its label"
+        ]
+      }
+    ],
+    "scalp_oil_gate": {
+      "why": "Oils on the scalp may worsen dandruff and seborrheic dermatitis by feeding Malassezia yeast, according to a published dermatology letter; a separate study found coconut oil associated with healthier scalp bacteria. Until this is settled, be cautious.",
+      "block_scalp_oil_when": [
+        "User says they have dandruff, seborrheic dermatitis, scalp psoriasis or eczema",
+        "Latest scalp check-in has flaking or itch at 2 or higher",
+        "pre_session_check answered yes"
+      ],
+      "then": "Offer the lengths-only version and show a short explanation.",
+      "sources": [
+        "https://karger.com/sad/article/9/2/151/832285/Hair-Oils-May-Worsen-Seborrheic-Dermatitis-in",
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC8012655"
+      ]
+    },
+    "patch_test": {
+      "required_for": [
+        "rosemary_coconut_scalp"
+      ],
+      "flow": "Apply a little of the exact mix to the inner forearm. The app schedules reminders at 24 and 48 hours asking whether there is redness, itching or swelling. Any reaction blocks the routine and shows the dermatologist card.",
+      "basis": "Essential oils are a recognized cause of contact allergy; dermatologists quoted in consumer sources advise patch testing. Timing convention needs_clinical_review.",
+      "sources": [
+        "https://pubmed.ncbi.nlm.nih.gov/27427818/"
+      ]
+    },
+    "stop_rules": [
+      "Burning, swelling, rash or worsening itch: wash out, stop the routine, show the dermatologist card.",
+      "New or worse flaking after starting scalp oil: switch to lengths-only."
+    ],
+    "other_cautions": {
+      "needs_clinical_review": true,
+      "draft_list": [
+        "Pregnancy or breastfeeding: ask a doctor before using essential oils",
+        "Keep away from eyes",
+        "Do not apply oils right before or after a topical medicine unless its label or a doctor says so",
+        "Oil makes shower floors slippery"
+      ]
+    },
+    "allowed_claims": [
+      "May help protect hair strands from wash damage (coconut oil, lab evidence)",
+      "One small trial found rosemary oil comparable to 2% minoxidil after 6 months",
+      "This combination has not been studied"
+    ],
+    "user_custom_routines": "Users can build their own multi-step routines with timers. Custom routines carry a fixed label: 'Your own routine - not reviewed'."
+  },
+  "shampoo_guide": {
+    "status": "DRAFT. Recommends by type and active ingredient, not by brand. Needs dermatologist review.",
+    "honest_summary": "No shampoo regrows hair, and no common shampoo ingredient has been shown to cause hair loss. Shampoo choice is about scalp comfort, dandruff control and how hair looks and feels.",
+    "app_rules": [
+      "No brand names, rankings or shop links.",
+      "'Ingredients to check' is framed as 'if your scalp reacts', never as dangerous or toxic.",
+      "Any persistent flaking, itch or redness routes to the dermatologist card."
+    ],
+    "wash_frequency": {
+      "finding": "Two studies in Asian adults without scalp conditions found higher wash frequency was better for scalp and hair condition and preferred by participants; satisfaction peaked at 5-6 washes a week, and worries about 'overwashing' were not supported.",
+      "limitation": "Funded entirely by a shampoo manufacturer, with two company employees as authors.",
+      "app_tip": "If your scalp gets oily quickly, washing most days is fine.",
+      "sources": [
+        "https://karger.com/sad/article/7/3/183/295193/The-Impact-of-Shampoo-Wash-Frequency-on-Scalp-and"
+      ]
+    },
+    "profiles": [
+      {
+        "id": "oily_flat",
+        "for": "Oily roots, straight or fine hair, low volume",
+        "look_for": [
+          "A light daily or 'clarifying' shampoo that rinses clean",
+          "'Volumizing' or lightweight formulas",
+          "Conditioner only on mid-lengths and ends, or a light rinse-out one"
+        ],
+        "go_easy_on": [
+          "Heavy oils, butters or 'intense moisture' shampoos on the scalp",
+          "Leave-in creams, oils and waxes near the roots",
+          "Co-washing or skipping shampoo for days"
+        ],
+        "wash": "Most days; 5-6 times a week matched the best scores in the study above",
+        "evidence_note": "Wash frequency is study-backed. The product-type advice is standard cosmetic practice, not trial evidence.",
+        "needs_source": true,
+        "sources": [
+          "https://karger.com/sad/article/7/3/183/295193/The-Impact-of-Shampoo-Wash-Frequency-on-Scalp-and"
+        ]
+      },
+      {
+        "id": "dandruff_flaky",
+        "for": "Flakes, with or without itch",
+        "look_for": [
+          "An anti-dandruff shampoo with one of: ketoconazole 1%, zinc pyrithione, selenium sulfide",
+          "Rotate with a gentle shampoo if it feels drying",
+          "Follow the label's contact time and frequency"
+        ],
+        "go_easy_on": [
+          "Oils applied to the scalp, including coconut and olive oil",
+          "Essential oils and strong fragrance",
+          "Scrubs and harsh exfoliants",
+          "Heavy, waxy styling products on the scalp"
+        ],
+        "wash": "More often, not less",
+        "see_doctor_if": "No improvement after 2-4 weeks of an anti-dandruff shampoo, or redness, thick scale, pain or hair loss in patches",
+        "evidence_note": "Actives are those dermatologists name for seborrheic dermatitis. Availability of each active varies by country; check local products.",
+        "sources": [
+          "https://bustle.com/beauty/if-youre-dealing-with-a-flaky-scalp-your-haircare-routine-needs-update",
+          "https://karger.com/sad/article/9/2/151/832285/Hair-Oils-May-Worsen-Seborrheic-Dermatitis-in",
+          "https://www.drugs.com/pro/nizoral-shampoo.html"
+        ]
+      },
+      {
+        "id": "sensitive",
+        "for": "Stinging, itch or redness after washing",
+        "look_for": [
+          "Fragrance-free formulas",
+          "Short ingredient lists",
+          "Patch test a new product on the inner arm first"
+        ],
+        "ingredients_to_check": [
+          "Fragrance or parfum (the most common allergen in shampoos)",
+          "Cocamidopropyl betaine",
+          "Methylisothiazolinone and methylchloroisothiazolinone",
+          "Formaldehyde releasers such as DMDM hydantoin, quaternium-15 and imidazolidinyl urea",
+          "Propylene glycol",
+          "Sodium lauryl sulfate, a known skin irritant; sodium laureth sulfate is milder"
+        ],
+        "wash": "As comfortable",
+        "see_doctor_if": "Reactions keep happening; a dermatologist can patch test to find the exact ingredient",
+        "evidence_note": "These are the allergens found most often in shampoos, from a product-database study. Most people tolerate them; they matter only if you react.",
+        "sources": [
+          "https://pubmed.ncbi.nlm.nih.gov/19426617/",
+          "https://pmc.ncbi.nlm.nih.gov/articles/PMC3140904/table/T1"
+        ]
+      },
+      {
+        "id": "dry_damaged",
+        "for": "Dry, rough or colour-treated lengths",
+        "look_for": [
+          "A mild shampoo, with conditioner after every wash",
+          "Pre-wash coconut oil on lengths (see care_routines)"
+        ],
+        "go_easy_on": [
+          "Frequent clarifying shampoos",
+          "High heat"
+        ],
+        "wash": "As needed",
+        "evidence_note": "Coconut oil pre-wash is lab-supported; the rest is standard practice.",
+        "needs_source": true,
+        "sources": [
+          "https://pubmed.ncbi.nlm.nih.gov/12715094/"
+        ]
+      },
+      {
+        "id": "balanced",
+        "for": "No particular issue",
+        "look_for": [
+          "Any shampoo you like and tolerate"
+        ],
+        "wash": "As often as keeps your scalp comfortable",
+        "evidence_note": "No evidence that a special shampoo helps a healthy scalp."
+      }
+    ],
+    "myths": [
+      {
+        "claim": "Sulfate-free shampoo prevents hair loss",
+        "fact": "No evidence. Sulfates can irritate sensitive skin; that is the only reason to avoid them."
+      },
+      {
+        "claim": "Washing often makes hair fall out",
+        "fact": "Hairs seen in the shower were already shed. Studies found frequent washing was fine for scalp and hair."
+      },
+      {
+        "claim": "Caffeine or 'anti-hair-loss' shampoos regrow hair",
+        "fact": "Content gap: not reviewed yet. Hide until sourced.",
+        "needs_source": true
+      }
+    ],
+    "allowed_claims": [
+      "May help control dandruff (labelled anti-dandruff actives)",
+      "Matched to your scalp type",
+      "Not shown to affect hair loss"
+    ]
+  },
+  "nutrition": {
+    "status": "DRAFT. Needs review by a dermatologist and a registered nutritionist-dietitian before release.",
+    "honest_summary": "No food or supplement has been shown to stop pattern hair loss. The strongest finding is that correcting a real deficiency helps, and that taking supplements without one can do nothing or cause harm. Diet findings are associations from observational studies.",
+    "app_rules": [
+      "No doses, brands or purchase links.",
+      "Say 'limit' or 'go easy on', never 'avoid', 'ban' or 'bad food'.",
+      "No calorie targets, weight goals, food scoring or restrictive plans. Never encourage cutting food groups.",
+      "Every supplement card ends with: tell your doctor or pharmacist what you take."
+    ],
+    "supplements": [
+      {
+        "id": "biotin",
+        "name": "Biotin (vitamin B7)",
+        "grade": "D",
+        "verdict": "Not supported unless you are deficient, which is rare",
+        "what_studies_found": "Deficiency can cause hair thinning and brittle nails, but reviews find no support for biotin supplements in pattern hair loss or stress shedding in people who are not deficient.",
+        "cautions": "The US FDA warns that high-dose biotin can distort lab results, including thyroid hormone tests and the troponin test used to detect heart attacks. Hair supplements can contain many times the adequate intake.",
+        "app_tip": "If you take biotin, tell the lab and your doctor before any blood test.",
+        "in_app_reminder": "If a user logs biotin, show the blood-test notice once and again whenever they log a doctor or lab visit.",
+        "sources": [
+          "https://pmc.ncbi.nlm.nih.gov/articles/PMC6380979",
+          "https://www.health.harvard.edu/staying-healthy/biotin-may-throw-off-lab-test-results",
+          "https://www.health.harvard.edu/heart-health/biotin-supplements"
+        ]
+      },
+      {
+        "id": "vitamin_d",
+        "name": "Vitamin D",
+        "grade": "D",
+        "verdict": "Worth testing; supplement only if a test shows you are low",
+        "what_studies_found": "A 2024 meta-analysis found about half of people with several types of hair loss had vitamin D deficiency. The link compared with controls was statistically significant for alopecia areata and female pattern hair loss, but not clearly for male pattern hair loss. Reviews recommend supplementing when levels are low.",
+        "cautions": "Low vitamin D being common in people with hair loss does not show that supplements regrow hair; the meta-analysis authors call for trials. Vitamin D is fat-soluble and can build up, so dosing belongs with a doctor.",
+        "app_tip": "Ask your doctor whether a vitamin D blood test makes sense for you.",
+        "sources": [
+          "https://pmc.ncbi.nlm.nih.gov/articles/PMC11479915",
+          "https://pmc.ncbi.nlm.nih.gov/articles/PMC6380979",
+          "https://www.health.harvard.edu/staying-healthy/vitamins-minerals-and-hair-loss-is-there-a-connection"
+        ]
+      },
+      {
+        "id": "saw_palmetto",
+        "name": "Saw palmetto",
+        "grade": "C",
+        "verdict": "Some positive small studies; weaker evidence than approved treatments",
+        "what_studies_found": "A 2020 systematic review found five randomized trials and two cohort studies reporting benefits from oral or topical products containing saw palmetto, including a 27% improvement in total hair count in one and stabilized progression in 52% in another. It was well tolerated with no serious adverse events reported.",
+        "cautions": "Many studies used multi-ingredient products, so saw palmetto's own contribution is unclear, and the review authors call for larger trials and long-term safety data. It is thought to act on the same hormone pathway as finasteride, so it is not a 'side-effect-free' swap; ask a doctor, especially if pregnant, planning pregnancy or on hormone-related medicines.",
+        "cautions_needs_clinical_review": true,
+        "app_tip": "If you want to try it, discuss it with a doctor or pharmacist first and track it like any other treatment.",
+        "sources": [
+          "https://pubmed.ncbi.nlm.nih.gov/33313047/"
+        ]
+      },
+      {
+        "id": "iron",
+        "name": "Iron",
+        "grade": "D",
+        "verdict": "Only for a deficiency confirmed by blood tests",
+        "what_studies_found": "Iron deficiency anemia is a known cause of diffuse shedding. Without anemia, the link is unclear and reviews do not support iron for everyone with hair loss.",
+        "cautions": "Too much iron is toxic.",
+        "app_tip": "Ask about blood tests before taking iron.",
+        "sources": [
+          "https://pmc.ncbi.nlm.nih.gov/articles/PMC5315033",
+          "https://www.health.harvard.edu/staying-healthy/vitamins-minerals-and-hair-loss-is-there-a-connection"
+        ]
+      },
+      {
+        "id": "zinc",
+        "name": "Zinc",
+        "grade": "D",
+        "verdict": "Only for a confirmed deficiency",
+        "what_studies_found": "Small case series show hair recovery when a zinc deficiency was corrected. There is little information on benefit without deficiency.",
+        "cautions": "Excess zinc can cause stomach upset and lower copper levels.",
+        "app_tip": "Do not take zinc long-term without advice.",
+        "sources": [
+          "https://pmc.ncbi.nlm.nih.gov/articles/PMC5315033"
+        ]
+      },
+      {
+        "id": "too_much",
+        "name": "Supplements that can backfire",
+        "grade": "D",
+        "verdict": "More is not better",
+        "what_studies_found": "Over-supplementing vitamin A, vitamin E and selenium has been linked to hair loss. Reviewers noted that best-selling hair supplements contained these very nutrients.",
+        "cautions": "Check the label of any 'hair, skin and nails' product for vitamin A, vitamin E and selenium, and avoid stacking several multi-ingredient products.",
+        "app_tip": "Log every supplement you take so you and your doctor can see the total.",
+        "sources": [
+          "https://pmc.ncbi.nlm.nih.gov/articles/PMC5315033",
+          "https://pmc.ncbi.nlm.nih.gov/articles/PMC6380979"
+        ]
+      }
+    ],
+    "foods_to_favor": [
+      {
+        "id": "raw_veg",
+        "tip": "Eat raw or fresh vegetables often",
+        "evidence": "In a case-control study of men, eating raw vegetables at least 3 times a week was linked to lower odds of pattern hair loss (odds ratio 0.43).",
+        "strength": "Observational, one study, men only",
+        "sources": [
+          "https://pubmed.ncbi.nlm.nih.gov/29181579/"
+        ]
+      },
+      {
+        "id": "fresh_herbs",
+        "tip": "Use fresh herbs regularly",
+        "evidence": "The same study linked regular use of three or more fresh herbs to lower odds (odds ratio 0.44).",
+        "strength": "Observational, one study, men only",
+        "sources": [
+          "https://pubmed.ncbi.nlm.nih.gov/29181579/"
+        ]
+      },
+      {
+        "id": "protein",
+        "tip": "Get enough protein at meals",
+        "evidence": "A review of diet and hair loss found sufficient protein necessary for hair health; low protein intake is a recognized trigger of shedding.",
+        "strength": "Review-level, consistent",
+        "sources": [
+          "https://pmc.ncbi.nlm.nih.gov/articles/PMC7109385",
+          "https://pmc.ncbi.nlm.nih.gov/articles/PMC5315033"
+        ]
+      },
+      {
+        "id": "med_pattern",
+        "tip": "Lean toward a Mediterranean-style pattern: vegetables, fruit, legumes, fish, unsaturated oils",
+        "evidence": "A review concluded that the Mediterranean diet and diets rich in protein and soy may be useful add-ons for non-scarring hair loss, while noting a lack of studies and controls.",
+        "strength": "Review of limited studies",
+        "sources": [
+          "https://pmc.ncbi.nlm.nih.gov/articles/PMC7109385"
+        ]
+      },
+      {
+        "id": "nutrient_foods",
+        "tip": "Cover iron, zinc and vitamin D from food where you can",
+        "evidence": "Deficiencies in these are linked to hair loss; food is the safer first source than high-dose pills.",
+        "strength": "Reasoning from deficiency evidence; food lists need review",
+        "needs_source": true,
+        "sources": [
+          "https://pmc.ncbi.nlm.nih.gov/articles/PMC5315033",
+          "https://pmc.ncbi.nlm.nih.gov/articles/PMC6380979"
+        ]
+      }
+    ],
+    "local_examples": {
+      "needs_nutritionist_review": true,
+      "note": "Philippine examples for launch market; confirm nutrient content before publishing.",
+      "protein": [
+        "fish such as bangus and galunggong",
+        "eggs",
+        "chicken",
+        "tokwa",
+        "monggo"
+      ],
+      "vegetables_and_herbs": [
+        "malunggay",
+        "kangkong",
+        "pechay",
+        "tomato and cucumber salads",
+        "wansoy, basil, green onion"
+      ],
+      "iron_and_zinc": [
+        "lean meat",
+        "shellfish",
+        "monggo and other beans",
+        "dark leafy greens"
+      ]
+    },
+    "foods_to_limit": [
+      {
+        "id": "sugary_drinks",
+        "tip": "Go easy on sugar-sweetened drinks: soft drinks, sweetened juice, milk tea, energy drinks, sweetened coffee",
+        "evidence": "A survey of 1,028 Chinese men aged 18-45 found those having them more than 7 times a week were 3.36 times more likely to report male pattern hair loss than men who had none.",
+        "strength": "Cross-sectional and self-reported; shows an association, not cause. The lead author says firm conclusions are hard to draw.",
+        "sources": [
+          "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC9824121/",
+          "https://www.tsinghua.edu.cn/en/info/1418/12306.htm"
+        ]
+      },
+      {
+        "id": "crash_diets",
+        "tip": "Do not crash diet or lose weight very fast",
+        "evidence": "Sudden weight loss and low protein intake are well-known triggers of stress shedding, which can start one to six months later.",
+        "strength": "Well established",
+        "sources": [
+          "https://pmc.ncbi.nlm.nih.gov/articles/PMC5315033",
+          "https://www.health.harvard.edu/staying-healthy/vitamins-minerals-and-hair-loss-is-there-a-connection"
+        ]
+      },
+      {
+        "id": "megadoses",
+        "tip": "Skip high-dose vitamin A, vitamin E and selenium supplements",
+        "evidence": "Excess intake has been linked to hair loss. Toxic levels usually come from supplements, not food.",
+        "strength": "Review-level",
+        "sources": [
+          "https://pmc.ncbi.nlm.nih.gov/articles/PMC5315033",
+          "https://pmc.ncbi.nlm.nih.gov/articles/PMC6380979"
+        ]
+      }
+    ],
+    "not_enough_evidence": [
+      "Any single 'superfood' for hair",
+      "Cutting gluten or dairy for hair (a gluten-free diet helped only people with celiac disease and alopecia areata; lactose-free showed no effect)",
+      "Collagen, and other items not listed here: content gap"
+    ],
+    "not_enough_evidence_sources": [
+      "https://pmc.ncbi.nlm.nih.gov/articles/PMC7109385"
+    ],
+    "optional_habits": [
+      {
+        "id": "veg_day",
+        "name": "Had fresh vegetables today",
+        "type": "yes_no"
+      },
+      {
+        "id": "protein_meals",
+        "name": "Protein with my meals",
+        "type": "yes_no"
+      },
+      {
+        "id": "sugary_drinks_count",
+        "name": "Sugary drinks today",
+        "type": "count",
+        "copy_rule": "Show the weekly count neutrally. No red warnings, shaming or streak loss."
+      },
+      {
+        "id": "supplement_log",
+        "name": "Supplements I take",
+        "type": "list",
+        "copy_rule": "Name and schedule only; the app never suggests a dose."
+      }
+    ],
+    "allowed_claims": [
+      "Linked in one study to lower odds of pattern hair loss",
+      "Helps only if you are low in it",
+      "Not shown to help hair unless you are deficient",
+      "An association, not proof of cause"
+    ]
+  },
+  "stress_and_recovery_tools": [
+    {
+      "id": "paced_breathing",
+      "name": "Paced breathing session",
+      "grade": "W",
+      "in_app": "Guided timer with inhale and exhale pacing, 2 to 10 minutes",
+      "hair_claim_allowed": false,
+      "needs_source": true
+    },
+    {
+      "id": "sleep_checkin",
+      "name": "Sleep check-in",
+      "grade": "W",
+      "in_app": "Morning 1-to-5 rating, auto-filled with wearable sleep duration when connected",
+      "hair_claim_allowed": false,
+      "needs_source": true
+    },
+    {
+      "id": "stress_checkin",
+      "name": "Stress check-in",
+      "grade": "W",
+      "in_app": "Evening 1-to-5 rating with optional tags (work, sleep, health, family, money, other)",
+      "hair_claim_allowed": false,
+      "needs_source": true
+    },
+    {
+      "id": "life_event_log",
+      "name": "Major event log",
+      "grade": "W",
+      "in_app": "User marks illnesses, big stressors, diet changes or new medicines on the timeline so later shedding can be viewed in context",
+      "hair_claim_allowed": false,
+      "rationale": "Stress-related shedding tends to appear as a delayed wave after the trigger, so a dated log gives the user and their doctor useful history.",
+      "sources": [
+        "https://acibademinternational.com/blog/stress-and-hair-loss-telogen-effluvium-timing-and-regrowth/"
+      ]
+    }
+  ],
+  "system_habits": [
+    {
+      "id": "progress_photo",
+      "name": "Progress photo session",
+      "in_app": "Guided capture following photo_protocol"
+    },
+    {
+      "id": "scalp_checkin",
+      "name": "Weekly scalp check-in",
+      "in_app": "Itch, flaking, oiliness, tenderness, shedding versus usual, and shedding or breakage"
+    },
+    {
+      "id": "user_defined_treatment",
+      "name": "My treatment",
+      "in_app": "A habit the user names and schedules themselves; the app never suggests its content"
+    },
+    {
+      "id": "care_routine",
+      "name": "Hair and scalp care routine",
+      "in_app": "Runs a routine from care_routines with step timers"
+    },
+    {
+      "id": "nutrition_habit",
+      "name": "Food and supplement habits",
+      "in_app": "Optional trackers from nutrition.optional_habits"
+    }
+  ],
+  "routine_templates": [
+    {
+      "id": "starter_gentle",
+      "name": "Gentle starter",
+      "for": "New users with no products",
+      "items": [
+        {
+          "habit": "scalp_massage",
+          "when": "evening",
+          "minutes": 4,
+          "massage_routine": "daily_4"
+        },
+        {
+          "habit": "stress_checkin",
+          "when": "evening"
+        },
+        {
+          "habit": "sleep_checkin",
+          "when": "morning"
+        },
+        {
+          "habit": "progress_photo",
+          "when": "monthly"
+        }
+      ]
+    },
+    {
+      "id": "stress_focus",
+      "name": "Stress and sleep focus",
+      "for": "Users whose main goal is stress management",
+      "items": [
+        {
+          "habit": "paced_breathing",
+          "when": "midday",
+          "minutes": 5
+        },
+        {
+          "habit": "paced_breathing",
+          "when": "before_bed",
+          "minutes": 5
+        },
+        {
+          "habit": "sleep_checkin",
+          "when": "morning"
+        },
+        {
+          "habit": "stress_checkin",
+          "when": "evening"
+        },
+        {
+          "habit": "progress_photo",
+          "when": "monthly"
+        },
+        {
+          "habit": "scalp_massage",
+          "when": "twice_weekly_evening",
+          "massage_routine": "wind_down"
+        }
+      ]
+    },
+    {
+      "id": "treatment_adherence",
+      "name": "My treatment plan",
+      "for": "Users already on products or prescriptions chosen with their doctor",
+      "items": [
+        {
+          "habit": "user_defined_treatment",
+          "when": "user_set"
+        },
+        {
+          "habit": "scalp_checkin",
+          "when": "weekly"
+        },
+        {
+          "habit": "progress_photo",
+          "when": "monthly"
+        }
+      ]
+    }
+  ],
+  "photo_protocol": {
+    "views": [
+      "hairline_front",
+      "temples_left",
+      "temples_right",
+      "crown_top",
+      "part_line"
+    ],
+    "cadence": "Monthly by default",
+    "consistency_rules": [
+      "Same room and lighting each time",
+      "Same angle and distance, using an on-screen ghost overlay of the previous photo",
+      "Hair dry and styled the same way"
+    ],
+    "rationale": "Hair changes slowly, and critical reviews note that hair studies often lack consistent visual evidence. Matched photos are the most useful record a user can bring to a doctor.",
+    "sources": [
+      "https://link.springer.com/article/10.1007/s13555-019-0281-6",
+      "https://pubmed.ncbi.nlm.nih.gov/27618394/"
+    ]
+  },
+  "see_a_doctor_triggers": [
+    {
+      "id": "sudden",
+      "user_reports": "Sudden or rapid hair loss",
+      "sources": [
+        "https://www.mayoclinic.org/diseases-conditions/hair-loss"
+      ]
+    },
+    {
+      "id": "patchy",
+      "user_reports": "Round, patchy or uneven bald spots",
+      "sources": [
+        "https://www.aad.org/public/diseases/hair-loss/types/alopecia/symptoms"
+      ]
+    },
+    {
+      "id": "scalp_symptoms",
+      "user_reports": "Scalp that is itchy, painful, red, scaly or inflamed",
+      "sources": [
+        "https://forefrontdermatology.com/why-am-i-suddenly-losing-more-hair-than-usual/"
+      ]
+    },
+    {
+      "id": "prolonged_shedding",
+      "user_reports": "Heavy shedding that continues for more than three months",
+      "sources": [
+        "https://forefrontdermatology.com/why-am-i-suddenly-losing-more-hair-than-usual/"
+      ]
+    },
+    {
+      "id": "other_symptoms",
+      "user_reports": "Hair loss together with fatigue or weight changes",
+      "sources": [
+        "https://www.franciscanhealth.org/community/blog/when-to-talk-to-your-doctor-about-hair-loss"
+      ]
+    }
+  ],
+  "research_updates": [
+    {
+      "month": "2026-11",
+      "finding": "Current pattern hair loss drugs work best when started early and mainly preserve existing hair; transplantation is the only way to replace lost follicles.",
+      "use_in_app": "Expectation-setting card in Learn",
+      "pubmed": "https://pubmed.ncbi.nlm.nih.gov/42993878"
+    },
+    {
+      "month": "2026-11",
+      "finding": "Once-daily 5% minoxidil foam produced regrowth in postmenopausal women regardless of hair-loss severity.",
+      "use_in_app": "Evidence guide, women",
+      "pubmed": "https://pubmed.ncbi.nlm.nih.gov/43049345"
+    },
+    {
+      "month": "2026-11",
+      "finding": "Follicular SULT1A1 testing reportedly predicts response to topical minoxidil.",
+      "use_in_app": "Explains why response varies; do not promote testing",
+      "pubmed": "https://pubmed.ncbi.nlm.nih.gov/42924877"
+    },
+    {
+      "month": "2026-11",
+      "finding": "Red-light and cold-conditioned PRP were no better than conventional PRP.",
+      "use_in_app": "Hype check",
+      "pubmed": "https://pubmed.ncbi.nlm.nih.gov/43033465"
+    }
+  ],
+  "research_updates_note": "Summaries taken from the tressless.com research index. Read each PubMed abstract before publishing the finding in the app.",
+  "community_guides": [
+    {
+      "id": "tressless_beginner_guide_2023",
+      "title": "A Complete Guide to Hair Loss for Beginners (r/tressless, late 2023)",
+      "url": "https://www.reddit.com/r/tressless/comments/18iqlav/a_complete_guide_to_hair_loss_for_beginners/",
+      "author_type": "Self-described medical student; personal experience over about 12 months; written for men",
+      "status": "Community opinion supplied by the owner. NOT evidence. Do not quote or reproduce in the app.",
+      "framework": {
+        "name": "The 'big 4'",
+        "idea": "Attack pattern hair loss through several mechanisms at once",
+        "pillars": [
+          {
+            "mechanism": "Reduce conversion of testosterone to DHT",
+            "guide_recommends": "Finasteride or dutasteride",
+            "maps_to": "five_ari_oral",
+            "our_grade": "A",
+            "agreement": "Agrees with the trial evidence on efficacy"
+          },
+          {
+            "mechanism": "Shift follicles from resting to growth phase",
+            "guide_recommends": "Topical 5% minoxidil; oral minoxidil mentioned as doctor-supervised option",
+            "maps_to": "minoxidil_topical",
+            "our_grade": "A",
+            "agreement": "Agrees"
+          },
+          {
+            "mechanism": "Local scalp anti-androgen effect and anti-dandruff",
+            "guide_recommends": "Ketoconazole shampoo",
+            "maps_to": "ketoconazole_shampoo",
+            "our_grade": "C",
+            "agreement": "Guide ranks it higher than the evidence supports; human studies are few"
+          },
+          {
+            "mechanism": "Wound-healing response",
+            "guide_recommends": "Dermarolling alongside minoxidil",
+            "maps_to": "microneedling",
+            "our_grade": "B",
+            "agreement": "The trial it cites is real and positive, but it is a small pilot"
+          }
+        ]
+      },
+      "other_points": [
+        "Rates natural options (rosemary oil, green tea, saw palmetto) as hit-and-miss and weaker than the four above. Consistent with our C grade for rosemary oil.",
+        "Stresses seeing a doctor before any medicine. Consistent with app rules."
+      ],
+      "claims_to_treat_with_caution": [
+        {
+          "claim": "Finasteride side effects affect roughly 1-3% of people and online reports are overblown",
+          "check": "Individual effects in registration trials fall near that range (3.8% combined versus 2.1% placebo), but an independent meta-analysis found trial safety reporting poor. The app should present both and take no side."
+        },
+        {
+          "claim": "Specific DHT suppression percentages and half-lives for finasteride and dutasteride",
+          "check": "Not verified here. Do not publish."
+        },
+        {
+          "claim": "Ketoconazole acts as an androgen receptor blocker in the scalp",
+          "check": "Not verified here. Do not publish."
+        }
+      ],
+      "excluded_from_app": [
+        "Drug doses",
+        "The author's personal dermarolling protocol (needle length, frequency, technique)",
+        "RU58841, an untested research chemical with no long-term safety data, which the guide's own author says not to use",
+        "Any combination 'stack' presented as a recommendation"
+      ],
+      "product_implications": [
+        "Offer a 'four mechanisms' explainer in Learn that shows how the main options differ in how they work, using our grades rather than the guide's ranking.",
+        "Many users will arrive already following this style of regimen. The treatment tracker should have presets for a daily tablet, twice-daily topical, a shampoo on set days of the week, and an every-N-days procedure.",
+        "Show a neutral side-effect information card on prescription items, with the option to start the side-effect log."
+      ]
+    }
+  ],
+  "community_insights": {
+    "status": "Product signals from community.tressless.com topic listings. NOT evidence. Never show as health guidance.",
+    "source": "https://community.tressless.com/",
+    "observations": [
+      {
+        "signal": "Finasteride plus minoxidil, oral or topical, is the most commonly discussed combination; dutasteride comes up as a switch option.",
+        "product_implication": "The 'My treatment plan' template should make it easy to track two or three treatments with separate schedules."
+      },
+      {
+        "signal": "Users keep monthly progress journals with photos.",
+        "product_implication": "Confirms monthly photo cadence; add a private journal note per photo session."
+      },
+      {
+        "signal": "Beginners ask whether a regimen is working and worry about early setbacks, such as more hair fall shortly after starting minoxidil.",
+        "product_implication": "Add an expectations timeline and an 'is this normal?' explainer. Content needs sourcing first."
+      },
+      {
+        "signal": "Beginners struggle to tell shedding from breakage.",
+        "product_implication": "Add a shedding versus breakage explainer and let the scalp check-in record which one the user thinks it is."
+      },
+      {
+        "signal": "Side-effect experiences are among the most-viewed threads.",
+        "product_implication": "Add an optional side-effect log that exports to the doctor PDF. The app records; it does not interpret."
+      },
+      {
+        "signal": "There is interest in hairline tracking apps, including measurement relative to pupil distance.",
+        "product_implication": "Demand exists for objective tracking. Keep it out of v1 (measurement claims), revisit with validated methodology."
+      },
+      {
+        "signal": "Users discuss self-mixed formulations and experimental compounds.",
+        "product_implication": "Out of scope. The app must not host recipes, sourcing or dosing for these."
+      }
+    ]
+  },
+  "content_gaps": [
+    "Timeline for when treatments typically show results",
+    "Initial shedding after starting minoxidil",
+    "Shedding versus breakage",
+    "Traction alopecia summary",
+    "Evidence for breathing, sleep and stress tools",
+    "Rosemary trial full text: actual preparation and frequency",
+    "Clinical guidance on essential-oil dilution for the scalp",
+    "Whether coconut oil on the scalp helps or worsens dandruff",
+    "Clinical review of saw palmetto cautions",
+    "Verified food-source lists for iron, zinc and vitamin D (Philippine foods)",
+    "Collagen and other popular hair supplements",
+    "Trial evidence for shampoo product types by scalp type",
+    "Caffeine and other 'anti-hair-loss' cosmetic shampoos",
+    "Which anti-dandruff actives are sold in the Philippines",
+    "Minoxidil foam and women's product label details"
+  ],
+  "banned_copy": [
+    "cure",
+    "guaranteed",
+    "regrow your hair",
+    "stop hair loss",
+    "clinically proven",
+    "diagnose",
+    "treats",
+    "reverses baldness",
+    "doctor recommended"
+  ]
+}
