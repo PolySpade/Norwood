@@ -8,6 +8,7 @@
  */
 import Svg, { Circle, ClipPath, Defs, Ellipse, G, Line, Path } from 'react-native-svg';
 
+import { decorativeSvgProps } from '@/ui/a11y';
 import { useTheme } from '@/ui/theme';
 import type { HairlinePatternId, NorwoodStageId } from './norwoodAssessment';
 
@@ -47,8 +48,7 @@ export function HairlinePatternSvg({
       width={size}
       height={size}
       viewBox="0 0 160 160"
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants">
+      {...decorativeSvgProps}>
       <Defs>
         <ClipPath id={clipId}>
           <Ellipse cx={80} cy={84} rx={45} ry={55} />
@@ -147,8 +147,7 @@ export function NorwoodStageSvg({
       width={size}
       height={size}
       viewBox="0 0 160 160"
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants">
+      {...decorativeSvgProps}>
       <Defs>
         <ClipPath id={clipId}>
           <Ellipse cx={80} cy={84} rx={45} ry={55} />

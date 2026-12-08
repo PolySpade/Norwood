@@ -3,6 +3,7 @@
  */
 import Svg, { Circle, Ellipse, Path, Rect } from 'react-native-svg';
 
+import { decorativeSvgProps } from '@/ui/a11y';
 import { useTheme } from '@/ui/theme';
 
 export interface HeadMapSvgProps {
@@ -25,8 +26,7 @@ export function HeadMapSvg({ activeZone, size = 160 }: HeadMapSvgProps) {
       width={size}
       height={size}
       viewBox="0 0 160 160"
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants">
+      {...decorativeSvgProps}>
       {/* Head outline (top-down, nose indicator at top) */}
       <Path d="M74 14 L80 6 L86 14" stroke={stroke} strokeWidth={2} fill="none" />
       <Ellipse cx={80} cy={78} rx={48} ry={58} fill={baseFill} stroke={stroke} strokeWidth={2} />
