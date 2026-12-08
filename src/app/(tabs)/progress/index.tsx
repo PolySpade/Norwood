@@ -6,6 +6,12 @@ import Svg, { Circle, Line, Polyline } from 'react-native-svg';
 
 import { useAppStore } from '@/data/appStore';
 import { toLocalDate } from '@/db/helpers';
+import { NorwoodStageSvg } from '@/features/assessment/HairlineDiagramSvg';
+import {
+  formatNorwoodCode,
+  formatPatternCode,
+  readSavedAssessment,
+} from '@/features/assessment/norwoodAssessment';
 import { createEntitlements } from '@/features/entitlements/entitlements';
 import { buildDoctorExport, type DoctorExportInput } from '@/features/insights/doctorExport';
 import { buildMonthlyReview } from '@/features/insights/insightsLogic';
@@ -25,7 +31,7 @@ import {
   SectionCard,
   Text,
 } from '@/ui/components';
-import { Camera, Download, FileText, Lock, Share2 } from '@/ui/icons';
+import { Camera, ClipboardCheck, Download, FileText, Lock, Share2 } from '@/ui/icons';
 import { useTheme } from '@/ui/theme';
 
 export default function ProgressScreen() {
@@ -52,6 +58,10 @@ export default function ProgressScreen() {
   const consents = useAppStore((s) => s.consents);
   const subscriptionTier = useAppStore((s) => s.subscriptionTier);
   const entitlements = useMemo(() => createEntitlements(subscriptionTier), [subscriptionTier]);
+  const savedAssessment = useMemo(
+    () => readSavedAssessment(hairProfile.answers),
+    [hairProfile.answers]
+  );
 
   const photoConsentGranted = useMemo(() => {
     const matching = consents.filter((c) => c.purpose === 'photo_storage');
@@ -228,6 +238,43 @@ export default function ProgressScreen() {
 
       {/* Calm Monthly Adherence Calendar */}
       <MonthlyCalendarCard today={today} />
+
+      {/* Hairline Pattern & Norwood Assessment */}
+      <SectionCard testID="progress-assessment-card" title={t('assessment.title')}>
+        {savedAssessment ? (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.s12 }}>
+            <NorwoodStageSvg stage={savedAssessment.norwoodStage} size={72} selected />
+            <View style={{ flex: 1, gap: theme.spacing.s4 }}>
+              <Text variant="bodyStrong">
+                {t('assessment.cardSummary', {
+                  pattern: formatPatternCode(savedAssessment.pattern),
+                  stage: formatNorwoodCode(savedAssessment.norwoodStage),
+                })}
+              </Text>
+              {savedAssessment.assessedAt ? (
+                <Text variant="caption" tone="secondary">
+                  {t('assessment.assessedOn', { date: savedAssessment.assessedAt })}
+                </Text>
+              ) : null}
+            </View>
+          </View>
+        ) : (
+          <Text tone="secondary">{t('assessment.subtitle')}</Text>
+        )}
+        <ListRow
+          testID="progress-open-assessment"
+          icon={ClipboardCheck}
+          title={
+            savedAssessment ? t('assessment.updateAssessment') : t('assessment.startAssessment')
+          }
+          caption={
+            savedAssessment
+              ? `Norwood ${formatNorwoodCode(savedAssessment.norwoodStage)}`
+              : t('assessment.notAssessedYet')
+          }
+          onPress={() => router.push('/assessment')}
+        />
+      </SectionCard>
 
       {/* Photo Progress entry */}
       <SectionCard testID="progress-photos-card" title={t('photos.title')}>

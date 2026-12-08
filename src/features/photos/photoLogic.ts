@@ -7,8 +7,7 @@
  * - Side-by-side and slider comparison between any two dates per view.
  * - Private journal note per session.
  * - NO automated scoring, density estimates, or AI assessment in v1.
- * - Stored in app private encrypted storage, excluded from system gallery.
- *   Cloud backup is OFF by default and opt-in only.
+ * - Stored locally in app private encrypted storage, excluded from system gallery.
  */
 import { getContent, type ContentDocument } from '@/content';
 import type { Entitlements } from '@/features/entitlements/entitlements';

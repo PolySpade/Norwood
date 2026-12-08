@@ -3,8 +3,7 @@
  *
  * Free tier: habits, massage, care routines, treatment reminders, check-ins,
  * breathing, all of Learn, and recent photo sessions.
- * Paid tier: unlimited photo history, wearable insights, doctor export,
- * and opt-in cloud backup.
+ * Paid tier: unlimited photo history, wearable insights, and doctor export.
  */
 
 export type SubscriptionTier = 'free' | 'paid';
@@ -12,8 +11,7 @@ export type SubscriptionTier = 'free' | 'paid';
 export type PaidFeature =
   | 'unlimited_photo_history'
   | 'wearable_insights'
-  | 'doctor_export'
-  | 'cloud_backup';
+  | 'doctor_export';
 
 export type FreeFeature =
   | 'habits'

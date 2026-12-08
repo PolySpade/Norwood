@@ -6,6 +6,11 @@ import { Modal, TextInput, View } from 'react-native';
 import { useAppStore } from '@/data/appStore';
 import { toLocalDate } from '@/db/helpers';
 import type { DayOfWeek } from '@/db/schema';
+import {
+  formatNorwoodCode,
+  formatPatternCode,
+  readSavedAssessment,
+} from '@/features/assessment/norwoodAssessment';
 import { listDatabaseHabitCatalog, type WashDaySlotId } from '@/features/habits/catalog';
 import { syncAppNotifications } from '@/features/habits/expoNotifications';
 import { parseMinutes } from '@/features/habits/reminders';
@@ -27,7 +32,7 @@ import {
   SectionCard,
   Text,
 } from '@/ui/components';
-import { ArrowDown, ArrowUp, Check, Droplets, Pill, Plus } from '@/ui/icons';
+import { ArrowDown, ArrowUp, Check, ClipboardCheck, Droplets, Pill, Plus } from '@/ui/icons';
 import { useTheme } from '@/ui/theme';
 
 export default function TodayScreen() {
@@ -39,6 +44,8 @@ export default function TodayScreen() {
   const today = toLocalDate(todayDate);
   const dow = todayDate.getDay() as DayOfWeek;
 
+  const hairProfile = useAppStore((s) => s.hairProfile);
+  const savedAssessment = readSavedAssessment(hairProfile.answers);
   const habits = useAppStore((s) => s.habits);
   const habitLogs = useAppStore((s) => s.habitLogs);
   const routineRuns = useAppStore((s) => s.routineRuns);
@@ -259,8 +266,22 @@ export default function TodayScreen() {
               ) : null}
             </SectionCard>
 
-            {/* Quick links to Care routines & Treatments */}
+            {/* Quick links to Assessment, Care routines & Treatments */}
             <SectionCard>
+              <ListRow
+                testID="today-open-assessment"
+                icon={ClipboardCheck}
+                title={t('assessment.title')}
+                caption={
+                  savedAssessment
+                    ? t('assessment.cardSummary', {
+                        pattern: formatPatternCode(savedAssessment.pattern),
+                        stage: formatNorwoodCode(savedAssessment.norwoodStage),
+                      })
+                    : t('assessment.startAssessment')
+                }
+                onPress={() => router.push('/assessment')}
+              />
               <ListRow
                 testID="today-open-care"
                 icon={Droplets}

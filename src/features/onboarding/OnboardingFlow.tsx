@@ -14,11 +14,25 @@
  */
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { getContent, visible } from '@/content';
 import { useAppStore, type GoalId } from '@/data/appStore';
+import { toLocalDate } from '@/db/helpers';
 import type { HairProfileAnswers, Sex } from '@/db/schema';
+import { HairlinePatternSvg, NorwoodStageSvg } from '@/features/assessment/HairlineDiagramSvg';
+import {
+  HAIRLINE_PATTERNS,
+  NORWOOD_STAGES,
+  defaultDetailsForPattern,
+  evaluateNorwoodAssessment,
+  formatNorwoodCode,
+  formatPatternCode,
+  readSavedAssessment,
+  writeAssessmentToAnswers,
+  type HairlinePatternId,
+  type NorwoodStageId,
+} from '@/features/assessment/norwoodAssessment';
 import { listEligibleTreatmentPresets } from '@/features/treatments/treatmentLogic';
 import {
   CautionCard,
@@ -46,6 +60,7 @@ export type OnboardingStep =
   | 'hair_quick_picks'
   | 'hair_questions'
   | 'hair_sex'
+  | 'hair_pattern'
   | 'hair_summary'
   | 'screener'
   | 'treatments'
@@ -70,6 +85,7 @@ function stepNumberFor(step: OnboardingStep): number {
     case 'hair_quick_picks':
     case 'hair_questions':
     case 'hair_sex':
+    case 'hair_pattern':
     case 'hair_summary':
       return 5;
     case 'screener':
@@ -116,6 +132,8 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
   const [quickPickId, setQuickPickId] = useState<string | null>(null);
   const [questionIndex, setQuestionIndex] = useState(0);
   const [sex, setSex] = useState<Sex | null>(null);
+  const [hairlinePattern, setHairlinePattern] = useState<HairlinePatternId | null>(null);
+  const [norwoodStage, setNorwoodStage] = useState<NorwoodStageId | null>(null);
   const [screener, setScreener] = useState<string[]>([]);
   const [pickedTreatments, setPickedTreatments] = useState<string[]>([]);
   const [pickedTemplate, setPickedTemplate] = useState<string>(
@@ -469,12 +487,118 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
               label: t('common.skip'),
               onPress: () => {
                 setSex(null);
+                setStep('hair_pattern');
+              },
+            }}
+            next={{
+              label: t('common.continue'),
+              onPress: () => setStep('hair_pattern'),
+            }}
+          />
+        </SectionCard>
+      ) : null}
+
+      {step === 'hair_pattern' ? (
+        <SectionCard
+          testID="onboarding-hair-pattern"
+          title={t('assessment.onboardingPatternTitle')}>
+          <Text tone="secondary">{t('assessment.onboardingPatternSubtitle')}</Text>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.s8 }}>
+            {HAIRLINE_PATTERNS.map((id) => {
+              const selected = hairlinePattern === id;
+              return (
+                <Pressable
+                  key={id}
+                  testID={`onboarding-pattern-${id}`}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected }}
+                  onPress={() => {
+                    setHairlinePattern(id);
+                    const defaults = defaultDetailsForPattern(id);
+                    const evaluated = evaluateNorwoodAssessment({ pattern: id, ...defaults });
+                    setNorwoodStage(evaluated.norwoodStage);
+                  }}
+                  style={{
+                    width: '48%',
+                    alignItems: 'center',
+                    gap: theme.spacing.s4,
+                    padding: theme.spacing.s8,
+                    minHeight: theme.minTouchTarget,
+                    borderRadius: theme.radius.inner,
+                    borderWidth: selected ? 2 : 1,
+                    borderColor: selected ? theme.colors.accent : theme.colors.outline,
+                    backgroundColor: selected ? theme.colors.bgCardRaised : theme.colors.bgBase,
+                  }}>
+                  <HairlinePatternSvg pattern={id} size={64} selected={selected} />
+                  <Text variant="label">{formatPatternCode(id)}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+
+          {hairlinePattern ? (
+            <View style={{ gap: theme.spacing.s8 }}>
+              <Text variant="label">{t('assessment.onboardingNorwoodLabel')}</Text>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.s8 }}>
+                {NORWOOD_STAGES.map((stageId) => {
+                  const selected = norwoodStage === stageId;
+                  return (
+                    <Pressable
+                      key={stageId}
+                      testID={`onboarding-norwood-${stageId}`}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected }}
+                      onPress={() => setNorwoodStage(stageId)}
+                      style={{
+                        width: '23%',
+                        alignItems: 'center',
+                        gap: theme.spacing.s4,
+                        padding: theme.spacing.s4,
+                        minHeight: theme.minTouchTarget,
+                        borderRadius: theme.radius.inner,
+                        borderWidth: selected ? 2 : 1,
+                        borderColor: selected ? theme.colors.accent : theme.colors.outline,
+                        backgroundColor: selected
+                          ? theme.colors.bgCardRaised
+                          : theme.colors.bgBase,
+                      }}>
+                      <NorwoodStageSvg stage={stageId} size={48} selected={selected} />
+                      <Text variant="caption">{formatNorwoodCode(stageId)}</Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </View>
+          ) : null}
+
+          <PillButtonPair
+            previous={{
+              label: t('common.skip'),
+              onPress: () => {
+                setHairlinePattern(null);
+                setNorwoodStage(null);
                 setStep('hair_summary');
               },
             }}
             next={{
               label: t('common.continue'),
-              onPress: () => setStep('hair_summary'),
+              onPress: () => {
+                if (hairlinePattern) {
+                  const defaults = defaultDetailsForPattern(hairlinePattern);
+                  const evaluated = evaluateNorwoodAssessment({
+                    pattern: hairlinePattern,
+                    ...defaults,
+                  });
+                  const result = {
+                    ...evaluated,
+                    norwoodStage: norwoodStage ?? evaluated.norwoodStage,
+                  };
+                  setAnswers((prev) =>
+                    writeAssessmentToAnswers(prev, result, toLocalDate(new Date()))
+                  );
+                }
+                setStep('hair_summary');
+              },
             }}
           />
         </SectionCard>
@@ -507,6 +631,25 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
               );
             })}
           </View>
+          {(() => {
+            const saved = readSavedAssessment(answers);
+            return (
+              <ListRow
+                testID="onboarding-summary-assessment"
+                icon={Check}
+                title={t('assessment.title')}
+                caption={
+                  saved
+                    ? t('assessment.cardSummary', {
+                        pattern: formatPatternCode(saved.pattern),
+                        stage: formatNorwoodCode(saved.norwoodStage),
+                      })
+                    : t('assessment.notAssessedYet')
+                }
+                onPress={() => setStep('hair_pattern')}
+              />
+            );
+          })()}
           <PillButton
             testID="onboarding-hair-summary-next"
             label={t('common.continue')}

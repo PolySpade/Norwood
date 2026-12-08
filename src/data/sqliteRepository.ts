@@ -36,7 +36,6 @@ const CONSENT_PURPOSES_SET = new Set<string>([
   'local_health_data',
   'photo_storage',
   'wearable_sync',
-  'cloud_backup',
   'analytics',
 ]);
 

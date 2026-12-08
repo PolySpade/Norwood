@@ -1,20 +1,14 @@
-# Store Readiness, Backend Comparison & Compliance Checklist
+# Store Readiness & Compliance Checklist
 
 > Engineering guidance only — requires review by a Philippine privacy lawyer and a licensed dermatologist before public release.
 
-## 1. Backend Architecture — Firebase (Selected)
+## 1. Local-Only Storage Architecture
 
-The app remains **local-first** (SQLite + encrypted local photo storage). **Firebase** (Auth, Firestore, Storage via Firebase JS SDK, recommended region `asia-southeast1` Singapore, **zero Analytics SDKs**) powers:
-- Optional email/password accounts for opt-in cloud backup and subscription restore (`src/firebase/auth.ts`)
-- Client-side **AES-256-GCM + PBKDF2-SHA256** end-to-end encrypted backups in Firestore (`users/{uid}/backups/latest`) and encrypted photo blobs in Storage (`users/{uid}/photos/{sessionId}/{viewId}.enc`) (`src/firebase/crypto.ts`, `src/firebase/sync.ts`)
-- Owner-isolated security rules (`firestore.rules`, `storage.rules`, `firebase.json`)
-- Remote versioned evidence database updates and review-flag overrides (`content/latest`, `content/review_flags` via `src/firebase/contentDelivery.ts`)
-
-Configure `EXPO_PUBLIC_FIREBASE_*` in `.env` (see `.env.example`) and deploy rules with `firebase deploy --only firestore:rules,storage`.
-
-### End-to-End Encrypted (E2EE) Sync Trade-offs
-- **Pros:** Zero-knowledge server for progress photos and check-ins; dramatically lowers RA 10173 breach impact.
-- **Cons:** User-held recovery key/passphrase cannot be reset by support if lost; server cannot run server-side analytics or render PDFs; slightly larger encrypted payload sizes and client crypto overhead.
+All user data is stored **strictly locally on-device** with no cloud backend:
+- On-device SQLite via `expo-sqlite` + Drizzle ORM (`src/db/schema.ts`, `src/data/sqliteRepository.ts`)
+- Private on-device photo storage seam (`src/features/photos/photoLogic.ts`), kept out of the system photo gallery
+- Bundled versioned evidence database (`data/evidence-database.json`, validated via `src/content/loader.ts`)
+- Zero Analytics or advertising SDKs
 
 ## 2. Apple App Store Checklist (Guidelines 1.4.1 & 5.1.3)
 

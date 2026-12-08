@@ -68,7 +68,6 @@ export type ConsentPurpose =
   | 'local_health_data'
   | 'photo_storage'
   | 'wearable_sync'
-  | 'cloud_backup'
   | 'analytics';
 
 export interface ConsentEntry {

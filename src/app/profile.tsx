@@ -1,7 +1,7 @@
 import { useRouter } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Platform, TextInput, View } from 'react-native';
+import { Platform, View } from 'react-native';
 import { useStore } from 'zustand';
 
 import {
@@ -16,7 +16,12 @@ import { useAppStore, type ConsentPurpose, type LanguagePreference } from '@/dat
 import { getDatabaseEncryptionStatus } from '@/db/encryption';
 import { toLocalDate } from '@/db/helpers';
 import { galleryStrings } from '@/dev/gallery-strings';
-import { createEntitlements } from '@/features/entitlements/entitlements';
+import { NorwoodStageSvg } from '@/features/assessment/HairlineDiagramSvg';
+import {
+  formatNorwoodCode,
+  formatPatternCode,
+  readSavedAssessment,
+} from '@/features/assessment/norwoodAssessment';
 import {
   ensureNotificationPermissions,
   syncAppNotifications,
@@ -35,19 +40,6 @@ import {
 } from '@/features/privacy/biometricLock';
 import { applyLanguagePreference } from '@/i18n';
 import {
-  deleteAllCloudUserData,
-  deleteCurrentFirebaseAccount,
-  downloadAndDecryptBackup,
-  isFirebaseConfigured,
-  signInWithEmail,
-  signOutAccount,
-  signUpWithEmail,
-  subscribeFirebaseAuth,
-  syncRemoteContentAndFlags,
-  uploadEncryptedBackup,
-  type AuthAccount,
-} from '@/firebase';
-import {
   Badge,
   CautionCard,
   Chip,
@@ -58,7 +50,17 @@ import {
   SectionCard,
   Text,
 } from '@/ui/components';
-import { Bell, Download, Globe, HeartPulse, Shield, ShieldCheck, Trash2, User } from '@/ui/icons';
+import {
+  Bell,
+  ClipboardCheck,
+  Download,
+  Globe,
+  HeartPulse,
+  Shield,
+  ShieldCheck,
+  Trash2,
+  User,
+} from '@/ui/icons';
 import { useTheme } from '@/ui/theme';
 
 /** Development builds only: the way into the Style gallery. */
@@ -74,11 +76,10 @@ function DevGalleryLink() {
   );
 }
 
-const CONSENT_PURPOSES: { id: ConsentPurpose; key: 'local' | 'photo' | 'wearable' | 'cloud' }[] = [
+const CONSENT_PURPOSES: { id: ConsentPurpose; key: 'local' | 'photo' | 'wearable' }[] = [
   { id: 'local_health_data', key: 'local' },
   { id: 'photo_storage', key: 'photo' },
   { id: 'wearable_sync', key: 'wearable' },
-  { id: 'cloud_backup', key: 'cloud' },
 ];
 
 const LANGUAGE_OPTIONS: { id: LanguagePreference; labelKey: 'system' | 'en' | 'fil' }[] = [
@@ -111,21 +112,15 @@ export default function ProfileScreen() {
   const setBiometricLockEnabled = useAppStore((s) => s.setBiometricLockEnabled);
   const language = useAppStore((s) => s.language);
   const setLanguage = useAppStore((s) => s.setLanguage);
-  const consents = useAppStore((s) => s.consents);
   const getConsentStatus = useAppStore((s) => s.getConsentStatus);
   const recordConsent = useAppStore((s) => s.recordConsent);
   const withdrawConsent = useAppStore((s) => s.withdrawConsent);
-  const exportSnapshot = useAppStore((s) => s.exportSnapshot);
-  const restoreSnapshot = useAppStore((s) => s.restoreSnapshot);
   const exportAllDataJson = useAppStore((s) => s.exportAllDataJson);
   const deleteAllUserData = useAppStore((s) => s.deleteAllUserData);
 
   const flagOverrides = useStore(reviewFlagStore, (s) => s.overrides);
   const reviewFlags = listReviewFlags();
   const encryptionStatus = getDatabaseEncryptionStatus();
-
-  const entitlements = useMemo(() => createEntitlements(subscriptionTier), [subscriptionTier]);
-  const firebaseReady = isFirebaseConfigured();
 
   const [editingHair, setEditingHair] = useState(false);
   const [exportBytes, setExportBytes] = useState<number | null>(null);
@@ -134,34 +129,15 @@ export default function ProfileScreen() {
   const [notificationNotice, setNotificationNotice] = useState<string | null>(null);
   const [sampleLoadedNotice, setSampleLoadedNotice] = useState(false);
 
-  // Optional Firebase account & E2EE backup state
-  const [account, setAccount] = useState<AuthAccount | null>(null);
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [passphrase, setPassphrase] = useState('');
-  const [cloudStatus, setCloudStatus] = useState<string | null>(null);
-  const [contentStatus, setContentStatus] = useState<string | null>(null);
-
-  useEffect(() => subscribeFirebaseAuth(setAccount), []);
-
   const profileEffects = useMemo(
     () => evaluateHairProfileEffects(hairProfile.answers),
     [hairProfile.answers]
   );
+  const savedAssessment = useMemo(
+    () => readSavedAssessment(hairProfile.answers),
+    [hairProfile.answers]
+  );
   const questions = visible(content.hair_profile.questions);
-
-  const cloudConsentGranted = useMemo(() => {
-    void consents;
-    return getConsentStatus('cloud_backup');
-  }, [consents, getConsentStatus]);
-
-  const inputStyle = {
-    backgroundColor: theme.colors.bgCardRaised,
-    color: theme.colors.textPrimary,
-    padding: theme.spacing.s12,
-    borderRadius: theme.radius.inner,
-    minHeight: theme.minTouchTarget,
-  };
 
   const toggleHairOption = (questionId: string, option: string, multi?: boolean) => {
     const current = hairProfile.answers[questionId];
@@ -174,78 +150,10 @@ export default function ProfileScreen() {
     setHairProfile({ answers: { ...hairProfile.answers, [questionId]: next } });
   };
 
-  const consentTitle = (key: 'local' | 'photo' | 'wearable' | 'cloud') => {
+  const consentTitle = (key: 'local' | 'photo' | 'wearable') => {
     if (key === 'local') return t('onboarding.consent.localTitle');
     if (key === 'photo') return t('onboarding.consent.photoTitle');
-    if (key === 'wearable') return t('onboarding.consent.wearableTitle');
-    return t('profile.cloud.consentLabel');
-  };
-
-  const handleSignIn = async () => {
-    setCloudStatus(null);
-    const res = await signInWithEmail(email, password);
-    if (!res.ok) setCloudStatus(res.message);
-    else setPassword('');
-  };
-
-  const handleSignUp = async () => {
-    setCloudStatus(null);
-    const res = await signUpWithEmail(email, password);
-    if (!res.ok) setCloudStatus(res.message);
-    else setPassword('');
-  };
-
-  const handleBackupNow = async () => {
-    setCloudStatus(null);
-    const res = await uploadEncryptedBackup(
-      {
-        configured: firebaseReady,
-        uid: account?.uid ?? null,
-        cloudBackupConsentGranted: cloudConsentGranted,
-        entitlements,
-      },
-      exportSnapshot(),
-      passphrase
-    );
-    setCloudStatus(res.ok ? t('profile.cloud.backupSuccess') : res.message);
-  };
-
-  const handleRestoreNow = async () => {
-    setCloudStatus(null);
-    const res = await downloadAndDecryptBackup(
-      {
-        configured: firebaseReady,
-        uid: account?.uid ?? null,
-        cloudBackupConsentGranted: cloudConsentGranted,
-        entitlements,
-      },
-      passphrase
-    );
-    if (res.ok) {
-      restoreSnapshot(res.snapshot);
-      setCloudStatus(t('profile.cloud.restoreSuccess'));
-    } else {
-      setCloudStatus(res.message);
-    }
-  };
-
-  const handleDeleteCloudAndAccount = async () => {
-    setCloudStatus(null);
-    if (account) {
-      await deleteAllCloudUserData(account.uid);
-      await deleteCurrentFirebaseAccount();
-    }
-    withdrawConsent('cloud_backup');
-    setCloudStatus(t('profile.cloud.cloudDeleted'));
-  };
-
-  const handleCheckContentUpdates = async () => {
-    const summary = await syncRemoteContentAndFlags();
-    if (summary.content.accepted) {
-      setContentStatus(t('profile.cloud.contentUpdated', { version: summary.content.version }));
-    } else {
-      setContentStatus(t('profile.cloud.contentUpToDate'));
-    }
+    return t('onboarding.consent.wearableTitle');
   };
 
   const handleToggleBiometrics = async () => {
@@ -289,6 +197,39 @@ export default function ProfileScreen() {
   return (
     <Screen testID="profile-screen" edges={['left', 'right', 'bottom']}>
       <Text variant="title">{t('screens.profile.title')}</Text>
+
+      {/* Hairline & Norwood Assessment summary */}
+      <SectionCard testID="profile-assessment" title={t('assessment.title')}>
+        {savedAssessment ? (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.s12 }}>
+            <NorwoodStageSvg stage={savedAssessment.norwoodStage} size={68} selected />
+            <View style={{ flex: 1, gap: theme.spacing.s4 }}>
+              <Text variant="bodyStrong">
+                {t('assessment.cardSummary', {
+                  pattern: formatPatternCode(savedAssessment.pattern),
+                  stage: formatNorwoodCode(savedAssessment.norwoodStage),
+                })}
+              </Text>
+              {savedAssessment.assessedAt ? (
+                <Text variant="caption" tone="secondary">
+                  {t('assessment.assessedOn', { date: savedAssessment.assessedAt })}
+                </Text>
+              ) : null}
+            </View>
+          </View>
+        ) : (
+          <Text tone="secondary">{t('assessment.notAssessedYet')}</Text>
+        )}
+        <PillButton
+          testID="profile-open-assessment"
+          variant="secondary"
+          leadingIcon={ClipboardCheck}
+          label={
+            savedAssessment ? t('assessment.updateAssessment') : t('assessment.startAssessment')
+          }
+          onPress={() => router.push('/assessment')}
+        />
+      </SectionCard>
 
       {/* My Hair Profile (4.1) */}
       <SectionCard testID="profile-my-hair" title={t('profile.myHairTitle')}>
@@ -487,120 +428,15 @@ export default function ProfileScreen() {
         ) : null}
       </SectionCard>
 
-      {/* Optional Firebase Account & Encrypted Cloud Backup (Phase 12) */}
-      <SectionCard testID="profile-firebase" title={t('profile.cloud.title')}>
-        <Text tone="secondary">{t('profile.cloud.subtitle')}</Text>
-        {!firebaseReady ? (
-          <Text variant="caption" tone="secondary">
-            {t('profile.cloud.notConfigured')}
-          </Text>
-        ) : account ? (
-          <View style={{ gap: theme.spacing.s8 }}>
-            <Badge label={t('profile.cloud.signedInAs', { email: account.email ?? account.uid })} />
-            <Chip
-              testID="profile-cloud-consent-toggle"
-              label={t('profile.cloud.consentLabel')}
-              selected={cloudConsentGranted}
-              onPress={() =>
-                cloudConsentGranted
-                  ? withdrawConsent('cloud_backup')
-                  : recordConsent('cloud_backup', true)
-              }
-            />
-            <TextInput
-              testID="profile-cloud-passphrase"
-              value={passphrase}
-              onChangeText={setPassphrase}
-              secureTextEntry
-              placeholder={t('profile.cloud.passphrasePlaceholder')}
-              placeholderTextColor={theme.colors.textSecondary}
-              style={inputStyle}
-            />
-            <PillButton
-              testID="profile-cloud-backup"
-              variant="secondary"
-              label={t('profile.cloud.backupNow')}
-              onPress={() => void handleBackupNow()}
-            />
-            <PillButton
-              testID="profile-cloud-restore"
-              variant="secondary"
-              label={t('profile.cloud.restoreNow')}
-              onPress={() => void handleRestoreNow()}
-            />
-            <PillButton
-              variant="secondary"
-              label={t('profile.cloud.signOut')}
-              onPress={() => void signOutAccount()}
-            />
-            <PillButton
-              testID="profile-cloud-delete"
-              variant="secondary"
-              leadingIcon={Trash2}
-              label={t('profile.cloud.deleteCloudAndAccount')}
-              onPress={() => void handleDeleteCloudAndAccount()}
-            />
-          </View>
-        ) : (
-          <View style={{ gap: theme.spacing.s8 }}>
-            <TextInput
-              testID="profile-auth-email"
-              value={email}
-              onChangeText={setEmail}
-              autoCapitalize="none"
-              keyboardType="email-address"
-              placeholder={t('profile.cloud.emailPlaceholder')}
-              placeholderTextColor={theme.colors.textSecondary}
-              style={inputStyle}
-            />
-            <TextInput
-              testID="profile-auth-password"
-              value={password}
-              onChangeText={setPassword}
-              secureTextEntry
-              placeholder={t('profile.cloud.passwordPlaceholder')}
-              placeholderTextColor={theme.colors.textSecondary}
-              style={inputStyle}
-            />
-            <PillButton
-              testID="profile-auth-signin"
-              variant="secondary"
-              label={t('profile.cloud.signIn')}
-              onPress={() => void handleSignIn()}
-            />
-            <PillButton
-              testID="profile-auth-signup"
-              variant="secondary"
-              label={t('profile.cloud.createAccount')}
-              onPress={() => void handleSignUp()}
-            />
-          </View>
-        )}
-        {cloudStatus ? (
-          <Text variant="caption" tone="accent">
-            {cloudStatus}
-          </Text>
-        ) : null}
-
+      {/* Local Storage & Bundled Content Version */}
+      <SectionCard testID="profile-storage" title={t('profile.storage.title')}>
+        <Text tone="secondary">{t('profile.storage.subtitle')}</Text>
         <Text variant="label" tone="secondary">
-          {t('profile.cloud.contentTitle')}
+          {t('profile.storage.contentTitle')}
         </Text>
         <Text variant="caption" tone="secondary">
-          {t('profile.cloud.contentVersion', { version: getContentVersion() })}
+          {t('profile.storage.contentVersion', { version: getContentVersion() })}
         </Text>
-        {firebaseReady ? (
-          <PillButton
-            testID="profile-check-content-updates"
-            variant="secondary"
-            label={t('profile.cloud.checkUpdates')}
-            onPress={() => void handleCheckContentUpdates()}
-          />
-        ) : null}
-        {contentStatus ? (
-          <Text variant="caption" tone="secondary">
-            {contentStatus}
-          </Text>
-        ) : null}
       </SectionCard>
 
       {/* Plan & Entitlements (Section 10) */}

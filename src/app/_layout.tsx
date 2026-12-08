@@ -73,6 +73,18 @@ export default function RootLayout() {
             }}
           />
           <Stack.Screen
+            name="assessment/index"
+            options={{
+              headerShown: true,
+              title: '',
+              headerBackTitle: t('common.back'),
+              headerBackButtonDisplayMode: 'minimal',
+              headerShadowVisible: false,
+              headerStyle: { backgroundColor: theme.colors.bgBase },
+              headerTintColor: theme.colors.textPrimary,
+            }}
+          />
+          <Stack.Screen
             name="care/index"
             options={{
               headerShown: true,
