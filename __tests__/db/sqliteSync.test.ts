@@ -122,6 +122,27 @@ describe('Local SQLite persistence bridge', () => {
       'Baseline',
       '2026-12-06'
     );
+    // Onboarding goals/screener, wash day, notifications, custom routine, refill reminder & app preferences
+    store.setGoals(['hair', 'stress']);
+    store.setScreenerTriggers(['sudden_shedding']);
+    store.setWashDayEnabled(true);
+    store.reorderWashDaySlot(0, 'down');
+    store.updateNotificationSettings({ dailyDigestEnabled: true, dailyDigestTime: '09:15' });
+    store.addCustomRoutine('Gentle evening oil', [
+      { label: 'Apply lightly', seconds: 0 },
+      { label: 'Leave on', seconds: 600 },
+    ]);
+    store.addRefillReminder({
+      name: 'Daily shampoo',
+      cadenceDays: 30,
+      lastRestockedDate: '2026-12-01',
+      treatmentId: added.treatment!.id,
+    });
+    store.setBiometricLockEnabled(true);
+    store.setLanguage('fil');
+    store.setSubscriptionTier('paid');
+    store.setConnectedHealthProvider('apple_healthkit');
+
     store.upsertHealthSummaries([
       {
         provider: 'apple_healthkit',
@@ -145,6 +166,8 @@ describe('Local SQLite persistence bridge', () => {
 
     const reloaded = loadSnapshotFromSqlite(db as unknown as SyncSqliteDb);
     expect(reloaded.onboarding.completed).toBe(true);
+    expect(reloaded.onboarding.goals).toEqual(['hair', 'stress']);
+    expect(reloaded.onboarding.screenerTriggers).toEqual(['sudden_shedding']);
     expect(reloaded.hairProfile.sex).toBe('male');
     expect(reloaded.hairProfile.answers.scalp).toEqual(['oily']);
     expect(reloaded.consents).toHaveLength(1);
@@ -152,9 +175,13 @@ describe('Local SQLite persistence bridge', () => {
     expect(reloaded.habits[0]?.daysOfWeek).toEqual([1, 3, 5]);
     expect(reloaded.habitLogs).toHaveLength(1);
     expect(reloaded.routineRuns).toHaveLength(1);
+    expect(reloaded.customRoutines).toHaveLength(1);
+    expect(reloaded.customRoutines[0]?.name).toBe('Gentle evening oil');
     expect(reloaded.treatments).toHaveLength(1);
     expect(reloaded.treatmentLogs).toHaveLength(1);
     expect(reloaded.sideEffects[0]?.note).toBe('Mild dryness');
+    expect(reloaded.refillReminders).toHaveLength(1);
+    expect(reloaded.refillReminders[0]?.cadenceDays).toBe(30);
     expect(reloaded.patchTests[0]?.check24hResult).toBe('no_reaction');
     expect(reloaded.supplements[0]?.name).toBe('Biotin');
     expect(reloaded.morningCheckins[0]?.sleepQuality).toBe(4);
@@ -165,6 +192,13 @@ describe('Local SQLite persistence bridge', () => {
     expect(reloaded.photoSessions[0]?.journalNote).toBe('Baseline');
     expect(reloaded.photos[0]?.viewId).toBe('hairline_front');
     expect(reloaded.healthSummaries[0]?.restingHeartRate).toBe(58);
+    expect(reloaded.washDayEnabled).toBe(true);
+    expect(reloaded.notificationSettings.dailyDigestEnabled).toBe(true);
+    expect(reloaded.notificationSettings.dailyDigestTime).toBe('09:15');
+    expect(reloaded.biometricLockEnabled).toBe(true);
+    expect(reloaded.language).toBe('fil');
+    expect(reloaded.subscriptionTier).toBe('paid');
+    expect(reloaded.connectedHealthProvider).toBe('apple_healthkit');
   });
 
   it('soft-deletes all live SQLite rows when deleteAllUserData() is called', () => {
@@ -175,8 +209,15 @@ describe('Local SQLite persistence bridge', () => {
     store.recordConsent('local_health_data', true);
     store.addSideEffect({ note: 'Note to erase', localDate: '2026-12-06' });
     store.logMorningCheckin(5, '2026-12-06');
+    store.addCustomRoutine('Erase routine', [{ label: 'Step 1', seconds: 60 }]);
+    store.addRefillReminder({ name: 'Erase bottle', cadenceDays: 30, lastRestockedDate: '2026-12-06' });
+    store.setBiometricLockEnabled(true);
+    store.setLanguage('fil');
 
     expect(db.select().from(schema.sideEffect).where(notDeleted(schema.sideEffect)).all()).toHaveLength(1);
+    expect(db.select().from(schema.customRoutine).where(notDeleted(schema.customRoutine)).all()).toHaveLength(1);
+    expect(db.select().from(schema.refillReminder).where(notDeleted(schema.refillReminder)).all()).toHaveLength(1);
+    expect(db.select().from(schema.appPreference).where(notDeleted(schema.appPreference)).all().length).toBeGreaterThan(0);
 
     useAppStore.getState().deleteAllUserData();
 
@@ -184,5 +225,8 @@ describe('Local SQLite persistence bridge', () => {
     expect(db.select().from(schema.consentRecord).where(notDeleted(schema.consentRecord)).all()).toHaveLength(0);
     expect(db.select().from(schema.sideEffect).where(notDeleted(schema.sideEffect)).all()).toHaveLength(0);
     expect(db.select().from(schema.checkinMorning).where(notDeleted(schema.checkinMorning)).all()).toHaveLength(0);
+    expect(db.select().from(schema.customRoutine).where(notDeleted(schema.customRoutine)).all()).toHaveLength(0);
+    expect(db.select().from(schema.refillReminder).where(notDeleted(schema.refillReminder)).all()).toHaveLength(0);
+    expect(db.select().from(schema.appPreference).where(notDeleted(schema.appPreference)).all()).toHaveLength(0);
   });
 });

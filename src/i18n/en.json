@@ -133,6 +133,7 @@
       "title": "Choose a starting routine",
       "subtitle": "You can add, remove or reschedule habits anytime on Today."
     },
+    "devSkip": "Skip setup (dev)",
     "finish": {
       "title": "Optional extras",
       "subtitle": "You can also set these up later from Profile and Progress.",
@@ -217,6 +218,7 @@
     "steps_one": "{{count}} step",
     "steps_other": "{{count}} steps",
     "about": "About",
+    "cautionsTitle": "When to skip massage",
     "fidelityHeading": "How this compares with the study",
     "stats": {
       "length": "Length",
@@ -300,6 +302,7 @@
     "mixPharmacistCaution": "Check with a pharmacist or dermatologist before mixing essential oils.",
     "scalpGateTitle": "Lengths only suggested",
     "scalpGateUseLengths": "Continue with lengths only",
+    "otherCautionsTitle": "Other cautions",
     "patchTest": {
       "title": "Patch test required first",
       "start": "Start patch test now",
@@ -365,7 +368,21 @@
     "stopAndSeeDoctorTitle": "When to contact a doctor",
     "pauseReminders": "Pause reminders",
     "resumeReminders": "Resume reminders",
-    "stopTreatment": "Stop tracking"
+    "stopTreatment": "Stop tracking",
+    "refills": {
+      "title": "Supply and refill reminders",
+      "subtitle": "Schedule restock reminders by day interval. No product brands or links.",
+      "empty": "No supply reminders added yet.",
+      "namePlaceholder": "Item name (for example, Daily shampoo)",
+      "cadenceDaysLabel": "Remind every",
+      "cadenceDaysOption": "{{days}} days",
+      "addRefill": "Add reminder",
+      "markRestocked": "Restocked today",
+      "dueToday": "Due for restock today",
+      "overdueDays": "Overdue by {{days}} days",
+      "dueInDays": "Due in {{days}} days",
+      "restockedToday": "Restocked date updated to today."
+    }
   },
   "calm": {
     "title": "Calm",
@@ -422,7 +439,11 @@
       "phaseExhale": "Breathe out",
       "start": "Start breathing",
       "stop": "End session",
-      "saved": "Breathing session saved."
+      "saved": "Breathing session saved.",
+      "presetsTitle": "Presets",
+      "customOnlyLabel": "Custom pacing active",
+      "hapticsOn": "Haptics on",
+      "hapticsOff": "Haptics off"
     }
   },
   "photos": {
@@ -453,6 +474,19 @@
       "later": "Later",
       "splitLabel": "Comparison split: {{percent}}%"
     },
+    "camera": {
+      "openLiveCamera": "Open live camera",
+      "capturePhoto": "Take photo",
+      "flipCamera": "Flip camera",
+      "permissionTitle": "Camera access needed",
+      "permissionBody": "Camera access lets you capture private progress photos stored encrypted on this device.",
+      "grantPermission": "Allow camera",
+      "ghostToggle": "Ghost overlay",
+      "ghostOpacityLabel": "Previous photo overlay shown lightly",
+      "simulatorFallback": "Use camera unavailable fallback",
+      "encryptedBadge": "Saved in encrypted private storage",
+      "storageNotice": "Photos stay encrypted inside app storage and out of your system gallery."
+    },
     "freeLimitNotice": "Showing your latest sessions. Upgrade in Profile for unlimited photo history.",
     "empty": "No photo sessions yet."
   },
@@ -473,6 +507,10 @@
     "researchTitle": "What's new in research",
     "hairBackgroundTitle": "Hair structure and traits",
     "ourInterpretationLabel": "Our interpretation (not a study finding)",
+    "explainers": {
+      "sectionTitle": "Guides and mechanisms",
+      "pendingBadge": "Clinical review pending"
+    },
     "shampoo": {
       "yourMatch": "Your match",
       "fallbackNote": "More tailored guidance for your hair profile is coming soon. Showing balanced guidance in the meantime.",
@@ -532,7 +570,44 @@
     "doctorExportSubtitle": "Create a summary of your hair profile, treatments, adherence, supplements, side effects, events and photo dates.",
     "generateExport": "Generate summary",
     "exportReady": "Doctor summary ready",
-    "paidFeatureLock": "Available on the paid plan. Preview or unlock in Profile."
+    "paidFeatureLock": "Available on the paid plan. Preview or unlock in Profile.",
+    "calendar": {
+      "title": "Monthly adherence calendar",
+      "subtitle": "Calm overview of days you logged routines, events or photos.",
+      "prevMonth": "Previous month",
+      "nextMonth": "Next month",
+      "legendDone": "Activity logged",
+      "legendEvent": "Life event",
+      "legendPhoto": "Photo session",
+      "selectedDayTitle": "Selected day: {{date}}",
+      "emptyDay": "Nothing logged on this day.",
+      "habitsLogged": "Habits logged: {{count}}",
+      "treatmentsLogged": "Treatments logged: {{count}}",
+      "routinesLogged": "Routines finished: {{count}}",
+      "eventsCount": "Life events: {{count}}",
+      "photosCount": "Photo sessions: {{count}}"
+    },
+    "visitPrep": {
+      "title": "Visit preparation checklist",
+      "subtitle": "Points from your logs and evidence notes to mention at a clinic visit.",
+      "empty": "No visit reminders triggered from your current logs.",
+      "finasteridePsaTitle": "Finasteride and PSA blood tests",
+      "biotinLabTitle": "Biotin and lab test results",
+      "persistentScalpTitle": "Ongoing scalp or shedding notes",
+      "screenerTitle": "Onboarding check items",
+      "sideEffectsTitle": "Logged side-effect notes",
+      "sideEffectsCount": "{{count}} note logged to review with your doctor (latest: {{date}}).",
+      "photoSessionsTitle": "Dated progress photos",
+      "photoSessionsCount": "{{count}} dated photo session ready to reference.",
+      "bringExportHint": "You can share the PDF summary below for your clinician visit."
+    },
+    "pdf": {
+      "sharePdf": "Share or print PDF",
+      "sharingUnavailable": "PDF saved locally at {{uri}} (system sharing sheet unavailable here).",
+      "exportError": "Could not create PDF summary right now.",
+      "exportedSuccess": "PDF summary prepared for sharing.",
+      "includePhotos": "Include decrypted photo thumbnails"
+    }
   },
   "profile": {
     "myHairTitle": "My hair profile",
@@ -559,6 +634,36 @@
     "deleteAll": "Delete all local data",
     "deleteConfirm": "All local data has been deleted.",
     "rerunOnboarding": "Open onboarding setup",
+    "language": {
+      "title": "Language",
+      "system": "System default",
+      "en": "English",
+      "fil": "Filipino"
+    },
+    "security": {
+      "title": "App security and storage",
+      "biometricToggle": "Require Face ID or fingerprint on launch",
+      "biometricSubtitle": "Protects private notes and progress photos when returning to the app.",
+      "biometricUnavailable": "Biometric unlock is not configured on this device.",
+      "encryptionActive": "Database encrypted with SQLCipher ({{version}})",
+      "encryptionDevFallback": "Local dev SQLite active (SQLCipher enables in native builds)"
+    },
+    "notifications": {
+      "enableAndSync": "Enable and sync notifications",
+      "syncedNotice": "Scheduled {{count}} reminder item locally.",
+      "permissionDenied": "Notification permission was not granted on this device."
+    },
+    "dev": {
+      "title": "Developer preview tools",
+      "reviewFlagsTitle": "Review-flag previewer",
+      "reviewFlagsHint": "Preview flagged database items locally without editing the evidence file.",
+      "resetAllFlags": "Reset all flags",
+      "flagCleared": "Shown",
+      "flagHidden": "Hidden",
+      "wearableSampleTitle": "Wearable preview data",
+      "loadSampleWearable": "Load sample wearable summaries",
+      "sampleLoaded": "Loaded sample daily sleep and heart summaries."
+    },
     "cloud": {
       "title": "Storage and backup",
       "subtitle": "All data is stored locally in on-device SQLite. Optional encrypted cloud backup stays off until enabled.",
@@ -583,6 +688,15 @@
       "contentUpdated": "Updated content to version {{version}}.",
       "contentUpToDate": "You already have the latest bundled content."
     }
+  },
+  "lock": {
+    "title": "App locked",
+    "subtitle": "Unlock to view your private hair, scalp and stress logs.",
+    "unlockButton": "Unlock with biometrics",
+    "unavailable": "Device authentication could not be verified.",
+    "authPrompt": "Unlock your private logs",
+    "cancelLabel": "Cancel",
+    "failed": "Unlock canceled or failed. Try again."
   },
   "errors": {
     "database": {

@@ -36,20 +36,35 @@ export interface PhotoSessionRecord {
 export interface PhotoStorageAdapter {
   /** Save raw capture into private encrypted app storage (never system gallery). */
   saveEncryptedPhoto(sessionId: string, viewId: string, sourceUri: string): Promise<string>;
+  /** Read and decrypt a stored private photo as a base64 data URI, or null if unavailable. */
+  readDecryptedPhotoDataUri(encryptedFilePath: string): Promise<string | null>;
   /** Delete all stored encrypted photo files (for in-app data deletion). */
   deleteAllPhotos(): Promise<void>;
 }
 
 /**
  * Default private-storage path builder for local/test environments.
- * On native builds, wrap with `expo-file-system` documentDirectory + encryption key in keystore.
+ * On native builds, wrap with `expo-file-system` + AES-256-GCM encryption + keystore.
  */
 export const localPhotoStorageAdapter: PhotoStorageAdapter = {
   async saveEncryptedPhoto(sessionId, viewId, _sourceUri) {
     return `app-private://encrypted-photos/${sessionId}/${viewId}.enc`;
   },
+  async readDecryptedPhotoDataUri() {
+    return null;
+  },
   async deleteAllPhotos() {},
 };
+
+let activePhotoStorageAdapter: PhotoStorageAdapter = localPhotoStorageAdapter;
+
+export function getPhotoStorageAdapter(): PhotoStorageAdapter {
+  return activePhotoStorageAdapter;
+}
+
+export function setPhotoStorageAdapter(adapter: PhotoStorageAdapter): void {
+  activePhotoStorageAdapter = adapter;
+}
 
 export function getPhotoProtocolViews(doc: ContentDocument = getContent()): PhotoProtocolView[] {
   return doc.photo_protocol.views.map((id, index) => ({ id, index }));

@@ -10,7 +10,7 @@
  * - Step timer + overall progress + pause/resume/next + haptics & voice toggles
  * - Before-and-after stress rating (1-5) for `wind_down`
  */
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
@@ -29,7 +29,7 @@ import {
   SuccessPanel,
   Text,
 } from '@/ui/components';
-import { Pause, Play, SkipForward } from '@/ui/icons';
+import { Pause, Play, SkipForward, Volume2, VolumeX } from '@/ui/icons';
 import { useTheme } from '@/ui/theme';
 
 import { HeadMapSvg } from './HeadMapSvg';
@@ -37,8 +37,19 @@ import {
   buildMassageSession,
   getSafePressureGuidance,
   getSafeSheddingNotice,
+  type PlayerStep,
 } from './massagePlayer';
 import { splitDuration } from './massageRoutineDetail';
+import {
+  activateSessionKeepAwake,
+  deactivateSessionKeepAwake,
+  speakCue,
+  stopSpeech,
+  triggerCompletionHaptic,
+  triggerPulseHaptic,
+  triggerStepHaptic,
+} from './playerFeedback';
+import { TechniqueIllustration } from './TechniqueIllustration';
 
 type PlayerPhase =
   | 'pre_check'
@@ -48,6 +59,13 @@ type PlayerPhase =
   | 'playing'
   | 'stress_after'
   | 'completed';
+
+const KEEP_AWAKE_TAG = 'massage-player';
+
+function formatStepCueText(step: PlayerStep, fallbackLabel: string): string {
+  const zonePart = step.zoneLabel ?? fallbackLabel;
+  return step.instruction ? `${zonePart}. ${step.instruction}` : zonePart;
+}
 
 export interface MassagePlayerViewProps {
   routineId: string;
@@ -93,20 +111,56 @@ export function MassagePlayerView({ routineId, onExit }: MassagePlayerViewProps)
   const [startedAt] = useState(() => now());
   const [elapsedTotal, setElapsedTotal] = useState(0);
 
+  const remainingRef = useRef(session?.steps[0]?.seconds ?? 0);
+  const hapticsRef = useRef(true);
+  const voiceRef = useRef(false);
+
   const currentStep = session?.steps[stepIndex];
+
+  // Keep screen awake while actively playing
+  useEffect(() => {
+    if (phase === 'playing' && running) {
+      void activateSessionKeepAwake(KEEP_AWAKE_TAG);
+      return () => {
+        deactivateSessionKeepAwake(KEEP_AWAKE_TAG);
+      };
+    }
+    deactivateSessionKeepAwake(KEEP_AWAKE_TAG);
+    return undefined;
+  }, [phase, running]);
+
+  // Stop speech & release keep-awake on unmount
+  useEffect(() => {
+    return () => {
+      stopSpeech();
+      deactivateSessionKeepAwake(KEEP_AWAKE_TAG);
+    };
+  }, []);
 
   // Countdown timer
   useEffect(() => {
     if (phase !== 'playing' || !running || !session) return;
     const timer = setInterval(() => {
       setElapsedTotal((e) => e + 1);
-      setRemainingSeconds((prev) => {
-        if (prev <= 1) {
-          if (stepIndex + 1 < session.steps.length) {
-            setStepIndex((i) => i + 1);
-            return session.steps[stepIndex + 1]!.seconds;
-          }
+      const nextRemaining = remainingRef.current - 1;
+      if (nextRemaining <= 0) {
+        if (stepIndex + 1 < session.steps.length) {
+          const nextIdx = stepIndex + 1;
+          const nextStep = session.steps[nextIdx]!;
+          remainingRef.current = nextStep.seconds;
+          setStepIndex(nextIdx);
+          setRemainingSeconds(nextStep.seconds);
+          void triggerStepHaptic(hapticsRef.current);
+          speakCue(
+            formatStepCueText(nextStep, t('routine.stepNumber', { number: nextIdx + 1 })),
+            voiceRef.current
+          );
+        } else {
+          remainingRef.current = 0;
+          setRemainingSeconds(0);
           setRunning(false);
+          stopSpeech();
+          void triggerCompletionHaptic(hapticsRef.current);
           if (session.isStressRoutine) {
             setPhase('stress_after');
           } else {
@@ -124,18 +178,22 @@ export function MassagePlayerView({ routineId, onExit }: MassagePlayerViewProps)
             });
             setPhase('completed');
           }
-          return 0;
         }
-        return prev - 1;
-      });
+      } else {
+        remainingRef.current = nextRemaining;
+        setRemainingSeconds(nextRemaining);
+      }
     }, 1000);
     return () => clearInterval(timer);
-  }, [phase, running, session, stepIndex, logRoutineRun, startedAt, stressBefore]);
+  }, [phase, running, session, stepIndex, logRoutineRun, startedAt, stressBefore, t]);
 
   // 1.5s hold-and-move pulse for press, pinch, stretch
   useEffect(() => {
     if (phase !== 'playing' || !running || !currentStep?.pulseCue) return;
-    const pulse = setInterval(() => setPulseOn((p) => !p), 1500);
+    const pulse = setInterval(() => {
+      setPulseOn((p) => !p);
+      void triggerPulseHaptic(hapticsRef.current);
+    }, 1500);
     return () => clearInterval(pulse);
   }, [phase, running, currentStep?.pulseCue]);
 
@@ -153,17 +211,36 @@ export function MassagePlayerView({ routineId, onExit }: MassagePlayerViewProps)
     return `${minutes}:${String(seconds).padStart(2, '0')}`;
   };
 
+  const startPlaying = () => {
+    const firstStep = session.steps[0];
+    if (firstStep) {
+      remainingRef.current = firstStep.seconds;
+      setStepIndex(0);
+      setRemainingSeconds(firstStep.seconds);
+      setRunning(true);
+      void triggerStepHaptic(hapticsRef.current);
+      speakCue(
+        formatStepCueText(firstStep, t('routine.stepNumber', { number: 1 })),
+        voiceRef.current
+      );
+    }
+    setPhase('playing');
+  };
+
   const advanceAfterPreCheck = () => {
     if (!firstMassageAck) {
       setPhase('first_session');
     } else if (session.isStressRoutine) {
       setPhase('stress_before');
     } else {
-      setPhase('playing');
+      startPlaying();
     }
   };
 
   const finishRoutineNow = () => {
+    stopSpeech();
+    setRunning(false);
+    void triggerCompletionHaptic(hapticsRef.current);
     if (session.isStressRoutine) {
       setPhase('stress_after');
       return;
@@ -255,7 +332,11 @@ export function MassagePlayerView({ routineId, onExit }: MassagePlayerViewProps)
             label={t('routine.player.acknowledgeStart')}
             onPress={() => {
               acknowledgeFirstMassage();
-              setPhase(session.isStressRoutine ? 'stress_before' : 'playing');
+              if (session.isStressRoutine) {
+                setPhase('stress_before');
+              } else {
+                startPlaying();
+              }
             }}
           />
         </SectionCard>
@@ -275,10 +356,7 @@ export function MassagePlayerView({ routineId, onExit }: MassagePlayerViewProps)
               />
             ))}
           </View>
-          <PillButton
-            label={t('common.continue')}
-            onPress={() => setPhase('playing')}
-          />
+          <PillButton label={t('common.continue')} onPress={startPlaying} />
         </SectionCard>
       ) : null}
 
@@ -298,7 +376,17 @@ export function MassagePlayerView({ routineId, onExit }: MassagePlayerViewProps)
                 const nextSession = buildMassageSession(routineId, completedRotationRuns, {
                   deviceMode: nextDeviceMode,
                 });
-                setRemainingSeconds(nextSession?.steps[0]?.seconds ?? 0);
+                const firstStep = nextSession?.steps[0];
+                const nextSecs = firstStep?.seconds ?? 0;
+                remainingRef.current = nextSecs;
+                setRemainingSeconds(nextSecs);
+                if (firstStep && running) {
+                  void triggerStepHaptic(hapticsRef.current);
+                  speakCue(
+                    formatStepCueText(firstStep, t('routine.stepNumber', { number: 1 })),
+                    voiceRef.current
+                  );
+                }
               }}
             />
           ) : null}
@@ -313,7 +401,22 @@ export function MassagePlayerView({ routineId, onExit }: MassagePlayerViewProps)
 
           <SectionCard>
             <View style={{ alignItems: 'center', gap: theme.spacing.s12 }}>
-              <HeadMapSvg activeZone={currentStep.zoneId} />
+              <View
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: theme.spacing.s16,
+                }}>
+                <HeadMapSvg activeZone={currentStep.zoneId} />
+                <TechniqueIllustration
+                  techniqueId={currentStep.techniqueId}
+                  size={72}
+                  animated
+                  active={running}
+                  testID="massage-technique-illustration"
+                />
+              </View>
               <Text variant="cardTitle">
                 {currentStep.zoneLabel ?? t('routine.stepNumber', { number: stepIndex + 1 })}
               </Text>
@@ -341,23 +444,53 @@ export function MassagePlayerView({ routineId, onExit }: MassagePlayerViewProps)
 
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.s8 }}>
             <Chip
+              testID="massage-haptics-toggle"
               label={
                 hapticsEnabled ? t('routine.player.hapticsOn') : t('routine.player.hapticsOff')
               }
               selected={hapticsEnabled}
-              onPress={() => setHapticsEnabled((v) => !v)}
+              onPress={() => {
+                const next = !hapticsEnabled;
+                hapticsRef.current = next;
+                setHapticsEnabled(next);
+              }}
             />
             <Chip
+              testID="massage-voice-toggle"
               label={voiceEnabled ? t('routine.player.voiceOn') : t('routine.player.voiceOff')}
               selected={voiceEnabled}
-              onPress={() => setVoiceEnabled((v) => !v)}
+              onPress={() => {
+                const next = !voiceEnabled;
+                voiceRef.current = next;
+                setVoiceEnabled(next);
+                if (!next) {
+                  stopSpeech();
+                } else if (running && currentStep) {
+                  speakCue(
+                    formatStepCueText(currentStep, t('routine.stepNumber', { number: stepIndex + 1 })),
+                    true
+                  );
+                }
+              }}
             />
           </View>
 
           <PillButtonPair
             previous={{
               label: running ? t('routine.player.pause') : t('routine.player.resume'),
-              onPress: () => setRunning((r) => !r),
+              onPress: () => {
+                const nextRunning = !running;
+                setRunning(nextRunning);
+                if (!nextRunning) {
+                  stopSpeech();
+                } else if (currentStep) {
+                  void triggerStepHaptic(hapticsRef.current);
+                  speakCue(
+                    formatStepCueText(currentStep, t('routine.stepNumber', { number: stepIndex + 1 })),
+                    voiceRef.current
+                  );
+                }
+              },
             }}
             next={{
               label:
@@ -367,8 +500,15 @@ export function MassagePlayerView({ routineId, onExit }: MassagePlayerViewProps)
               onPress: () => {
                 if (stepIndex + 1 < session.steps.length) {
                   const nextIdx = stepIndex + 1;
+                  const nextStep = session.steps[nextIdx]!;
+                  remainingRef.current = nextStep.seconds;
                   setStepIndex(nextIdx);
-                  setRemainingSeconds(session.steps[nextIdx]!.seconds);
+                  setRemainingSeconds(nextStep.seconds);
+                  void triggerStepHaptic(hapticsRef.current);
+                  speakCue(
+                    formatStepCueText(nextStep, t('routine.stepNumber', { number: nextIdx + 1 })),
+                    voiceRef.current
+                  );
                 } else {
                   finishRoutineNow();
                 }
@@ -382,6 +522,11 @@ export function MassagePlayerView({ routineId, onExit }: MassagePlayerViewProps)
               <Play size={16} color={theme.colors.textSecondary} />
             )}
             <SkipForward size={16} color={theme.colors.textSecondary} />
+            {voiceEnabled ? (
+              <Volume2 size={16} color={theme.colors.accentText} />
+            ) : (
+              <VolumeX size={16} color={theme.colors.textSecondary} />
+            )}
           </View>
         </View>
       ) : null}

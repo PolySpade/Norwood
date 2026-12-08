@@ -213,6 +213,21 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
               setStep('age_blocked');
             }}
           />
+          {__DEV__ ? (
+            <PillButton
+              testID="onboarding-dev-skip"
+              variant="secondary"
+              label={t('onboarding.devSkip')}
+              onPress={() => {
+                setAgeConfirmed(true);
+                setNotMedicalDeviceAck(true);
+                recordConsent('local_health_data', true);
+                applyRoutineTemplate(content.routine_templates[0]?.id ?? 'starter_gentle');
+                completeOnboarding();
+                onComplete([]);
+              }}
+            />
+          ) : null}
         </SectionCard>
       ) : null}
 

@@ -32,6 +32,9 @@ const EXPECTED_TABLES = [
   'health_daily_summary',
   'consent_record',
   'content_version',
+  'custom_routine',
+  'refill_reminder',
+  'app_preference',
 ] as const;
 
 const BASE_COLUMNS = ['id', 'created_at', 'updated_at', 'deleted_at'] as const;
@@ -62,6 +65,9 @@ const schemaTables: SQLiteTable[] = [
   schema.healthDailySummary,
   schema.consentRecord,
   schema.contentVersion,
+  schema.customRoutine,
+  schema.refillReminder,
+  schema.appPreference,
 ];
 
 let db: TestDatabase;
@@ -88,8 +94,8 @@ afterAll(() => {
 });
 
 describe('generated migrations', () => {
-  it('create exactly the 21 tables of the data model', () => {
-    expect(EXPECTED_TABLES).toHaveLength(21);
+  it('create exactly the 24 tables of the data model', () => {
+    expect(EXPECTED_TABLES).toHaveLength(24);
     expect(tablesInDatabase().sort()).toEqual([...EXPECTED_TABLES].sort());
   });
 

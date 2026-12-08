@@ -1,9 +1,17 @@
 import { useRouter } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { TextInput, View } from 'react-native';
+import { useStore } from 'zustand';
 
-import { getContent, stressToolView } from '@/content';
+import {
+  getContent,
+  reviewFlagStore,
+  stressToolView,
+  subscribeContent,
+  type ContentDocument,
+  type FlagOverride,
+} from '@/content';
 import { useAppStore } from '@/data/appStore';
 import { now, toLocalDate } from '@/db/helpers';
 import type { LifeEventType, SheddingOrBreakage, SheddingVsUsual } from '@/db/schema';
@@ -13,7 +21,14 @@ import {
   evaluatePersistentScalpTriggers,
   formatSleepMinutes,
   getBreathPhaseAt,
+  listVisibleBreathingPresets,
 } from '@/features/calm/calmLogic';
+import {
+  activateSessionKeepAwake,
+  deactivateSessionKeepAwake,
+  triggerCompletionHaptic,
+  triggerPulseHaptic,
+} from '@/features/routines/playerFeedback';
 import {
   Badge,
   CautionCard,
@@ -28,11 +43,22 @@ import {
 import { Hand, Moon, Plus, Sun, Wind } from '@/ui/icons';
 import { useTheme } from '@/ui/theme';
 
+const BREATHING_KEEP_AWAKE_TAG = 'calm-paced-breathing';
+
+function resolveBreathingView(
+  doc: ContentDocument,
+  _overrides: Readonly<Record<string, FlagOverride>>
+) {
+  const tool = doc.stress_and_recovery_tools.find((x) => x.id === 'paced_breathing');
+  return tool ? stressToolView(tool) : null;
+}
+
 export default function CalmScreen() {
   const router = useRouter();
   const theme = useTheme();
   const { t } = useTranslation();
-  const content = getContent();
+  const content = useSyncExternalStore(subscribeContent, getContent, getContent);
+  const flagOverrides = useStore(reviewFlagStore, (s) => s.overrides);
   const today = toLocalDate(new Date());
 
   const healthSummaries = useAppStore((s) => s.healthSummaries);
@@ -45,8 +71,8 @@ export default function CalmScreen() {
   const logBreathingSession = useAppStore((s) => s.logBreathingSession);
 
   // Decision 1: stress tools stay usable; evidence text is hidden while flagged.
-  const breathingTool = content.stress_and_recovery_tools.find((x) => x.id === 'paced_breathing');
-  const breathingView = breathingTool ? stressToolView(breathingTool) : null;
+  const breathingView = resolveBreathingView(content, flagOverrides);
+  const breathingPresets = listVisibleBreathingPresets(content, flagOverrides);
 
   const todayWearable = useMemo(
     () => healthSummaries.find((h) => h.localDate === today) ?? null,
@@ -58,12 +84,20 @@ export default function CalmScreen() {
   const [hold, setHold] = useState(DEFAULT_BREATHING_CONFIG.holdSeconds);
   const [exhale, setExhale] = useState(DEFAULT_BREATHING_CONFIG.exhaleSeconds);
   const [durationMin, setDurationMin] = useState(3);
+  const [breathingHaptics, setBreathingHaptics] = useState(true);
   const [breathStressBefore, setBreathStressBefore] = useState<number | null>(null);
   const [breathStressAfter, setBreathStressAfter] = useState<number | null>(null);
   const [breathingActive, setBreathingActive] = useState(false);
   const [breathingElapsed, setBreathingElapsed] = useState(0);
   const [breathingStartedAt, setBreathingStartedAt] = useState(0);
   const [breathingDoneMsg, setBreathingDoneMsg] = useState(false);
+
+  const breathingHapticsRef = useRef(breathingHaptics);
+  const breathingElapsedRef = useRef(0);
+
+  useEffect(() => {
+    breathingHapticsRef.current = breathingHaptics;
+  }, [breathingHaptics]);
 
   const breathingConfig = useMemo(
     () =>
@@ -78,25 +112,40 @@ export default function CalmScreen() {
 
   useEffect(() => {
     if (!breathingActive) return;
+    void activateSessionKeepAwake(BREATHING_KEEP_AWAKE_TAG);
+    return () => {
+      deactivateSessionKeepAwake(BREATHING_KEEP_AWAKE_TAG);
+    };
+  }, [breathingActive]);
+
+  useEffect(() => {
+    if (!breathingActive) return;
     const timer = setInterval(() => {
-      setBreathingElapsed((prev) => {
-        const next = prev + 1;
-        if (next >= breathingConfig.plannedDurationSeconds) {
-          setBreathingActive(false);
-          logBreathingSession({
-            localDate: today,
-            ...breathingConfig,
-            durationSeconds: breathingConfig.plannedDurationSeconds,
-            startedAt: breathingStartedAt,
-            completedAt: now(),
-            stressBefore: breathStressBefore,
-            stressAfter: breathStressAfter,
-          });
-          setBreathingDoneMsg(true);
-          return breathingConfig.plannedDurationSeconds;
-        }
-        return next;
-      });
+      const prevElapsed = breathingElapsedRef.current;
+      const next = prevElapsed + 1;
+      breathingElapsedRef.current = next;
+      if (next >= breathingConfig.plannedDurationSeconds) {
+        setBreathingElapsed(breathingConfig.plannedDurationSeconds);
+        setBreathingActive(false);
+        logBreathingSession({
+          localDate: today,
+          ...breathingConfig,
+          durationSeconds: breathingConfig.plannedDurationSeconds,
+          startedAt: breathingStartedAt,
+          completedAt: now(),
+          stressBefore: breathStressBefore,
+          stressAfter: breathStressAfter,
+        });
+        setBreathingDoneMsg(true);
+        void triggerCompletionHaptic(breathingHapticsRef.current);
+        return;
+      }
+      const prevPhase = getBreathPhaseAt(breathingConfig, prevElapsed).phase;
+      const nextPhase = getBreathPhaseAt(breathingConfig, next).phase;
+      if (nextPhase !== prevPhase) {
+        void triggerPulseHaptic(breathingHapticsRef.current);
+      }
+      setBreathingElapsed(next);
     }, 1000);
     return () => clearInterval(timer);
   }, [
@@ -205,6 +254,30 @@ export default function CalmScreen() {
           </Text>
         ) : null}
 
+        <View
+          style={{
+            flexDirection: 'row',
+            flexWrap: 'wrap',
+            alignItems: 'center',
+            gap: theme.spacing.s8,
+          }}>
+          {breathingPresets.length === 0 ? (
+            <Badge
+              testID="breathing-custom-only-badge"
+              tone="neutral"
+              label={t('calm.breathing.customOnlyLabel')}
+            />
+          ) : null}
+          <Chip
+            testID="breathing-haptics-toggle"
+            label={
+              breathingHaptics ? t('calm.breathing.hapticsOn') : t('calm.breathing.hapticsOff')
+            }
+            selected={breathingHaptics}
+            onPress={() => setBreathingHaptics((v) => !v)}
+          />
+        </View>
+
         {breathingActive ? (
           <View style={{ alignItems: 'center', gap: theme.spacing.s12 }}>
             <ProgressRing
@@ -242,6 +315,37 @@ export default function CalmScreen() {
           </View>
         ) : (
           <View style={{ gap: theme.spacing.s12 }}>
+            {breathingPresets.length > 0 ? (
+              <View testID="breathing-presets-section" style={{ gap: theme.spacing.s8 }}>
+                <Text variant="label" tone="secondary">
+                  {t('calm.breathing.presetsTitle')}
+                </Text>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.s8 }}>
+                  {breathingPresets.map((preset) => {
+                    const selected =
+                      inhale === preset.inhaleSeconds &&
+                      hold === preset.holdSeconds &&
+                      exhale === preset.exhaleSeconds &&
+                      durationMin === preset.durationMinutes;
+                    return (
+                      <Chip
+                        key={preset.id}
+                        testID={`breathing-preset-${preset.id}`}
+                        label={preset.label}
+                        selected={selected}
+                        onPress={() => {
+                          setInhale(preset.inhaleSeconds);
+                          setHold(preset.holdSeconds);
+                          setExhale(preset.exhaleSeconds);
+                          setDurationMin(preset.durationMinutes);
+                        }}
+                      />
+                    );
+                  })}
+                </View>
+              </View>
+            ) : null}
+
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.s8 }}>
               <Chip
                 label={`${t('calm.breathing.inhale')}: ${inhale}`}
@@ -282,6 +386,7 @@ export default function CalmScreen() {
               leadingIcon={Wind}
               label={t('calm.breathing.start')}
               onPress={() => {
+                breathingElapsedRef.current = 0;
                 setBreathingDoneMsg(false);
                 setBreathingElapsed(0);
                 setBreathingStartedAt(now());

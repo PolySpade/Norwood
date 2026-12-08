@@ -1,17 +1,23 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { TextInput, View } from 'react-native';
+import { Image, TextInput, View, type ImageStyle, type StyleProp } from 'react-native';
 
 import { getContent } from '@/content';
 import { useAppStore } from '@/data/appStore';
 import { toLocalDate } from '@/db/helpers';
 import { createEntitlements } from '@/features/entitlements/entitlements';
+import { expoEncryptedPhotoStorageAdapter } from '@/features/photos/encryptedPhotoStorage';
+import { GuidedCameraModal } from '@/features/photos/GuidedCameraModal';
 import {
   buildComparisonPair,
   findPreviousPhotoForView,
   getPhotoProtocolViews,
+  getPhotoStorageAdapter,
   localPhotoStorageAdapter,
+  setPhotoStorageAdapter,
   visiblePhotoSessions,
+  type PhotoRecord,
+  type PhotoSessionRecord,
 } from '@/features/photos/photoLogic';
 import {
   Badge,
@@ -29,8 +35,77 @@ import {
 import { Camera, Check, Minus, Plus } from '@/ui/icons';
 import { useTheme } from '@/ui/theme';
 
+if (getPhotoStorageAdapter() === localPhotoStorageAdapter) {
+  setPhotoStorageAdapter(expoEncryptedPhotoStorageAdapter);
+}
+
 type Mode = 'sessions' | 'capture' | 'compare';
 type CompareLayout = 'side_by_side' | 'slider';
+
+async function loadGhostPhotoUri(
+  viewId: string,
+  sessions: readonly PhotoSessionRecord[],
+  photos: readonly PhotoRecord[]
+): Promise<string | null> {
+  const prevPhoto = findPreviousPhotoForView(viewId, sessions, photos);
+  if (!prevPhoto) return null;
+  return getPhotoStorageAdapter().readDecryptedPhotoDataUri(prevPhoto.encryptedFilePath);
+}
+
+interface DecryptedPhotoPreviewProps {
+  encryptedFilePath: string | null | undefined;
+  seed: string;
+  style?: StyleProp<ImageStyle>;
+  testID?: string;
+}
+
+function DecryptedPhotoPreview({
+  encryptedFilePath,
+  seed,
+  style,
+  testID,
+}: DecryptedPhotoPreviewProps) {
+  const [resolved, setResolved] = useState<{ path: string; uri: string | null } | null>(null);
+
+  useEffect(() => {
+    if (!encryptedFilePath || encryptedFilePath.startsWith('app-private://')) {
+      return;
+    }
+
+    let cancelled = false;
+    void getPhotoStorageAdapter()
+      .readDecryptedPhotoDataUri(encryptedFilePath)
+      .then((dataUri) => {
+        if (!cancelled) {
+          setResolved({ path: encryptedFilePath, uri: dataUri });
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [encryptedFilePath]);
+
+  const activeUri =
+    encryptedFilePath &&
+    !encryptedFilePath.startsWith('app-private://') &&
+    resolved?.path === encryptedFilePath
+      ? resolved.uri
+      : null;
+
+  if (activeUri) {
+    return (
+      <Image
+        testID={testID}
+        source={{ uri: activeUri }}
+        resizeMode="cover"
+        style={[{ flex: 1, width: '100%', height: '100%' }, style]}
+      />
+    );
+  }
+
+  return <PlaceholderArt testID={testID} seed={seed} style={{ flex: 1 }} />;
+}
 
 export default function PhotosScreen() {
   const theme = useTheme();
@@ -50,9 +125,15 @@ export default function PhotosScreen() {
   );
 
   const [mode, setMode] = useState<Mode>('sessions');
+  const [draftId, setDraftId] = useState<string | null>(null);
   const [capturedViews, setCapturedViews] = useState<Record<string, string>>({});
   const [lightingChecked, setLightingChecked] = useState(false);
   const [journalNote, setJournalNote] = useState('');
+
+  // Guided camera modal state
+  const [cameraViewId, setCameraViewId] = useState<string | null>(null);
+  const [activeGhostUri, setActiveGhostUri] = useState<string | null>(null);
+  const ghostRequestRef = useRef(0);
 
   // Compare state
   const [compareLayout, setCompareLayout] = useState<CompareLayout>('side_by_side');
@@ -76,14 +157,53 @@ export default function PhotosScreen() {
     }
   };
 
+  const resolveDraftSessionId = (): string => {
+    if (draftId) return draftId;
+    const nextId = `draft-${toLocalDate(new Date())}-${Date.now()}`;
+    setDraftId(nextId);
+    return nextId;
+  };
+
   const handleCaptureView = async (viewId: string) => {
-    const draftId = `draft-${toLocalDate(new Date())}`;
-    const encryptedPath = await localPhotoStorageAdapter.saveEncryptedPhoto(
-      draftId,
+    const sessionDraftId = resolveDraftSessionId();
+    const encryptedPath = await getPhotoStorageAdapter().saveEncryptedPhoto(
+      sessionDraftId,
       viewId,
       `camera://${viewId}`
     );
     setCapturedViews((prev) => ({ ...prev, [viewId]: encryptedPath }));
+  };
+
+  const handleOpenCamera = async (viewId: string) => {
+    const requestId = ++ghostRequestRef.current;
+    setActiveGhostUri(null);
+    setCameraViewId(viewId);
+
+    const uri = await loadGhostPhotoUri(viewId, photoSessions, photos);
+    if (ghostRequestRef.current === requestId) {
+      setActiveGhostUri(uri);
+    }
+  };
+
+  const handleModalCapture = async (sourceUri: string) => {
+    if (!cameraViewId) return;
+    const viewId = cameraViewId;
+    const sessionDraftId = resolveDraftSessionId();
+    const encryptedPath = await getPhotoStorageAdapter().saveEncryptedPhoto(
+      sessionDraftId,
+      viewId,
+      sourceUri
+    );
+    setCapturedViews((prev) => ({ ...prev, [viewId]: encryptedPath }));
+    ghostRequestRef.current += 1;
+    setCameraViewId(null);
+    setActiveGhostUri(null);
+  };
+
+  const handleCloseCamera = () => {
+    ghostRequestRef.current += 1;
+    setCameraViewId(null);
+    setActiveGhostUri(null);
   };
 
   const handleSaveSession = () => {
@@ -93,6 +213,7 @@ export default function PhotosScreen() {
     }));
     if (entries.length === 0) return;
     createPhotoSession(entries, journalNote);
+    setDraftId(null);
     setCapturedViews({});
     setLightingChecked(false);
     setJournalNote('');
@@ -113,6 +234,10 @@ export default function PhotosScreen() {
     <Screen testID="photos-screen" edges={['top', 'left', 'right', 'bottom']}>
       <Text variant="title">{t('photos.title')}</Text>
       <Text tone="secondary">{t('photos.subtitle')}</Text>
+      <Badge testID="photos-encrypted-badge" label={t('photos.camera.encryptedBadge')} />
+      <Text variant="caption" tone="secondary">
+        {t('photos.camera.storageNotice')}
+      </Text>
 
       <SegmentedTabs
         testID="photos-mode-tabs"
@@ -187,7 +312,8 @@ export default function PhotosScreen() {
 
           {views.map((view) => {
             const prevPhoto = findPreviousPhotoForView(view.id, photoSessions, photos);
-            const isCaptured = Boolean(capturedViews[view.id]);
+            const capturedPath = capturedViews[view.id];
+            const isCaptured = Boolean(capturedPath);
             return (
               <SectionCard key={view.id} testID={`photo-view-${view.id}`} title={viewLabel(view.id)}>
                 <View
@@ -197,7 +323,11 @@ export default function PhotosScreen() {
                     overflow: 'hidden',
                     position: 'relative',
                   }}>
-                  <PlaceholderArt seed={`capture-${view.id}`} style={{ flex: 1 }} />
+                  <DecryptedPhotoPreview
+                    testID={`photo-preview-${view.id}`}
+                    encryptedFilePath={capturedPath}
+                    seed={`capture-${view.id}`}
+                  />
                   {prevPhoto ? (
                     <View
                       style={{
@@ -214,6 +344,13 @@ export default function PhotosScreen() {
                     </View>
                   )}
                 </View>
+                <PillButton
+                  testID={`photo-open-camera-${view.id}`}
+                  variant="secondary"
+                  leadingIcon={Camera}
+                  label={t('photos.camera.openLiveCamera')}
+                  onPress={() => void handleOpenCamera(view.id)}
+                />
                 <PillButton
                   testID={`photo-capture-${view.id}`}
                   variant={isCaptured ? 'primary' : 'secondary'}
@@ -291,9 +428,10 @@ export default function PhotosScreen() {
                           borderRadius: theme.radius.inner,
                           overflow: 'hidden',
                         }}>
-                        <PlaceholderArt
+                        <DecryptedPhotoPreview
+                          testID="photos-compare-earlier"
+                          encryptedFilePath={comparisonPair.earlierPhoto?.encryptedFilePath}
                           seed={comparisonPair.earlierPhoto?.id ?? 'earlier'}
-                          style={{ flex: 1 }}
                         />
                       </View>
                     </View>
@@ -307,9 +445,10 @@ export default function PhotosScreen() {
                           borderRadius: theme.radius.inner,
                           overflow: 'hidden',
                         }}>
-                        <PlaceholderArt
+                        <DecryptedPhotoPreview
+                          testID="photos-compare-later"
+                          encryptedFilePath={comparisonPair.laterPhoto?.encryptedFilePath}
                           seed={comparisonPair.laterPhoto?.id ?? 'later'}
-                          style={{ flex: 1 }}
                         />
                       </View>
                     </View>
@@ -324,16 +463,18 @@ export default function PhotosScreen() {
                         flexDirection: 'row',
                       }}>
                       <View style={{ flex: sliderPercent }}>
-                        <PlaceholderArt
+                        <DecryptedPhotoPreview
+                          testID="photos-slider-earlier"
+                          encryptedFilePath={comparisonPair.earlierPhoto?.encryptedFilePath}
                           seed={comparisonPair.earlierPhoto?.id ?? 'earlier'}
-                          style={{ flex: 1 }}
                         />
                       </View>
                       <View style={{ width: 2, backgroundColor: theme.colors.accent }} />
                       <View style={{ flex: 100 - sliderPercent }}>
-                        <PlaceholderArt
+                        <DecryptedPhotoPreview
+                          testID="photos-slider-later"
+                          encryptedFilePath={comparisonPair.laterPhoto?.encryptedFilePath}
                           seed={comparisonPair.laterPhoto?.id ?? 'later'}
-                          style={{ flex: 1 }}
                         />
                       </View>
                     </View>
@@ -361,6 +502,15 @@ export default function PhotosScreen() {
           )}
         </View>
       ) : null}
+
+      <GuidedCameraModal
+        visible={cameraViewId !== null}
+        viewId={cameraViewId ?? undefined}
+        viewLabel={cameraViewId ? viewLabel(cameraViewId) : ''}
+        ghostUri={activeGhostUri}
+        onCapture={handleModalCapture}
+        onClose={handleCloseCamera}
+      />
 
       <NotMedicalAdviceFooter />
     </Screen>

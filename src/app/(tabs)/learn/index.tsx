@@ -1,21 +1,27 @@
 import { useRouter } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
-import { useMemo, useState } from 'react';
+import { useMemo, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { TextInput, View } from 'react-native';
+import { useStore } from 'zustand';
 
 import {
   getContent,
   isEntryHidden,
   isFieldHidden,
+  reviewFlagStore,
+  subscribeContent,
   visible,
+  type FlagOverride,
   type Grade,
 } from '@/content';
 import { useAppStore } from '@/data/appStore';
 import { toLocalDate } from '@/db/helpers';
+import type { HairProfileAnswers } from '@/db/schema';
 import { evaluateHairProfileEffects } from '@/features/hairProfile/hairProfileEffects';
 import { weekStartKey } from '@/features/habits/streaks';
 import { checkIngredients } from '@/features/learn/ingredientChecker';
+import { LearnExplainers } from '@/features/learn/LearnExplainers';
 import {
   Badge,
   CautionCard,
@@ -35,11 +41,41 @@ import { useTheme } from '@/ui/theme';
 type LearnTab = 'evidence' | 'shampoo' | 'nutrition';
 const GRADES: readonly Grade[] = ['A', 'B', 'C', 'D', 'W'];
 
+function visibleWithFlags<T extends object>(
+  list: readonly T[],
+  _overrides: Readonly<Record<string, FlagOverride>>
+): T[] {
+  return visible(list);
+}
+
+function isHiddenWithFlags(
+  entry: object | null | undefined,
+  _overrides: Readonly<Record<string, FlagOverride>>
+): boolean {
+  return isEntryHidden(entry);
+}
+
+function isFieldHiddenWithFlags(
+  entry: object | null | undefined,
+  fieldName: string,
+  _overrides: Readonly<Record<string, FlagOverride>>
+): boolean {
+  return isFieldHidden(entry, fieldName);
+}
+
+function evaluateProfileEffectsWithFlags(
+  answers: HairProfileAnswers,
+  _overrides: Readonly<Record<string, FlagOverride>>
+) {
+  return evaluateHairProfileEffects(answers);
+}
+
 export default function LearnScreen() {
   const router = useRouter();
   const theme = useTheme();
   const { t } = useTranslation();
-  const content = getContent();
+  const content = useSyncExternalStore(subscribeContent, getContent, getContent);
+  const flagOverrides = useStore(reviewFlagStore, (s) => s.overrides);
   const today = toLocalDate(new Date());
 
   const hairProfileAnswers = useAppStore((s) => s.hairProfile.answers);
@@ -57,20 +93,44 @@ export default function LearnScreen() {
   const [supplementName, setSupplementName] = useState('');
 
   const profileEffects = useMemo(
-    () => evaluateHairProfileEffects(hairProfileAnswers),
-    [hairProfileAnswers]
+    () => evaluateProfileEffectsWithFlags(hairProfileAnswers, flagOverrides),
+    [hairProfileAnswers, flagOverrides]
   );
 
   // Visible content lists (strictly honoring review flags!)
-  const hairLossTypes = useMemo(() => visible(content.hair_loss_types), [content]);
-  const interventions = useMemo(() => visible(content.interventions), [content]);
-  const researchUpdates = useMemo(() => visible(content.research_updates), [content]);
-  const shampooProfiles = useMemo(() => visible(content.shampoo_guide.profiles), [content]);
-  const shampooMyths = useMemo(() => visible(content.shampoo_guide.myths), [content]);
-  const nutritionSupplements = useMemo(() => visible(content.nutrition.supplements), [content]);
-  const foodsToFavor = useMemo(() => visible(content.nutrition.foods_to_favor), [content]);
-  const foodsToLimit = useMemo(() => visible(content.nutrition.foods_to_limit), [content]);
-  const showLocalExamples = !isEntryHidden(content.nutrition.local_examples);
+  const hairLossTypes = useMemo(
+    () => visibleWithFlags(content.hair_loss_types, flagOverrides),
+    [content, flagOverrides]
+  );
+  const interventions = useMemo(
+    () => visibleWithFlags(content.interventions, flagOverrides),
+    [content, flagOverrides]
+  );
+  const researchUpdates = useMemo(
+    () => visibleWithFlags(content.research_updates, flagOverrides),
+    [content, flagOverrides]
+  );
+  const shampooProfiles = useMemo(
+    () => visibleWithFlags(content.shampoo_guide.profiles, flagOverrides),
+    [content, flagOverrides]
+  );
+  const shampooMyths = useMemo(
+    () => visibleWithFlags(content.shampoo_guide.myths, flagOverrides),
+    [content, flagOverrides]
+  );
+  const nutritionSupplements = useMemo(
+    () => visibleWithFlags(content.nutrition.supplements, flagOverrides),
+    [content, flagOverrides]
+  );
+  const foodsToFavor = useMemo(
+    () => visibleWithFlags(content.nutrition.foods_to_favor, flagOverrides),
+    [content, flagOverrides]
+  );
+  const foodsToLimit = useMemo(
+    () => visibleWithFlags(content.nutrition.foods_to_limit, flagOverrides),
+    [content, flagOverrides]
+  );
+  const showLocalExamples = !isHiddenWithFlags(content.nutrition.local_examples, flagOverrides);
 
   const activeShampooProfile = useMemo(() => {
     if (selectedShampooId) {
@@ -237,7 +297,7 @@ export default function LearnScreen() {
           </SectionCard>
 
           {/* 4.1: hair_profile.background as a Learn article with why_it_matters marked as interpretation */}
-          {!isEntryHidden(content.hair_profile.background) ? (
+          {!isHiddenWithFlags(content.hair_profile.background, flagOverrides) ? (
             <SectionCard testID="learn-hair-background" title={t('learn.hairBackgroundTitle')}>
               <Text>{content.hair_profile.background.asian_hair}</Text>
               <Text>{content.hair_profile.background.oiliness}</Text>
@@ -254,6 +314,8 @@ export default function LearnScreen() {
               ))}
             </SectionCard>
           ) : null}
+
+          <LearnExplainers content={content} flagOverrides={flagOverrides} onOpenUrl={openUrl} />
         </View>
       ) : null}
 
@@ -448,7 +510,7 @@ export default function LearnScreen() {
 
           <SectionCard testID="nutrition-supplements" title={t('learn.nutrition.supplementsTitle')}>
             {nutritionSupplements.map((sup) => {
-              const showCautions = !isFieldHidden(sup, 'cautions');
+              const showCautions = !isFieldHiddenWithFlags(sup, 'cautions', flagOverrides);
               return (
                 <View key={sup.id} testID={`supplement-card-${sup.id}`} style={{ gap: theme.spacing.s8 }}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.s8 }}>

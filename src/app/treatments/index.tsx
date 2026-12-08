@@ -1,10 +1,20 @@
 import { useRouter } from 'expo-router';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { View } from 'react-native';
+import { TextInput, View } from 'react-native';
 
-import { useAppStore } from '@/data/appStore';
+import { useAppStore, type RefillReminderItem } from '@/data/appStore';
+import { toLocalDate } from '@/db/helpers';
+import { getNotificationAdapter } from '@/features/habits/reminders';
 import { formatScheduleSummary } from '@/features/insights/doctorExport';
 import {
+  computeRefillStatus,
+  REFILL_CADENCE_PRESETS,
+  type RefillCadencePreset,
+} from '@/features/treatments/refillLogic';
+import {
+  Chip,
+  IconButton,
   ListRow,
   NotMedicalAdviceFooter,
   PillButton,
@@ -12,16 +22,49 @@ import {
   SectionCard,
   Text,
 } from '@/ui/components';
-import { FileText, Pill, Plus } from '@/ui/icons';
+import { Check, FileText, Package, Pill, Plus, Trash2 } from '@/ui/icons';
 import { useTheme } from '@/ui/theme';
 
 export default function TreatmentsIndexScreen() {
   const router = useRouter();
   const theme = useTheme();
   const { t } = useTranslation();
+  const today = toLocalDate(new Date());
 
   const treatments = useAppStore((s) => s.treatments).filter((tr) => tr.endedAt === null);
   const sideEffectsCount = useAppStore((s) => s.sideEffects.length);
+  const refillReminders = useAppStore((s) => s.refillReminders);
+  const addRefillReminder = useAppStore((s) => s.addRefillReminder);
+  const markRefillRestocked = useAppStore((s) => s.markRefillRestocked);
+  const removeRefillReminder = useAppStore((s) => s.removeRefillReminder);
+
+  const [refillName, setRefillName] = useState('');
+  const [cadenceDays, setCadenceDays] = useState<RefillCadencePreset>(30);
+  const [restockedNotice, setRestockedNotice] = useState(false);
+
+  const handleAddRefill = () => {
+    const trimmed = refillName.trim();
+    if (!trimmed) return;
+    const item = addRefillReminder({
+      name: trimmed,
+      cadenceDays,
+      lastRestockedDate: today,
+    });
+    const status = computeRefillStatus(item, today);
+    void getNotificationAdapter().scheduleRefillReminder(item.id, item.name, status.nextDueDate);
+    setRefillName('');
+    setRestockedNotice(false);
+  };
+
+  const handleMarkRestocked = (item: RefillReminderItem) => {
+    markRefillRestocked(item.id, today);
+    const nextStatus = computeRefillStatus(
+      { lastRestockedDate: today, cadenceDays: item.cadenceDays },
+      today
+    );
+    void getNotificationAdapter().scheduleRefillReminder(item.id, item.name, nextStatus.nextDueDate);
+    setRestockedNotice(true);
+  };
 
   return (
     <Screen testID="treatments-index-screen" edges={['top', 'left', 'right', 'bottom']}>
@@ -52,6 +95,100 @@ export default function TreatmentsIndexScreen() {
           label={t('treatments.addTitle')}
           onPress={() => router.push('/treatments/add')}
         />
+      </SectionCard>
+
+      <SectionCard testID="treatments-refills-card" title={t('treatments.refills.title')}>
+        <Text variant="caption" tone="secondary">
+          {t('treatments.refills.subtitle')}
+        </Text>
+        <TextInput
+          testID="refill-name-input"
+          value={refillName}
+          onChangeText={setRefillName}
+          placeholder={t('treatments.refills.namePlaceholder')}
+          placeholderTextColor={theme.colors.textSecondary}
+          style={{
+            backgroundColor: theme.colors.bgCardRaised,
+            color: theme.colors.textPrimary,
+            padding: theme.spacing.s12,
+            borderRadius: theme.radius.inner,
+            minHeight: theme.minTouchTarget,
+          }}
+        />
+        <Text variant="label" tone="secondary">
+          {t('treatments.refills.cadenceDaysLabel')}
+        </Text>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.s8 }}>
+          {REFILL_CADENCE_PRESETS.map((days) => (
+            <Chip
+              key={days}
+              testID={`refill-cadence-${days}`}
+              label={t('treatments.refills.cadenceDaysOption', { days })}
+              selected={cadenceDays === days}
+              onPress={() => setCadenceDays(days)}
+            />
+          ))}
+        </View>
+        <PillButton
+          testID="refill-add-button"
+          leadingIcon={Plus}
+          label={t('treatments.refills.addRefill')}
+          disabled={!refillName.trim()}
+          onPress={handleAddRefill}
+        />
+
+        {restockedNotice ? (
+          <Text testID="refill-restocked-notice" variant="caption" tone="accent">
+            {t('treatments.refills.restockedToday')}
+          </Text>
+        ) : null}
+
+        {refillReminders.length === 0 ? (
+          <Text tone="secondary">{t('treatments.refills.empty')}</Text>
+        ) : (
+          <View style={{ gap: theme.spacing.s12 }}>
+            {refillReminders.map((item) => {
+              const status = computeRefillStatus(item, today);
+              const statusLabel =
+                status.daysRemaining === 0
+                  ? t('treatments.refills.dueToday')
+                  : status.daysRemaining < 0
+                    ? t('treatments.refills.overdueDays', {
+                        days: Math.abs(status.daysRemaining),
+                      })
+                    : t('treatments.refills.dueInDays', { days: status.daysRemaining });
+
+              return (
+                <View
+                  key={item.id}
+                  testID={`refill-item-${item.id}`}
+                  style={{ gap: theme.spacing.s8 }}>
+                  <ListRow
+                    icon={Package}
+                    title={item.name}
+                    caption={`${statusLabel} · ${status.nextDueDate}`}
+                  />
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.s8 }}>
+                    <PillButton
+                      testID={`refill-restock-${item.id}`}
+                      variant="secondary"
+                      leadingIcon={Check}
+                      label={t('treatments.refills.markRestocked')}
+                      style={{ flex: 1 }}
+                      onPress={() => handleMarkRestocked(item)}
+                    />
+                    <IconButton
+                      testID={`refill-delete-${item.id}`}
+                      icon={Trash2}
+                      accessibilityLabel={t('common.remove')}
+                      onPress={() => removeRefillReminder(item.id)}
+                    />
+                  </View>
+                </View>
+              );
+            })}
+          </View>
+        )}
       </SectionCard>
 
       <SectionCard title={t('treatments.sideEffectLog')}>

@@ -1,11 +1,20 @@
 import { BookOpen, ExternalLink, Play } from '@/ui/icons';
 import * as WebBrowser from 'expo-web-browser';
-import { useState } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Modal, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useStore } from 'zustand';
 
 import {
+  getContent,
+  isEntryHidden,
+  reviewFlagStore,
+  subscribeContent,
+  type FlagOverride,
+} from '@/content';
+import {
+  CautionCard,
   GradeBadge,
   HeroHeader,
   ListRow,
@@ -24,8 +33,18 @@ import {
   type MassageTrackingSummary,
 } from './massagePlayer';
 import { splitDuration, type MassageRoutineDetail } from './massageRoutineDetail';
+import { TechniqueIllustration } from './TechniqueIllustration';
 
 const THUMBNAIL_SIZE = 56;
+
+function resolveDoNotMassage(
+  routineDoNotMassage: string[] | null,
+  entry: Parameters<typeof isEntryHidden>[0] & { draft_list: readonly string[] },
+  _overrides: Readonly<Record<string, FlagOverride>>
+): string[] | null {
+  if (routineDoNotMassage !== null) return routineDoNotMassage;
+  return isEntryHidden(entry) ? null : [...entry.draft_list];
+}
 
 export type MassageRoutineDetailViewProps = {
   routine: MassageRoutineDetail;
@@ -49,6 +68,14 @@ export function MassageRoutineDetailView({
   const insets = useSafeAreaInsets();
   const { t } = useTranslation();
   const [evidenceOpen, setEvidenceOpen] = useState(false);
+
+  const content = useSyncExternalStore(subscribeContent, getContent, getContent);
+  const flagOverrides = useStore(reviewFlagStore, (s) => s.overrides);
+  const doNotMassage = resolveDoNotMassage(
+    routine.doNotMassage,
+    content.massage.do_not_massage,
+    flagOverrides
+  );
 
   const length = t('routine.length', { minutes: routine.minutes });
   const evidenceSheet = evidenceOpen ? buildSafeMassageEvidenceSheet(routine.id) : null;
@@ -175,7 +202,11 @@ export function MassageRoutineDetailView({
                     borderRadius: theme.radius.small,
                     overflow: 'hidden',
                   }}>
-                  <PlaceholderArt seed={step.artSeed} style={{ flex: 1 }} />
+                  <TechniqueIllustration
+                    techniqueId={step.techniqueId}
+                    size={THUMBNAIL_SIZE}
+                    animated={false}
+                  />
                 </View>
                 <View style={{ flex: 1, gap: theme.spacing.s4 }}>
                   <Text variant="bodyStrong" tone="accent">
@@ -189,6 +220,14 @@ export function MassageRoutineDetailView({
             ))}
           </View>
         </SectionCard>
+
+        {doNotMassage && doNotMassage.length > 0 ? (
+          <CautionCard testID="routine-do-not-massage" title={t('routine.cautionsTitle')}>
+            {doNotMassage.map((item) => (
+              <Text key={item}>• {item}</Text>
+            ))}
+          </CautionCard>
+        ) : null}
 
         <PillButton
           testID="routine-start"

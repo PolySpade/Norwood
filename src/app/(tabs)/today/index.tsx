@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Modal, TextInput, View } from 'react-native';
 
@@ -7,6 +7,7 @@ import { useAppStore } from '@/data/appStore';
 import { toLocalDate } from '@/db/helpers';
 import type { DayOfWeek } from '@/db/schema';
 import { listDatabaseHabitCatalog, type WashDaySlotId } from '@/features/habits/catalog';
+import { syncAppNotifications } from '@/features/habits/expoNotifications';
 import { parseMinutes } from '@/features/habits/reminders';
 import { calculateForgivingStreak } from '@/features/habits/streaks';
 import { listMassageRoutines } from '@/features/routines/massageRoutineDetail';
@@ -43,6 +44,8 @@ export default function TodayScreen() {
   const routineRuns = useAppStore((s) => s.routineRuns);
   const treatments = useAppStore((s) => s.treatments);
   const treatmentLogs = useAppStore((s) => s.treatmentLogs);
+  const refillReminders = useAppStore((s) => s.refillReminders);
+  const notificationSettings = useAppStore((s) => s.notificationSettings);
   const morningCheckins = useAppStore((s) => s.morningCheckins);
   const eveningCheckins = useAppStore((s) => s.eveningCheckins);
   const washDayEnabled = useAppStore((s) => s.washDayEnabled);
@@ -52,6 +55,15 @@ export default function TodayScreen() {
   const setWashDayEnabled = useAppStore((s) => s.setWashDayEnabled);
   const reorderWashDaySlot = useAppStore((s) => s.reorderWashDaySlot);
   const logTreatmentTaken = useAppStore((s) => s.logTreatmentTaken);
+
+  useEffect(() => {
+    void syncAppNotifications({
+      habits,
+      treatments,
+      refillReminders,
+      notificationSettings,
+    });
+  }, [habits, treatments, refillReminders, notificationSettings]);
 
   const [addHabitOpen, setAddHabitOpen] = useState(false);
   const [customHabitName, setCustomHabitName] = useState('');

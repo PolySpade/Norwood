@@ -30,7 +30,12 @@ export interface DoctorExportInput {
   supplements: readonly { name: string; schedule: IntakeSchedule }[];
   sideEffects: readonly { localDate: string; note: string; treatmentName: string | null }[];
   lifeEvents: readonly { localDate: string; type: LifeEventType; note: string | null }[];
-  photoSessions: readonly { localDate: string; viewCount: number; journalNote: string | null }[];
+  photoSessions: readonly {
+    localDate: string;
+    viewCount: number;
+    journalNote: string | null;
+    thumbnails?: readonly { viewId: string; dataUri: string }[];
+  }[];
 }
 
 export interface DoctorExportDocument {
@@ -46,6 +51,12 @@ function escapeHtml(value: string): string {
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;');
+}
+
+function isSafeImageUri(uri: string): boolean {
+  const trimmed = uri.trim();
+  if (!trimmed) return false;
+  return !/^(?:javascript|vbscript|data:text\/html):/i.test(trimmed);
 }
 
 export function formatScheduleSummary(schedule: IntakeSchedule): string {
@@ -159,6 +170,25 @@ export function buildDoctorExport(input: DoctorExportInput): DoctorExportDocumen
     }
   }
 
+  const thumbnailBlocks = input.photoSessions
+    .map((ps) => {
+      const validThumbs = (ps.thumbnails ?? []).filter((th) => isSafeImageUri(th.dataUri));
+      if (validThumbs.length === 0) return '';
+      const imgs = validThumbs
+        .map(
+          (th) =>
+            `<figure class="photo-card"><img src="${escapeHtml(th.dataUri)}" alt="${escapeHtml(th.viewId)}" /><figcaption>${escapeHtml(th.viewId)}</figcaption></figure>`
+        )
+        .join('');
+      return `<div class="photo-session"><p class="meta">${escapeHtml(ps.localDate)}</p><div class="photo-grid">${imgs}</div></div>`;
+    })
+    .filter(Boolean)
+    .join('\n');
+
+  const thumbnailsSection = thumbnailBlocks
+    ? `\n  <h2>Dated Photo Thumbnails</h2>\n  ${thumbnailBlocks}`
+    : '';
+
   const html = `<!doctype html>
 <html lang="en">
 <head>
@@ -171,13 +201,17 @@ export function buildDoctorExport(input: DoctorExportInput): DoctorExportDocumen
   .meta { color: #555; font-size: 13px; }
   .notice { background: #f6f7f2; padding: 10px 12px; border-radius: 8px; font-size: 13px; margin: 12px 0; }
   ul { padding-left: 18px; }
+  .photo-grid { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 12px; }
+  .photo-card { margin: 0; width: 130px; }
+  .photo-card img { width: 130px; height: 130px; object-fit: cover; border-radius: 8px; border: 1px solid #ddd; }
+  .photo-card figcaption { font-size: 11px; color: #555; margin-top: 4px; }
 </style>
 </head>
 <body>
   <h1>Personal Hair, Scalp &amp; Stress Log Summary</h1>
   <p class="meta">Generated: ${escapeHtml(input.generatedDate)}</p>
   <div class="notice">User-recorded wellness and habit log for discussion with a clinician. Not a medical assessment.</div>
-  <pre style="white-space: pre-wrap; font-family: inherit;">${escapeHtml(lines.slice(4).join('\n'))}</pre>
+  <pre style="white-space: pre-wrap; font-family: inherit;">${escapeHtml(lines.slice(4).join('\n'))}</pre>${thumbnailsSection}
 </body>
 </html>`;
 

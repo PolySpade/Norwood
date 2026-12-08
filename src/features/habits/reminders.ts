@@ -129,6 +129,7 @@ export interface NotificationAdapter {
   scheduleReminders(reminders: readonly ScheduledReminder[]): Promise<void>;
   scheduleCountdownDone(id: string, title: string, delaySeconds: number): Promise<void>;
   schedulePatchTestChecks(routineId: string, startedAtMs: number): Promise<void>;
+  scheduleRefillReminder(id: string, title: string, dueLocalDate: string): Promise<void>;
   cancelAll(): Promise<void>;
 }
 
@@ -137,5 +138,16 @@ export const noopNotificationAdapter: NotificationAdapter = {
   async scheduleReminders() {},
   async scheduleCountdownDone() {},
   async schedulePatchTestChecks() {},
+  async scheduleRefillReminder() {},
   async cancelAll() {},
 };
+
+let activeNotificationAdapter: NotificationAdapter = noopNotificationAdapter;
+
+export function getNotificationAdapter(): NotificationAdapter {
+  return activeNotificationAdapter;
+}
+
+export function setNotificationAdapter(adapter: NotificationAdapter): void {
+  activeNotificationAdapter = adapter;
+}

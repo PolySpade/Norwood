@@ -54,3 +54,55 @@ export function createEntitlements(tier: SubscriptionTier): Entitlements {
     },
   };
 }
+
+export interface BillingProduct {
+  id: string;
+  title: string;
+  localizedPrice: string;
+  period: 'monthly' | 'annual' | 'lifetime';
+}
+
+export type BillingPurchaseResult =
+  | { ok: true; tier: SubscriptionTier; productId?: string }
+  | {
+      ok: false;
+      reason: 'unavailable' | 'cancelled' | 'pending' | 'error';
+      message?: string;
+    };
+
+export interface BillingAdapter {
+  isAvailable(): Promise<boolean>;
+  getProducts(): Promise<BillingProduct[]>;
+  purchase(productId: string): Promise<BillingPurchaseResult>;
+  restorePurchases(): Promise<BillingPurchaseResult>;
+  getCurrentTier(): Promise<SubscriptionTier>;
+}
+
+/** Safe default adapter when store IAP native modules are not linked. */
+export const noopBillingAdapter: BillingAdapter = {
+  async isAvailable() {
+    return false;
+  },
+  async getProducts() {
+    return [];
+  },
+  async purchase() {
+    return { ok: false, reason: 'unavailable' };
+  },
+  async restorePurchases() {
+    return { ok: false, reason: 'unavailable' };
+  },
+  async getCurrentTier() {
+    return 'free';
+  },
+};
+
+let activeBillingAdapter: BillingAdapter = noopBillingAdapter;
+
+export function getBillingAdapter(): BillingAdapter {
+  return activeBillingAdapter;
+}
+
+export function setBillingAdapter(adapter: BillingAdapter): void {
+  activeBillingAdapter = adapter;
+}

@@ -1,5 +1,5 @@
 // Initialises i18next before any screen renders.
-import '@/i18n';
+import { applyLanguagePreference } from '@/i18n';
 
 import { Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
@@ -7,9 +7,19 @@ import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { useAppStore } from '@/data/appStore';
 import { DatabaseGate } from '@/db/DatabaseGate';
+import { expoNotificationAdapter } from '@/features/habits/expoNotifications';
+import { setNotificationAdapter } from '@/features/habits/reminders';
+import { expoEncryptedPhotoStorageAdapter } from '@/features/photos/encryptedPhotoStorage';
+import { setPhotoStorageAdapter } from '@/features/photos/photoLogic';
+import { AppLockGate } from '@/features/privacy/AppLockGate';
 import { CautionCard, Screen } from '@/ui/components';
 import { toNavigationTheme, useLoadBrandFont, useTheme } from '@/ui/theme';
+
+// Register native hardware adapters once at app startup.
+setNotificationAdapter(expoNotificationAdapter);
+setPhotoStorageAdapter(expoEncryptedPhotoStorageAdapter);
 
 // Keep the native splash up until the database and the fonts have settled.
 SplashScreen.preventAutoHideAsync();
@@ -26,6 +36,7 @@ function DatabaseErrorScreen() {
 export default function RootLayout() {
   const theme = useTheme();
   const { t } = useTranslation();
+  const language = useAppStore((s) => s.language);
   // A font that fails to load still settles; the app then uses the system font.
   const { settled: fontsSettled } = useLoadBrandFont();
   const [databaseSettled, setDatabaseSettled] = useState(false);
@@ -37,10 +48,15 @@ export default function RootLayout() {
     }
   }, [fontsSettled, databaseSettled]);
 
+  useEffect(() => {
+    applyLanguagePreference(language);
+  }, [language]);
+
   return (
     <ThemeProvider value={toNavigationTheme(theme)}>
       <DatabaseGate onSettled={onDatabaseSettled} renderError={() => <DatabaseErrorScreen />}>
-        <Stack screenOptions={{ headerShown: false }}>
+        <AppLockGate>
+          <Stack screenOptions={{ headerShown: false }}>
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="(onboarding)" />
           <Stack.Screen
@@ -164,7 +180,8 @@ export default function RootLayout() {
               headerTintColor: theme.colors.textPrimary,
             }}
           />
-        </Stack>
+          </Stack>
+        </AppLockGate>
       </DatabaseGate>
       <StatusBar style={theme.scheme === 'dark' ? 'light' : 'dark'} />
     </ThemeProvider>

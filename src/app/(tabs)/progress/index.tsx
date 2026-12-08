@@ -7,11 +7,16 @@ import Svg, { Circle, Line, Polyline } from 'react-native-svg';
 import { useAppStore } from '@/data/appStore';
 import { toLocalDate } from '@/db/helpers';
 import { createEntitlements } from '@/features/entitlements/entitlements';
-import { buildDoctorExport } from '@/features/insights/doctorExport';
+import { buildDoctorExport, type DoctorExportInput } from '@/features/insights/doctorExport';
 import { buildMonthlyReview } from '@/features/insights/insightsLogic';
+import { MonthlyCalendarCard } from '@/features/insights/MonthlyCalendarCard';
+import { shareDoctorExportPdf } from '@/features/insights/pdfShare';
+import { VisitPrepCard } from '@/features/insights/VisitPrepCard';
+import { getPhotoStorageAdapter } from '@/features/photos/photoLogic';
 import {
   Badge,
   CautionCard,
+  Chip,
   ListRow,
   NotMedicalAdviceFooter,
   PillButton,
@@ -20,7 +25,7 @@ import {
   SectionCard,
   Text,
 } from '@/ui/components';
-import { Camera, Download, FileText, Lock } from '@/ui/icons';
+import { Camera, Download, FileText, Lock, Share2 } from '@/ui/icons';
 import { useTheme } from '@/ui/theme';
 
 export default function ProgressScreen() {
@@ -44,10 +49,21 @@ export default function ProgressScreen() {
   const hairProfile = useAppStore((s) => s.hairProfile);
   const supplements = useAppStore((s) => s.supplements);
   const sideEffects = useAppStore((s) => s.sideEffects);
+  const consents = useAppStore((s) => s.consents);
   const subscriptionTier = useAppStore((s) => s.subscriptionTier);
   const entitlements = useMemo(() => createEntitlements(subscriptionTier), [subscriptionTier]);
 
+  const photoConsentGranted = useMemo(() => {
+    const matching = consents.filter((c) => c.purpose === 'photo_storage');
+    if (matching.length === 0) return false;
+    const latest = matching[matching.length - 1]!;
+    return latest.granted && latest.withdrawnAt === null;
+  }, [consents]);
+
   const [exportPreview, setExportPreview] = useState<string | null>(null);
+  const [includePhotos, setIncludePhotos] = useState(true);
+  const [pdfBusy, setPdfBusy] = useState(false);
+  const [pdfStatus, setPdfStatus] = useState<string | null>(null);
 
   const review = useMemo(
     () =>
@@ -115,10 +131,12 @@ export default function ProgressScreen() {
 
   const canExportDoctor = entitlements.canUse('doctor_export');
 
-  const handleGenerateDoctorExport = () => {
+  const buildExportInput = (
+    thumbnailsBySession?: Map<string, { viewId: string; dataUri: string }[]>
+  ): DoctorExportInput => {
     const treatmentNameById = new Map(treatments.map((tr) => [tr.id, tr.name]));
     const adherenceById = new Map(review.adherence.map((a) => [a.id, a.percent]));
-    const doc = buildDoctorExport({
+    return {
       generatedDate: today,
       hairProfile: { answers: hairProfile.answers, sex: hairProfile.sex },
       treatments: treatments.map((tr) => ({
@@ -144,18 +162,72 @@ export default function ProgressScreen() {
         type: ev.type,
         note: ev.note,
       })),
-      photoSessions: photoSessions.map((ps) => ({
-        localDate: ps.localDate,
-        viewCount: photos.filter((p) => p.sessionId === ps.id).length,
-        journalNote: ps.journalNote,
-      })),
-    });
+      photoSessions: photoSessions.map((ps) => {
+        const thumbs = thumbnailsBySession?.get(ps.id);
+        return {
+          localDate: ps.localDate,
+          viewCount: photos.filter((p) => p.sessionId === ps.id).length,
+          journalNote: ps.journalNote,
+          ...(thumbs && thumbs.length > 0 ? { thumbnails: thumbs } : {}),
+        };
+      }),
+    };
+  };
+
+  const handleGenerateDoctorExport = () => {
+    const doc = buildDoctorExport(buildExportInput());
     setExportPreview(doc.plainText);
+  };
+
+  const handleSharePdf = async () => {
+    setPdfBusy(true);
+    setPdfStatus(null);
+    try {
+      const thumbnailsBySession = new Map<string, { viewId: string; dataUri: string }[]>();
+      if (includePhotos && photoConsentGranted && photos.length > 0) {
+        const adapter = getPhotoStorageAdapter();
+        for (const ps of photoSessions) {
+          const sessionPhotos = photos.filter((p) => p.sessionId === ps.id);
+          const thumbs: { viewId: string; dataUri: string }[] = [];
+          for (const photo of sessionPhotos) {
+            try {
+              const dataUri = await adapter.readDecryptedPhotoDataUri(photo.encryptedFilePath);
+              if (dataUri) {
+                thumbs.push({ viewId: photo.viewId, dataUri });
+              }
+            } catch {
+              // Skip unreadable photo without blocking PDF export
+            }
+          }
+          if (thumbs.length > 0) {
+            thumbnailsBySession.set(ps.id, thumbs);
+          }
+        }
+      }
+
+      const doc = buildDoctorExport(buildExportInput(thumbnailsBySession));
+      setExportPreview(doc.plainText);
+      const res = await shareDoctorExportPdf(doc.html, t('progress.doctorExportTitle'));
+      if (res.ok) {
+        setPdfStatus(t('progress.pdf.exportedSuccess'));
+      } else if (res.reason === 'unavailable' && res.uri) {
+        setPdfStatus(t('progress.pdf.sharingUnavailable', { uri: res.uri }));
+      } else {
+        setPdfStatus(t('progress.pdf.exportError'));
+      }
+    } catch {
+      setPdfStatus(t('progress.pdf.exportError'));
+    } finally {
+      setPdfBusy(false);
+    }
   };
 
   return (
     <Screen testID="progress-screen">
       <Text variant="title">{t('progress.title')}</Text>
+
+      {/* Calm Monthly Adherence Calendar */}
+      <MonthlyCalendarCard today={today} />
 
       {/* Photo Progress entry */}
       <SectionCard testID="progress-photos-card" title={t('photos.title')}>
@@ -257,16 +329,42 @@ export default function ProgressScreen() {
         )}
       </SectionCard>
 
+      {/* Visit preparation checklist */}
+      <VisitPrepCard />
+
       {/* Doctor Export */}
       <SectionCard testID="progress-doctor-export" title={t('progress.doctorExportTitle')}>
         <Text tone="secondary">{t('progress.doctorExportSubtitle')}</Text>
         {canExportDoctor ? (
-          <PillButton
-            testID="doctor-export-generate"
-            leadingIcon={Download}
-            label={t('progress.generateExport')}
-            onPress={handleGenerateDoctorExport}
-          />
+          <View style={{ gap: theme.spacing.s8 }}>
+            <PillButton
+              testID="doctor-export-generate"
+              leadingIcon={Download}
+              label={t('progress.generateExport')}
+              onPress={handleGenerateDoctorExport}
+            />
+            {photoConsentGranted && photos.length > 0 ? (
+              <Chip
+                testID="doctor-export-include-photos"
+                label={t('progress.pdf.includePhotos')}
+                selected={includePhotos}
+                onPress={() => setIncludePhotos((v) => !v)}
+              />
+            ) : null}
+            <PillButton
+              testID="doctor-export-share-pdf"
+              variant="secondary"
+              leadingIcon={Share2}
+              label={t('progress.pdf.sharePdf')}
+              busy={pdfBusy}
+              onPress={() => void handleSharePdf()}
+            />
+            {pdfStatus ? (
+              <Text testID="doctor-export-pdf-status" variant="caption" tone="secondary">
+                {pdfStatus}
+              </Text>
+            ) : null}
+          </View>
         ) : (
           <>
             <CautionCard

@@ -5,7 +5,7 @@
  * `expo-sqlite` on device (`src/db/client.ts`) and `better-sqlite3` in tests
  * (`src/db/test-utils.ts`).
  *
- * Maps directly to the 21 tables in `src/db/schema.ts` and respects every
+ * Maps directly to all 24 tables in `src/db/schema.ts` and respects every
  * CHECK constraint, unique live index, and soft-delete convention.
  */
 import { and, asc, eq, isNull } from 'drizzle-orm';
@@ -14,6 +14,9 @@ import type { BaseSQLiteDatabase } from 'drizzle-orm/sqlite-core';
 import { getBundledContentVersion } from '@/content';
 import { notDeleted, now, softDeleteValues } from '@/db/helpers';
 import * as schema from '@/db/schema';
+import { createCustomRoutineRecord } from '@/features/careRoutines/careLogic';
+import type { WashDaySlotId } from '@/features/habits/catalog';
+import type { NotificationSettings } from '@/features/habits/reminders';
 import {
   initialAppSnapshot,
   useAppStore,
@@ -21,6 +24,8 @@ import {
   type ConsentPurpose,
   type HabitItem,
   type HabitLogEntry,
+  type LanguagePreference,
+  type OnboardingState,
   type RoutineRunEntry,
   type TreatmentItem,
 } from './appStore';
@@ -408,6 +413,88 @@ export function loadSnapshotFromSqlite(db: SyncSqliteDb): AppDataSnapshot {
     hrvMetric: h.hrvMetric,
     steps: h.steps,
   }));
+
+  // 12. Custom routines
+  const customRows = db
+    .select()
+    .from(schema.customRoutine)
+    .where(notDeleted(schema.customRoutine))
+    .orderBy(asc(schema.customRoutine.createdAt))
+    .all();
+  base.customRoutines = customRows
+    .filter((c) => c.name.trim().length > 0 && c.steps.length > 0)
+    .map((c) => createCustomRoutineRecord(c.id, c.name, c.steps, c.createdAt));
+
+  // 13. Supply & refill reminders
+  const refillRows = db
+    .select()
+    .from(schema.refillReminder)
+    .where(notDeleted(schema.refillReminder))
+    .orderBy(asc(schema.refillReminder.createdAt))
+    .all();
+  base.refillReminders = refillRows.map((r) => ({
+    id: r.id,
+    name: r.name,
+    cadenceDays: r.cadenceDays,
+    lastRestockedDate: r.lastRestockedDate,
+    treatmentId: r.treatmentId,
+    reminderEnabled: r.reminderEnabled,
+    createdAt: r.createdAt,
+  }));
+
+  // 14. App preferences (onboarding flags, wash day, notifications, biometric lock, language, tier, provider)
+  const prefRows = db
+    .select()
+    .from(schema.appPreference)
+    .where(notDeleted(schema.appPreference))
+    .all();
+  for (const pref of prefRows) {
+    switch (pref.key) {
+      case 'onboarding':
+        if (pref.value && typeof pref.value === 'object') {
+          base.onboarding = { ...base.onboarding, ...(pref.value as Partial<OnboardingState>) };
+        }
+        break;
+      case 'wash_day':
+        if (pref.value && typeof pref.value === 'object') {
+          const val = pref.value as { enabled?: boolean; order?: WashDaySlotId[] };
+          if (typeof val.enabled === 'boolean') base.washDayEnabled = val.enabled;
+          if (Array.isArray(val.order)) base.washDayOrder = val.order;
+        }
+        break;
+      case 'notification_settings':
+        if (pref.value && typeof pref.value === 'object') {
+          base.notificationSettings = {
+            ...base.notificationSettings,
+            ...(pref.value as Partial<NotificationSettings>),
+          };
+        }
+        break;
+      case 'biometric_lock_enabled':
+        if (typeof pref.value === 'boolean') base.biometricLockEnabled = pref.value;
+        break;
+      case 'language':
+        if (pref.value === 'system' || pref.value === 'en' || pref.value === 'fil') {
+          base.language = pref.value as LanguagePreference;
+        }
+        break;
+      case 'subscription_tier':
+        if (pref.value === 'free' || pref.value === 'paid') {
+          base.subscriptionTier = pref.value;
+        }
+        break;
+      case 'connected_health_provider':
+        if (
+          pref.value === null ||
+          pref.value === 'apple_healthkit' ||
+          pref.value === 'health_connect' ||
+          pref.value === 'google_health'
+        ) {
+          base.connectedHealthProvider = pref.value;
+        }
+        break;
+    }
+  }
 
   return base;
 }
@@ -1122,6 +1209,155 @@ export function persistSnapshotToSqlite(db: SyncSqliteDb, snapshot: AppDataSnaps
             updatedAt: ts,
           })
           .where(eq(schema.healthDailySummary.id, existing.id))
+          .run();
+      }
+    }
+
+    // 17. Custom routines
+    const customIds = new Set(snapshot.customRoutines.map((c) => c.id));
+    for (const existing of tx
+      .select()
+      .from(schema.customRoutine)
+      .where(notDeleted(schema.customRoutine))
+      .all()) {
+      if (!customIds.has(existing.id)) {
+        tx.update(schema.customRoutine)
+          .set(softDeleteValues(ts))
+          .where(eq(schema.customRoutine.id, existing.id))
+          .run();
+      }
+    }
+    for (const c of snapshot.customRoutines) {
+      const existing = tx
+        .select()
+        .from(schema.customRoutine)
+        .where(eq(schema.customRoutine.id, c.id))
+        .get();
+      if (!existing) {
+        tx.insert(schema.customRoutine)
+          .values({ id: c.id, name: c.name, steps: [...c.steps] })
+          .run();
+      }
+    }
+
+    // 18. Supply & refill reminders
+    const refillIds = new Set(snapshot.refillReminders.map((r) => r.id));
+    for (const existing of tx
+      .select()
+      .from(schema.refillReminder)
+      .where(notDeleted(schema.refillReminder))
+      .all()) {
+      if (!refillIds.has(existing.id)) {
+        tx.update(schema.refillReminder)
+          .set(softDeleteValues(ts))
+          .where(eq(schema.refillReminder.id, existing.id))
+          .run();
+      }
+    }
+    for (const r of snapshot.refillReminders) {
+      const existing = tx
+        .select()
+        .from(schema.refillReminder)
+        .where(eq(schema.refillReminder.id, r.id))
+        .get();
+      const linkedTreatmentId =
+        r.treatmentId && treatmentIds.has(r.treatmentId) ? r.treatmentId : null;
+      if (!existing) {
+        tx.insert(schema.refillReminder)
+          .values({
+            id: r.id,
+            name: r.name,
+            cadenceDays: Math.max(1, Math.round(r.cadenceDays)),
+            lastRestockedDate: r.lastRestockedDate,
+            treatmentId: linkedTreatmentId,
+            reminderEnabled: r.reminderEnabled,
+          })
+          .run();
+      } else if (
+        existing.lastRestockedDate !== r.lastRestockedDate ||
+        existing.cadenceDays !== r.cadenceDays ||
+        existing.reminderEnabled !== r.reminderEnabled ||
+        existing.name !== r.name
+      ) {
+        tx.update(schema.refillReminder)
+          .set({
+            name: r.name,
+            cadenceDays: Math.max(1, Math.round(r.cadenceDays)),
+            lastRestockedDate: r.lastRestockedDate,
+            treatmentId: linkedTreatmentId,
+            reminderEnabled: r.reminderEnabled,
+            updatedAt: ts,
+          })
+          .where(eq(schema.refillReminder.id, r.id))
+          .run();
+      }
+    }
+
+    // 19. App preferences (onboarding, wash day, notifications, biometric lock, language, tier, provider)
+    const defaultSnap = initialAppSnapshot();
+    const prefEntries: { key: string; value: unknown; isDefault: boolean }[] = [
+      {
+        key: 'onboarding',
+        value: snapshot.onboarding,
+        isDefault: JSON.stringify(snapshot.onboarding) === JSON.stringify(defaultSnap.onboarding),
+      },
+      {
+        key: 'wash_day',
+        value: { enabled: snapshot.washDayEnabled, order: snapshot.washDayOrder },
+        isDefault:
+          snapshot.washDayEnabled === defaultSnap.washDayEnabled &&
+          JSON.stringify(snapshot.washDayOrder) === JSON.stringify(defaultSnap.washDayOrder),
+      },
+      {
+        key: 'notification_settings',
+        value: snapshot.notificationSettings,
+        isDefault:
+          JSON.stringify(snapshot.notificationSettings) ===
+          JSON.stringify(defaultSnap.notificationSettings),
+      },
+      {
+        key: 'biometric_lock_enabled',
+        value: snapshot.biometricLockEnabled,
+        isDefault: snapshot.biometricLockEnabled === defaultSnap.biometricLockEnabled,
+      },
+      {
+        key: 'language',
+        value: snapshot.language,
+        isDefault: snapshot.language === defaultSnap.language,
+      },
+      {
+        key: 'subscription_tier',
+        value: snapshot.subscriptionTier,
+        isDefault: snapshot.subscriptionTier === defaultSnap.subscriptionTier,
+      },
+      {
+        key: 'connected_health_provider',
+        value: snapshot.connectedHealthProvider,
+        isDefault: snapshot.connectedHealthProvider === defaultSnap.connectedHealthProvider,
+      },
+    ];
+
+    for (const entry of prefEntries) {
+      const existing = tx
+        .select()
+        .from(schema.appPreference)
+        .where(and(eq(schema.appPreference.key, entry.key), isNull(schema.appPreference.deletedAt)))
+        .get();
+      if (entry.isDefault) {
+        if (existing) {
+          tx.update(schema.appPreference)
+            .set(softDeleteValues(ts))
+            .where(eq(schema.appPreference.id, existing.id))
+            .run();
+        }
+      } else if (!existing) {
+        tx.insert(schema.appPreference)
+          .values({ key: entry.key, value: entry.value })
+          .run();
+      } else if (JSON.stringify(existing.value) !== JSON.stringify(entry.value)) {
+        tx.update(schema.appPreference)
+          .set({ value: entry.value, updatedAt: ts })
+          .where(eq(schema.appPreference.id, existing.id))
           .run();
       }
     }

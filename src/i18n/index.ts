@@ -13,17 +13,18 @@
  * (docs/decisions.md, item 8) and need owner and lawyer review before launch,
  * `disclaimer.*` in particular.
  *
- * Adding Filipino later: create `fil.json` with the same keys, import it
- * below and add it to `resources`. Nothing else changes.
+ * Bundled languages: `en` and `fil` (both statically imported into `resources`).
  */
 import { getLocales } from 'expo-localization';
 import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
 
 import en from './en.json';
+import fil from './fil.json';
 
 export const resources = {
   en: { translation: en },
+  fil: { translation: fil },
 } as const;
 
 export type AppLanguage = keyof typeof resources;
@@ -32,12 +33,27 @@ export const fallbackLanguage: AppLanguage = 'en';
 
 export const supportedLanguages = Object.keys(resources) as AppLanguage[];
 
-/** First device language we have strings for, else English. */
+/** First device language we have strings for (`fil`/`tl` -> `fil`, `en` -> `en`), else English. */
 export function resolveLanguage(deviceLanguages: readonly (string | null)[]): AppLanguage {
-  const match = deviceLanguages.find(
-    (code): code is AppLanguage => code !== null && code in resources
-  );
-  return match ?? fallbackLanguage;
+  for (const raw of deviceLanguages) {
+    if (!raw) continue;
+    const prefix = raw.trim().toLowerCase().split(/[-_]/)[0];
+    if (prefix === 'fil' || prefix === 'tl') return 'fil';
+    if (prefix === 'en') return 'en';
+  }
+  return fallbackLanguage;
+}
+
+/** Apply `'system'` or an explicit language preference to the active i18next instance. */
+export function applyLanguagePreference(pref: 'system' | AppLanguage): AppLanguage {
+  const target: AppLanguage =
+    pref === 'system'
+      ? resolveLanguage(getLocales().map((l) => l.languageCode))
+      : pref;
+  if (i18n.language !== target) {
+    void i18n.changeLanguage(target);
+  }
+  return target;
 }
 
 if (!i18n.isInitialized) {

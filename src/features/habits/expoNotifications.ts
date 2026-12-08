@@ -1,0 +1,394 @@
+/**
+ * Expo SDK 58 local notification adapter and app-wide reminder sync.
+ *
+ * Bridges the pure scheduler (`reminders.ts`) with `expo-notifications`
+ * (`WEEKLY`, `TIME_INTERVAL`, `DATE` triggers + Android `'reminders'` channel)
+ * while staying safe when native modules are absent in tests or simulators.
+ */
+import {
+  AndroidImportance,
+  cancelAllScheduledNotificationsAsync,
+  cancelScheduledNotificationAsync,
+  getAllScheduledNotificationsAsync,
+  getPermissionsAsync,
+  IosAuthorizationStatus,
+  requestPermissionsAsync,
+  SchedulableTriggerInputTypes,
+  scheduleNotificationAsync,
+  setNotificationChannelAsync,
+  setNotificationHandler,
+} from 'expo-notifications';
+import { Platform } from 'react-native';
+
+import { isLocalDate, toLocalDate } from '@/db/helpers';
+import type { DayOfWeek, IntakeSchedule } from '@/db/schema';
+import { HOURS_24_MS, HOURS_48_MS } from '@/features/careRoutines/careLogic';
+import { formatLocalDate, parseLocalDate } from '@/features/habits/streaks';
+
+import {
+  getNotificationAdapter,
+  parseMinutes,
+  planReminders,
+  type NotificationAdapter,
+  type NotificationSettings,
+  type ReminderInput,
+} from './reminders';
+
+export const REMINDERS_CHANNEL_ID = 'reminders';
+
+const ALL_DAYS: readonly DayOfWeek[] = [0, 1, 2, 3, 4, 5, 6];
+
+/**
+ * Configures foreground notification presentation safely at startup.
+ */
+export function setupForegroundNotificationHandler(): void {
+  try {
+    setNotificationHandler({
+      handleNotification: async () => ({
+        shouldShowBanner: true,
+        shouldShowList: true,
+        shouldPlaySound: true,
+        shouldSetBadge: false,
+      }),
+    });
+  } catch {
+    // Non-fatal in unit tests or unsupported environments
+  }
+}
+
+setupForegroundNotificationHandler();
+
+/**
+ * Convert `DayOfWeek` (`0 = Sunday .. 6 = Saturday`) and `HH:MM` into an Expo
+ * weekly trigger coordinate (`weekday: 1 = Sunday .. 7 = Saturday`).
+ */
+export function buildWeeklyTrigger(
+  dayOfWeek: DayOfWeek,
+  hhmm: string
+): { weekday: number; hour: number; minute: number } {
+  const totalMinutes = parseMinutes(hhmm);
+  return {
+    weekday: dayOfWeek + 1,
+    hour: Math.floor(totalMinutes / 60),
+    minute: totalMinutes % 60,
+  };
+}
+
+/**
+ * Compute 09:00 local time on `dueLocalDate` (`YYYY-MM-DD`), or `null` if
+ * invalid or not strictly after `nowDate`.
+ */
+export function buildRefillTriggerDate(dueLocalDate: string, nowDate?: Date): Date | null {
+  if (!isLocalDate(dueLocalDate)) return null;
+  const [year, month, day] = dueLocalDate.split('-').map(Number) as [number, number, number];
+  const triggerDate = new Date(year, month - 1, day, 9, 0, 0, 0);
+  const reference = nowDate ?? new Date();
+  if (triggerDate.getTime() <= reference.getTime()) return null;
+  return triggerDate;
+}
+
+/**
+ * Ensure the Android `'reminders'` channel exists and request local
+ * notification permissions if not already granted.
+ */
+export async function ensureNotificationPermissions(): Promise<boolean> {
+  try {
+    if (Platform.OS === 'android') {
+      await setNotificationChannelAsync(REMINDERS_CHANNEL_ID, {
+        name: 'Reminders',
+        importance: AndroidImportance.DEFAULT,
+      });
+    }
+
+    const provisionalStatus = IosAuthorizationStatus?.PROVISIONAL;
+    const isAllowed = (
+      status: Awaited<ReturnType<typeof getPermissionsAsync>> | null | undefined
+    ): boolean =>
+      Boolean(
+        status?.granted ||
+          (provisionalStatus !== undefined && status?.ios?.status === provisionalStatus)
+      );
+
+    const current = await getPermissionsAsync();
+    if (isAllowed(current)) return true;
+
+    const requested = await requestPermissionsAsync();
+    return isAllowed(requested);
+  } catch {
+    return false;
+  }
+}
+
+function androidChannelFields(): { channelId: string } | Record<string, never> {
+  return Platform.OS === 'android' ? { channelId: REMINDERS_CHANNEL_ID } : {};
+}
+
+export const expoNotificationAdapter: NotificationAdapter = {
+  async scheduleReminders(reminders) {
+    try {
+      const existing = await getAllScheduledNotificationsAsync();
+      for (const item of existing) {
+        if (item.content?.data?.kind === 'habit_reminder') {
+          await cancelScheduledNotificationAsync(item.identifier);
+        }
+      }
+
+      for (const reminder of reminders) {
+        for (const day of reminder.daysOfWeek) {
+          const { weekday, hour, minute } = buildWeeklyTrigger(day, reminder.timeOfDay);
+          await scheduleNotificationAsync({
+            content: {
+              title: reminder.title,
+              ...(reminder.isDigest
+                ? {
+                    body: `${reminder.itemCount} ${
+                      reminder.itemCount === 1 ? 'routine' : 'routines'
+                    } scheduled today`,
+                  }
+                : {}),
+              data: {
+                kind: 'habit_reminder',
+                reminderId: reminder.id,
+                dayOfWeek: day,
+                isDigest: reminder.isDigest,
+              },
+            },
+            trigger: {
+              type: SchedulableTriggerInputTypes.WEEKLY,
+              weekday,
+              hour,
+              minute,
+              ...androidChannelFields(),
+            },
+          });
+        }
+      }
+    } catch {
+      // Non-fatal when native notifications are unavailable
+    }
+  },
+
+  async scheduleCountdownDone(id, title, delaySeconds) {
+    if (!Number.isFinite(delaySeconds) || delaySeconds <= 0) return;
+    try {
+      await scheduleNotificationAsync({
+        content: {
+          title,
+          body: 'Step timer complete',
+          data: {
+            kind: 'countdown_done',
+            stepId: id,
+          },
+        },
+        trigger: {
+          type: SchedulableTriggerInputTypes.TIME_INTERVAL,
+          seconds: Math.max(1, Math.round(delaySeconds)),
+          ...androidChannelFields(),
+        },
+      });
+    } catch {
+      // Non-fatal when native notifications are unavailable
+    }
+  },
+
+  async schedulePatchTestChecks(routineId, startedAtMs) {
+    if (!Number.isFinite(startedAtMs)) return;
+    try {
+      const nowMs = Date.now();
+      const checks: readonly { hours: 24 | 48; offsetMs: number; title: string }[] = [
+        { hours: 24, offsetMs: HOURS_24_MS, title: '24-hour patch test check-in' },
+        { hours: 48, offsetMs: HOURS_48_MS, title: '48-hour patch test check-in' },
+      ];
+      for (const check of checks) {
+        const triggerMs = startedAtMs + check.offsetMs;
+        if (triggerMs <= nowMs) continue;
+        await scheduleNotificationAsync({
+          content: {
+            title: check.title,
+            data: {
+              kind: 'patch_test_check',
+              routineId,
+              hours: check.hours,
+            },
+          },
+          trigger: {
+            type: SchedulableTriggerInputTypes.DATE,
+            date: new Date(triggerMs),
+            ...androidChannelFields(),
+          },
+        });
+      }
+    } catch {
+      // Non-fatal when native notifications are unavailable
+    }
+  },
+
+  async scheduleRefillReminder(id, title, dueLocalDate) {
+    try {
+      const existing = await getAllScheduledNotificationsAsync();
+      for (const item of existing) {
+        if (item.content?.data?.refillId === id) {
+          await cancelScheduledNotificationAsync(item.identifier);
+        }
+      }
+
+      const triggerDate = buildRefillTriggerDate(dueLocalDate);
+      if (!triggerDate) return;
+
+      await scheduleNotificationAsync({
+        content: {
+          title,
+          body: 'Supply restock reminder',
+          data: {
+            kind: 'refill_reminder',
+            refillId: id,
+            dueLocalDate,
+          },
+        },
+        trigger: {
+          type: SchedulableTriggerInputTypes.DATE,
+          date: triggerDate,
+          ...androidChannelFields(),
+        },
+      });
+    } catch {
+      // Non-fatal when native notifications are unavailable
+    }
+  },
+
+  async cancelAll() {
+    try {
+      await cancelAllScheduledNotificationsAsync();
+    } catch {
+      // Non-fatal when native notifications are unavailable
+    }
+  },
+};
+
+function daysForInterval(intervalDays: number): readonly DayOfWeek[] {
+  const safe = Math.max(1, Math.round(intervalDays));
+  if (safe <= 1) return ALL_DAYS;
+  if (safe === 2) return [0, 2, 4, 6];
+  if (safe <= 4) return [1, 4];
+  return [0];
+}
+
+function treatmentToReminderInputs(treatment: {
+  id: string;
+  name: string;
+  schedule: IntakeSchedule;
+  reminderEnabled: boolean;
+  paused: boolean;
+  endedAt: number | null;
+}): ReminderInput[] {
+  if (treatment.paused || treatment.endedAt !== null || !treatment.reminderEnabled) {
+    return [];
+  }
+  const { schedule } = treatment;
+  if (schedule.kind === 'as_directed') {
+    return [];
+  }
+
+  const daysOfWeek =
+    schedule.kind === 'daily'
+      ? ALL_DAYS
+      : schedule.kind === 'weekdays'
+        ? schedule.days
+        : daysForInterval(schedule.intervalDays);
+
+  if (daysOfWeek.length === 0) return [];
+
+  if (schedule.times.length === 0) {
+    return [
+      {
+        id: `treatment:${treatment.id}`,
+        title: treatment.name,
+        daysOfWeek,
+        timeOfDay: null,
+        reminderEnabled: true,
+      },
+    ];
+  }
+
+  return schedule.times.map((timeOfDay, index) => ({
+    id:
+      schedule.times.length > 1
+        ? `treatment:${treatment.id}:${index}`
+        : `treatment:${treatment.id}`,
+    title: treatment.name,
+    daysOfWeek,
+    timeOfDay,
+    reminderEnabled: true,
+  }));
+}
+
+export interface SyncAppNotificationsInput {
+  habits: readonly {
+    id: string;
+    name: string;
+    daysOfWeek: readonly DayOfWeek[];
+    timeOfDay: string | null;
+    reminderEnabled: boolean;
+    archived: boolean;
+  }[];
+  treatments: readonly {
+    id: string;
+    name: string;
+    schedule: IntakeSchedule;
+    reminderEnabled: boolean;
+    paused: boolean;
+    endedAt: number | null;
+  }[];
+  refillReminders?: readonly {
+    id: string;
+    name: string;
+    cadenceDays: number;
+    lastRestockedDate: string;
+    reminderEnabled: boolean;
+  }[];
+  notificationSettings: NotificationSettings;
+  adapter?: NotificationAdapter;
+  today?: string;
+}
+
+/**
+ * Plans and schedules all active habit/treatment reminders plus due refill
+ * reminders, returning the total number of planned/scheduled items.
+ */
+export async function syncAppNotifications(input: SyncAppNotificationsInput): Promise<number> {
+  const adapter = input.adapter ?? getNotificationAdapter();
+
+  const reminderInputs: ReminderInput[] = [];
+  for (const habit of input.habits) {
+    if (habit.archived) continue;
+    reminderInputs.push({
+      id: `habit:${habit.id}`,
+      title: habit.name,
+      daysOfWeek: habit.daysOfWeek,
+      timeOfDay: habit.timeOfDay,
+      reminderEnabled: habit.reminderEnabled,
+    });
+  }
+
+  for (const treatment of input.treatments) {
+    reminderInputs.push(...treatmentToReminderInputs(treatment));
+  }
+
+  const planned = planReminders(reminderInputs, input.notificationSettings);
+  await adapter.scheduleReminders(planned);
+
+  const today = input.today && isLocalDate(input.today) ? input.today : toLocalDate(new Date());
+  let scheduledRefills = 0;
+
+  for (const refill of input.refillReminders ?? []) {
+    if (!refill.reminderEnabled || !isLocalDate(refill.lastRestockedDate)) continue;
+    const dueDate = parseLocalDate(refill.lastRestockedDate);
+    dueDate.setDate(dueDate.getDate() + Math.max(1, Math.round(refill.cadenceDays)));
+    const dueLocalDate = formatLocalDate(dueDate);
+    if (dueLocalDate < today) continue;
+    await adapter.scheduleRefillReminder(refill.id, refill.name, dueLocalDate);
+    scheduledRefills += 1;
+  }
+
+  return planned.length + scheduledRefills;
+}

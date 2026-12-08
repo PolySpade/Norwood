@@ -1,0 +1,710 @@
+{
+  "app": {
+    "name": "[APP_NAME]"
+  },
+  "common": {
+    "notBuiltYet": "Hindi pa nagagawa ang bahaging ito ng app.",
+    "back": "Bumalik",
+    "close": "Isara",
+    "continue": "Magpatuloy",
+    "skip": "Laktawan",
+    "save": "I-save",
+    "cancel": "Kanselahin",
+    "done": "Tapos na",
+    "edit": "I-edit",
+    "add": "Magdagdag",
+    "remove": "Alisin",
+    "yes": "Oo",
+    "no": "Hindi",
+    "openSource": "Buksan ang sanggunian",
+    "sources": "Mga sanggunian",
+    "none": "Wala",
+    "basedOnHairProfile": "Batay sa iyong hair profile",
+    "editHairProfile": "I-edit ang hair profile",
+    "somethingFeelsWrong": "May hindi magandang nararamdaman"
+  },
+  "dermatologist": {
+    "title": "Mabuting magpatingin sa dermatologist",
+    "body": "Ang lisensyadong dermatologist o doktor ay maaaring sumuri sa iyong anit at tumulong pumili ng ligtas na susunod na hakbang. Maaari mong ipagpatuloy ang paggamit ng app na ito para magtala ng mga tala para sa iyong pagbisita.",
+    "prescriberTitle": "Makipag-ugnayan sa iyong doktor o nagreseta",
+    "prescriberBody": "Itala ang iyong napansin at magpakonsulta muna sa clinician na nagreseta ng gamot na ito bago gumawa ng mga pagbabago."
+  },
+  "tabs": {
+    "listLabel": "Mga pangunahing seksyon",
+    "today": "Ngayon",
+    "progress": "Progreso",
+    "calm": "Kalma",
+    "learn": "Matuto",
+    "add": "Magdagdag"
+  },
+  "addSheet": {
+    "title": "Magdagdag",
+    "startRoutine": "Magsimula ng routine",
+    "logCheckIn": "Mag-log ng check-in",
+    "takePhotos": "Kumuha ng mga larawan",
+    "addTreatment": "Magdagdag ng treatment",
+    "notBuiltYet": "Hindi pa nagagawa",
+    "rowUnavailable": "{{title}}. Hindi pa nagagawa.",
+    "startRoutineCaption": "May gabay na masahe, care routines o sariling hakbang",
+    "logCheckInCaption": "Tulog, stress, lingguhang scalp check-in o pangyayari",
+    "takePhotosCaption": "May gabay na pagkuha ng larawan gamit ang nakaraang overlay",
+    "addTreatmentCaption": "Subaybayan ang topical, shampoo o iniresetang routine"
+  },
+  "screens": {
+    "today": {
+      "title": "Ngayon",
+      "placeholder": "Dito lalabas ang iyong mga routine at paalala para sa araw."
+    },
+    "progress": {
+      "title": "Progreso",
+      "placeholder": "Dito lalabas ang iyong mga photo session at kasaysayan ng check-in."
+    },
+    "calm": {
+      "title": "Kalma",
+      "placeholder": "Dito lalabas ang mga breathing session at ang iyong mga check-in sa tulog at stress."
+    },
+    "learn": {
+      "title": "Matuto",
+      "placeholder": "Dito lalabas ang gabay sa ebidensya at mga gabay sa pangangalaga."
+    },
+    "profile": {
+      "title": "Profile",
+      "placeholder": "Dito lalabas ang iyong hair profile, mga setting at kontrol sa data."
+    }
+  },
+  "onboarding": {
+    "stepProgress": "Hakbang {{current}} ng {{total}}",
+    "age": {
+      "title": "Kumpirmahin ang iyong edad",
+      "body": "Ang app na ito ay dinisenyo para sa mga nasa hustong gulang na 18 taong gulang pataas.",
+      "confirm": "Ako ay 18 taong gulang o mas matanda",
+      "underAge": "Ako ay wala pang 18 taong gulang",
+      "blockedTitle": "Para sa mga nasa hustong gulang lamang",
+      "blockedBody": "Ang app na ito ay para sa mga nasa edad 18 pataas. Mangyaring makipag-usap sa magulang, tagapag-alaga o doktor tungkol sa mga tanong sa buhok o anit."
+    },
+    "notice": {
+      "title": "Pagsubaybay sa wellness at mga gawi",
+      "acknowledge": "Nauunawaan ko at tinatanggap ko"
+    },
+    "consent": {
+      "localTitle": "Itabi ang iyong routine at mga tala sa kalusugan sa device na ito",
+      "localBody": "Mananatili sa local storage ng iyong device ang iyong hair profile, mga check-in, routine at tala. Maaari mong i-export o burahin ang lahat sa Profile anumang oras.",
+      "localAccept": "Payagan ang local storage sa device na ito",
+      "localDecline": "Huwag payagan",
+      "localRequiredHint": "Kailangan ang local storage upang mapanatili ang iyong mga routine at tala sa device na ito.",
+      "photoTitle": "Opsyonal: Pribadong pag-imbak ng larawan",
+      "photoBody": "Ang mga larawan ng progreso ay nakatago sa pribado at naka-encrypt na storage ng app at hindi mapupunta sa gallery ng iyong device. Naka-off ang cloud backup maliban kung buksan mo ito.",
+      "wearableTitle": "Opsyonal: Pang-araw-araw na buod mula sa wearable",
+      "wearableBody": "Read-only na pang-araw-araw na buod ng tulog, resting heart rate at aktibidad mula sa Apple Health o Health Connect. Maaari mong i-disconnect at burahin ang mga na-import na buod anumang oras.",
+      "allow": "Payagan",
+      "skipForNow": "Hindi muna ngayon"
+    },
+    "goals": {
+      "title": "Ano ang nais mong pagtuunan ng pansin?",
+      "subtitle": "Pumili ng kahit ilan ayon sa nais mo.",
+      "hair": "Routine sa buhok",
+      "scalp": "Kaginhawahan ng anit",
+      "stress": "Pamamahala ng stress",
+      "sleep": "Regular na oras ng tulog"
+    },
+    "hairProfile": {
+      "quickPickTitle": "Magsimula sa mabilisang pagpili",
+      "quickPickSubtitle": "Naglalagay ng mga karaniwang sagot na maaari mong palitan sa susunod na screen.",
+      "setUpMyself": "Ako na lang ang magse-set up",
+      "sexTitle": "Kasarian (opsyonal)",
+      "sexSubtitle": "Ginagamit lamang upang itago ang mga preset ng gamot na hindi naka-label para sa iyo. Nakatago lamang sa device na ito.",
+      "sexFemale": "Babae",
+      "sexMale": "Lalaki",
+      "sexPreferNot": "Mas gugustuhing hindi sabihin",
+      "summaryTitle": "Ang iyong hair profile",
+      "summarySubtitle": "Suriin o i-edit ang anumang sagot bago magpatuloy. Maaari mo itong baguhin anumang oras sa Profile.",
+      "editAnswers": "I-edit ang mga sagot"
+    },
+    "screener": {
+      "title": "Mabilisang pagsusuri para sa kaligtasan",
+      "subtitle": "Piliin ang anumang napansin mo kamakailan. Maaari ka pa ring magpatuloy alinman ang piliin.",
+      "noneApply": "Wala sa mga ito ang naaangkop sa akin"
+    },
+    "treatments": {
+      "title": "Mga kasalukuyang treatment",
+      "subtitle": "Gumagamit ka na ba ng alinman sa mga ito? Maaaring i-set up ang mga napiling item pagkatapos ng onboarding."
+    },
+    "template": {
+      "title": "Pumili ng panimulang routine",
+      "subtitle": "Maaari kang magdagdag, mag-alis o magbago ng oras ng mga gawi anumang oras sa Ngayon."
+    },
+    "devSkip": "Laktawan ang setup (dev)",
+    "finish": {
+      "title": "Mga opsyonal na dagdag",
+      "subtitle": "Maaari mo ring i-set up ang mga ito mamaya sa Profile at Progreso.",
+      "connectWearable": "Magkonekta ng wearable mamaya sa Profile",
+      "schedulePhotos": "Magtakda ng buwanang paalala para sa larawan",
+      "startApp": "Pumunta sa Ngayon"
+    }
+  },
+  "today": {
+    "greeting": {
+      "morning": "Magandang umaga",
+      "afternoon": "Magandang hapon",
+      "evening": "Magandang gabi"
+    },
+    "openProfile": "Buksan ang profile",
+    "progress": {
+      "title": "Mga routine ngayong araw",
+      "count": "{{done}} sa {{planned}} tapos na",
+      "percent": "{{percent}}%",
+      "accessibilityLabel": "Mga routine na natapos ngayong araw: {{done}} sa {{planned}}",
+      "empty": "Wala pang naka-set up na routine."
+    },
+    "stats": {
+      "title": "Ngayon",
+      "routines": "Natapos na routine",
+      "massage": "Minuto ng masahe",
+      "checkIns": "Mga check-in",
+      "target": "/ {{planned}}",
+      "summary": "{{label}}: {{done}} sa {{planned}}",
+      "summaryNoTarget": "{{label}}: {{done}}"
+    },
+    "upNext": {
+      "title": "Susunod",
+      "empty": "Wala pang nakatakdang gawain.",
+      "rowAccessibilityLabel": "{{title}}, {{time}}",
+      "completed": "Tapos na"
+    },
+    "habits": {
+      "title": "Mga gawi ngayong araw",
+      "addHabit": "Magdagdag ng gawi",
+      "streak": "{{count}} araw na streak",
+      "streakRule": "Ang isang nalaktawang araw bawat linggo ay nagpapanatili ng iyong streak.",
+      "customHabit": "Gumawa ng sariling gawi",
+      "habitNamePlaceholder": "Pangalan ng gawi",
+      "timePlaceholder": "Oras (HH:MM)",
+      "fromLibrary": "Mula sa routine library",
+      "empty": "Magdagdag ng gawi o pumili ng panimulang template sa Profile."
+    },
+    "washDay": {
+      "title": "Pagkakasunod-sunod sa wash day",
+      "subtitle": "Karaniwang pagkakasunod-sunod. Ayusin ang mga hakbang ayon sa akma para sa iyo.",
+      "toggleOn": "Aktibo ang wash day",
+      "toggleOff": "Markahan ngayon bilang wash day",
+      "slotMassageOrOil": "Masahe o oil routine bago maligo",
+      "slotShampoo": "Shampoo",
+      "slotShampooKeto": "Ketoconazole shampoo (nakatakda ngayon)",
+      "slotDry": "Marahang pagpapatuyo gamit ang tuwalya",
+      "slotTopical": "Topical treatment",
+      "moveUp": "Itaas",
+      "moveDown": "Ibaba"
+    },
+    "care": {
+      "title": "Mga care routine",
+      "openAll": "Tingnan ang mga care routine"
+    },
+    "treatments": {
+      "title": "Mga treatment",
+      "openAll": "Pamahalaan ang mga treatment"
+    },
+    "massage": {
+      "title": "Mga massage routine",
+      "rowCaption": "{{length}} · {{frequency}}"
+    },
+    "onboardingBanner": {
+      "title": "Tapusin ang pag-set up ng iyong profile",
+      "body": "Itakda ang iyong hair profile, mga layunin at panimulang routine.",
+      "action": "Simulan ang setup"
+    }
+  },
+  "routine": {
+    "length": "{{minutes}} min",
+    "steps_one": "{{count}} hakbang",
+    "steps_other": "{{count}} hakbang",
+    "about": "Tungkol dito",
+    "cautionsTitle": "Kailan dapat laktawan ang masahe",
+    "fidelityHeading": "Paano ito maihahambing sa pag-aaral",
+    "stats": {
+      "length": "Haba",
+      "frequency": "Dalas",
+      "grade": "Antas ng ebidensya"
+    },
+    "gradeLabel": "Antas ng ebidensya {{grade}}: {{meaning}}",
+    "evidence": "Tungkol sa ebidensya",
+    "stepsTitle": "Mga hakbang",
+    "stepNumber": "Hakbang {{number}}",
+    "duration": {
+      "minutes": "{{minutes}} min",
+      "seconds": "{{seconds}} seg",
+      "both": "{{minutes}} min {{seconds}} seg"
+    },
+    "start": "Simulan ang session",
+    "notBuiltYet": "Hindi pa nagagawa",
+    "unavailableRow": "{{title}}. Hindi pa nagagawa.",
+    "notFound": {
+      "title": "Hindi nahanap ang routine",
+      "body": "Hindi available ang routine na ito.",
+      "back": "Bumalik"
+    },
+    "evidenceSheet": {
+      "title": "Tungkol sa ebidensya",
+      "studyGroup": "Mga kalahok sa pag-aaral",
+      "findings": "Ano ang naiulat",
+      "notReported": "Hindi naiulat sa pag-aaral",
+      "summary": "Mas malawak na ebidensya",
+      "limitations": "Mga limitasyon"
+    },
+    "tracking": {
+      "title": "Iyong tala ng masahe",
+      "thisWeek": "Ngayong linggo",
+      "streak": "Streak",
+      "totalHours": "Kabuuang oras",
+      "hoursUnit": "{{hours}} oras"
+    },
+    "player": {
+      "preCheckTitle": "Bago ka magsimula",
+      "preCheckYes": "Oo, laktawan ngayon",
+      "preCheckNo": "Hindi, magpatuloy",
+      "skippedTitle": "Nilaktawan ang session para ngayon",
+      "firstSessionTitle": "Bago ang iyong unang session",
+      "pressureTitle": "Gabay sa diin",
+      "rulesTitle": "Mga tala sa pamamaraan",
+      "sheddingTitle": "Paalala sa pansamantalang paglalagas",
+      "acknowledgeStart": "Nauunawaan ko, simulan",
+      "deviceMode": "Gumamit ng simpleng timer sa device",
+      "handMode": "Gumamit ng may gabay na hakbang sa kamay",
+      "regionToday": "Bahagi ngayong araw: {{region}}",
+      "pulseCue": "Ritmo ng pagdiin at paglipat",
+      "hapticsOn": "Naka-on ang haptics",
+      "hapticsOff": "Naka-off ang haptics",
+      "voiceOn": "Naka-on ang gabay sa boses",
+      "voiceOff": "Naka-off ang gabay sa boses",
+      "pause": "I-pause",
+      "resume": "Ipagpatuloy",
+      "nextStep": "Susunod na hakbang",
+      "finish": "Tapusin ang session",
+      "stressBeforeTitle": "Gaano ka ka-stressed sa ngayon?",
+      "stressAfterTitle": "Gaano ka ka-stressed ngayon?",
+      "completedTitle": "Naitala ang session",
+      "completedBody": "Naidagdag na ang iyong session sa iyong local log."
+    }
+  },
+  "care": {
+    "title": "Mga care routine",
+    "supported": "Sinusuportahan ng mga pag-aaral",
+    "notStudied": "Hindi pa napag-aaralan",
+    "customTitle": "Mga sariling routine",
+    "createCustom": "Gumawa ng sariling routine",
+    "customNotReviewed": "Iyong sariling routine - hindi pa nasusuri",
+    "customNamePlaceholder": "Pangalan ng routine",
+    "stepLabelPlaceholder": "Panuto sa hakbang",
+    "stepSecondsPlaceholder": "Segundo ng timer (opsyonal)",
+    "addStep": "Magdagdag ng hakbang",
+    "saveRoutine": "I-save ang routine",
+    "mixTitle": "Tala sa paghahalo",
+    "mixAlternative": "Handa nang gamitin na opsyon",
+    "mixPharmacistCaution": "Magtanong sa pharmacist o dermatologist bago maghalo ng mga essential oil.",
+    "scalpGateTitle": "Sa haba lang ng buhok iminumungkahi",
+    "scalpGateUseLengths": "Magpatuloy sa haba ng buhok lang",
+    "otherCautionsTitle": "Iba pang pag-iingat",
+    "patchTest": {
+      "title": "Kailangan muna ng patch test",
+      "start": "Simulan ang patch test ngayon",
+      "waiting24": "Naghihintay ng 24-oras na check-in",
+      "due24": "Handa na ang 24-oras na check-in",
+      "waiting48": "Naghihintay ng 48-oras na check-in",
+      "due48": "Handa na ang 48-oras na check-in",
+      "noReaction": "Walang pamumula, pangangati o pamamaga",
+      "hasReaction": "Nakapansin ako ng pamumula, pangangati o pamamaga",
+      "passed": "Pumasa sa patch test",
+      "blockedTitle": "Ipinahinto ang routine dahil sa reaksyon sa balat",
+      "blockedBody": "Dahil may naitalang reaksyon habang nasa patch test, naka-block ang scalp oil routine na ito."
+    },
+    "stopRulesTitle": "Kailan ihihinto",
+    "launchMassage": "Simulan ang may gabay na hakbang ng masahe",
+    "timerRunning": "Tumatakbo ang leave-on timer",
+    "timerDone": "Tapos na ang timer ng hakbang",
+    "startRoutine": "Simulan ang care routine",
+    "completeRoutine": "Tapusin ang routine"
+  },
+  "treatments": {
+    "title": "Mga treatment",
+    "addTitle": "Magdagdag ng treatment",
+    "activeTitle": "Iyong mga aktibong treatment",
+    "empty": "Wala pang naidadagdag na treatment.",
+    "sideEffectLog": "Talaan ng side-effect",
+    "sideEffectEmpty": "Wala pang naitatalang side effect.",
+    "sideEffectPlaceholder": "Isulat ang iyong napansin (nakatago nang neutral para sa iyong doktor)",
+    "sideEffectSave": "I-save ang tala",
+    "sideEffectNote": "Itinatala ng app na ito nang neutral ang iyong mga tala at hindi kailanman ito binibigyan ng kahulugan.",
+    "tabs": {
+      "routine": "Routine",
+      "label": "Ano ang nakasaad sa label",
+      "evidence": "Ebidensya"
+    },
+    "gateConfirmLabel": "Nabasa ko ang label ng aking produkto",
+    "gateConfirmPrescribed": "Inireseta ito sa akin ng doktor",
+    "variantTitle": "Anyo",
+    "scheduleTitle": "Iskedyul",
+    "onceDaily": "Isang beses sa isang araw",
+    "twiceDaily": "Dalawang beses sa isang araw",
+    "markTaken": "Itala na nagawa",
+    "dryingTimer": "Simulan ang timer sa pagpapatuyo",
+    "minoxidilSpacingNotice": "Iminumungkahi ng mga label na maglaan ng humigit-kumulang 12 oras sa pagitan ng paglalagay.",
+    "checkpointPrompt": "Naabot na ang {{months}}-buwang checkpoint. Pag-isipang kumuha ng magkatulad na photo session.",
+    "ketoStrengthTitle": "Lakas",
+    "ketoOtc": "Over-the-counter na shampoo",
+    "ketoRx": "Iniresetang shampoo",
+    "ketoRxHint": "Sundin ang tagubilin ng iyong doktor para sa iskedyul at haba ng paggamit.",
+    "ketoWeekdaysTitle": "Pumili ng mga araw ng paghugas (may pagitan na hindi bababa sa 3 araw)",
+    "ketoGapError": "Pumili ng mga araw sa linggo na may pagitang hindi bababa sa 3 araw.",
+    "ketoCourseCounter": "Linggo {{week}} ng {{total}}",
+    "ketoCoursePaused": "Naka-pause ang mga paalala ng kurso sa ika-8 linggo.",
+    "ketoWeek4Question": "Bumuti ba ang pagbabalat pagsapit ng ika-4 na linggo?",
+    "ketoOffLabelNotice": "Naka-label para sa balakubak. Ang paggamit para sa paglalagas ng buhok ay off-label at may ebidensyang antas C.",
+    "psaTipTitle": "Bago ang blood test",
+    "otherNamePlaceholder": "Pangalan ng treatment",
+    "genericTitle": "Mga pangkalahatang preset ng iskedyul",
+    "genericDailyTablet": "Pang-araw-araw na tablet",
+    "genericTwiceDailyTopical": "Topical na dalawang beses sa isang araw",
+    "genericWeekdayShampoo": "Shampoo sa mga itinakdang araw ng linggo",
+    "genericEveryNDays": "Pamamaraan tuwing N araw",
+    "stopAndSeeDoctorTitle": "Kailan makikipag-ugnayan sa doktor",
+    "pauseReminders": "I-pause ang mga paalala",
+    "resumeReminders": "Ipagpatuloy ang mga paalala",
+    "stopTreatment": "Ihinto ang pagsubaybay",
+    "refills": {
+      "title": "Mga paalala sa supply at refill",
+      "subtitle": "Magtakda ng mga paalala sa pag-restock ayon sa bilang ng araw. Walang brand ng produkto o link.",
+      "empty": "Wala pang naidadagdag na paalala sa supply.",
+      "namePlaceholder": "Pangalan ng item (halimbawa, Pang-araw-araw na shampoo)",
+      "cadenceDaysLabel": "Magpaalala tuwing",
+      "cadenceDaysOption": "{{days}} araw",
+      "addRefill": "Magdagdag ng paalala",
+      "markRestocked": "Nag-restock ngayon",
+      "dueToday": "Nakatakda para sa restock ngayon",
+      "overdueDays": "Lampas na nang {{days}} araw",
+      "dueInDays": "Nakatakda sa loob ng {{days}} araw",
+      "restockedToday": "Na-update sa ngayon ang petsa ng huling restock."
+    }
+  },
+  "calm": {
+    "title": "Kalma",
+    "morningTitle": "Pang-umagang check-in sa tulog",
+    "morningPrompt": "Gaano kahimbing at kapahinga ang pakiramdam mo? (1 mababa hanggang 5 mataas)",
+    "morningSaved": "Na-save na ang pang-umagang check-in para ngayong araw.",
+    "wearableContext": "Wearable ngayong araw: Tulog {{sleep}} · Resting HR {{rhr}}",
+    "eveningTitle": "Panggabing check-in sa stress",
+    "eveningPrompt": "Gaano ka ka-stressed ngayong araw? (1 kalmado hanggang 5 mataas)",
+    "eveningTagsTitle": "Mga opsyonal na tag",
+    "eveningSaved": "Na-save na ang panggabing check-in para ngayong araw.",
+    "tags": {
+      "work": "Trabaho",
+      "sleep": "Tulog",
+      "health": "Kalusugan",
+      "family": "Pamilya",
+      "money": "Pera",
+      "other": "Iba pa"
+    },
+    "scalpTitle": "Lingguhang scalp check-in",
+    "scalpScaleHint": "Markahan ang bawat isa mula 0 (wala) hanggang 3 (matindi).",
+    "scalpItch": "Pangangati",
+    "scalpFlaking": "Pagbabalat",
+    "scalpOiliness": "Pagiging mamantika",
+    "scalpTenderness": "Pananakit o pagkasensitibo",
+    "sheddingTitle": "Paglalagas kumpara sa karaniwan",
+    "sheddingLess": "Mas kaunti",
+    "sheddingSame": "Pareho lang",
+    "sheddingMore": "Mas marami",
+    "sheddingTypeTitle": "Mukha ba itong paglalagas o pagkaputol ng buhok?",
+    "typeShedding": "Paglalagas (buong hibla)",
+    "typeBreakage": "Pagkaputol (mas maiikling piraso)",
+    "typeNotSure": "Hindi sigurado",
+    "scalpSaved": "Na-save ang lingguhang scalp check-in.",
+    "eventsTitle": "Talaan ng mahahalagang pangyayari",
+    "eventsSubtitle": "Ipinapakita bilang mga pananda sa mga trend chart upang matingnan nang may konteksto ang mga kasunod na pagbabago.",
+    "eventTypes": {
+      "illness": "Pagkakasakit",
+      "major_stressor": "Matinding stressor",
+      "diet_change": "Pagbabago sa pagkain",
+      "new_medicine": "Bagong gamot"
+    },
+    "eventNotePlaceholder": "Opsyonal na maikling tala",
+    "addEvent": "Magdagdag ng pangyayari",
+    "breathing": {
+      "title": "May ritmong paghinga",
+      "subtitle": "Nako-customize na timer ng paglanghap, pagpigil at pagbuga (2 hanggang 10 minuto). Pangkalahatang tool para sa stress.",
+      "inhale": "Paglanghap (seg)",
+      "hold": "Pagpigil (seg)",
+      "exhale": "Pagbuga (seg)",
+      "duration": "Haba (min)",
+      "phaseInhale": "Huminga nang malalim",
+      "phaseHold": "Pigilan",
+      "phaseExhale": "Ibuga ang hininga",
+      "start": "Simulan ang paghinga",
+      "stop": "Tapusin ang session",
+      "saved": "Na-save ang breathing session.",
+      "presetsTitle": "Mga preset",
+      "customOnlyLabel": "Aktibo ang sariling ritmo",
+      "hapticsOn": "Naka-on ang haptics",
+      "hapticsOff": "Naka-off ang haptics"
+    }
+  },
+  "photos": {
+    "title": "Progreso sa larawan",
+    "subtitle": "Magkatugmang buwanang larawan na nakatago nang pribado sa device na ito. Walang awtomatikong pag-score.",
+    "startSession": "Simulan ang may gabay na photo session",
+    "compareSessions": "Ikumpara ang dalawang petsa",
+    "consistencyTitle": "Mga tip para sa pagkakatugma",
+    "ghostOverlayOn": "Naka-on ang ghost overlay mula sa nakaraang larawan",
+    "ghostOverlayNone": "Unang kuha para sa anggulong ito",
+    "lightingCheck": "Nasuri ko na ang ilaw sa kuwarto at anggulo ay tugma sa nakaraang session",
+    "captureView": "I-save ang kuha",
+    "captured": "Nakuha na",
+    "journalPlaceholder": "Pribadong tala sa journal para sa session na ito (opsyonal)",
+    "saveSession": "I-save ang photo session",
+    "views": {
+      "hairline_front": "Harapang hairline",
+      "temples_left": "Kaliwang sentido",
+      "temples_right": "Kanang sentido",
+      "crown_top": "Tuktok / bumbunan",
+      "part_line": "Hati ng buhok"
+    },
+    "compare": {
+      "sideBySide": "Magkatabi",
+      "slider": "Slider",
+      "needTwo": "Kumuha ng kahit dalawang session na may petsa upang maikumpara nang magkatabi.",
+      "earlier": "Mas nauna",
+      "later": "Mas huli",
+      "splitLabel": "Hati ng paghahambing: {{percent}}%"
+    },
+    "camera": {
+      "openLiveCamera": "Buksan ang live camera",
+      "capturePhoto": "Kumuha ng larawan",
+      "flipCamera": "I-flip ang camera",
+      "permissionTitle": "Kailangan ng access sa camera",
+      "permissionBody": "Hinahayaan ka ng access sa camera na kumuha ng mga pribadong larawan ng progreso na nakatago nang naka-encrypt sa device na ito.",
+      "grantPermission": "Payagan ang camera",
+      "ghostToggle": "Ghost overlay",
+      "ghostOpacityLabel": "Bahagyang ipinapakita ang overlay ng nakaraang larawan",
+      "simulatorFallback": "Gamitin ang fallback kapag walang camera",
+      "encryptedBadge": "Naka-save sa naka-encrypt na pribadong storage",
+      "storageNotice": "Nananatiling naka-encrypt ang mga larawan sa loob ng storage ng app at hindi mapupunta sa gallery ng iyong device."
+    },
+    "freeLimitNotice": "Ipinapakita ang iyong mga pinakabagong session. Mag-upgrade sa Profile para sa walang limitasyong kasaysayan ng larawan.",
+    "empty": "Wala pang mga photo session."
+  },
+  "learn": {
+    "title": "Matuto",
+    "tabs": {
+      "evidence": "Ebidensya",
+      "shampoo": "Shampoo",
+      "nutrition": "Pagkain"
+    },
+    "gradeLegendTitle": "Paano gumagana ang mga antas ng ebidensya",
+    "hairLossTypesTitle": "Mga karaniwang kondisyon sa buhok at anit",
+    "typicalCourse": "Karaniwang takbo",
+    "interventionsTitle": "Mga opsyon at ebidensya",
+    "talkToDoctorBanner": "Makipag-usap muna sa doktor",
+    "whatStudiesFound": "Ano ang natuklasan ng mga pag-aaral",
+    "limitations": "Mga limitasyon",
+    "researchTitle": "Mga bago sa pananaliksik",
+    "hairBackgroundTitle": "Estruktura at mga katangian ng buhok",
+    "ourInterpretationLabel": "Aming pagpapakahulugan (hindi resulta ng pag-aaral)",
+    "explainers": {
+      "sectionTitle": "Mga gabay at mekanismo",
+      "pendingBadge": "Naghihintay ng clinical review"
+    },
+    "shampoo": {
+      "yourMatch": "Angkop sa iyo",
+      "fallbackNote": "Paparating na ang mas akmang gabay para sa iyong hair profile. Pansamantalang nagpapakita ng balanseng gabay.",
+      "switchProfile": "Tingnan ang ibang profile ng anit",
+      "lookFor": "Hanapin",
+      "goEasyOn": "Hinay-hinay sa",
+      "ingredientsToCheck": "Mga sangkap na dapat suriin kung sensitibo ang iyong anit",
+      "howOften": "Gaano kadalas maghugas",
+      "seeDoctorIf": "Magpatingin sa doktor kung",
+      "evidenceNote": "Tala sa ebidensya",
+      "washFrequencyTitle": "Pananaliksik sa dalas ng paghugas",
+      "washFrequencyLimitation": "Limitasyon ng pag-aaral",
+      "mythsTitle": "Mga karaniwang maling akala",
+      "checkerTitle": "Tagasuri ng mga sangkap",
+      "checkerSubtitle": "I-paste o i-type ang listahan ng mga sangkap upang makita ang mga karaniwang sangkap para sa sensitibong anit at mga anti-dandruff active.",
+      "checkerPlaceholder": "I-paste ang mga sangkap na pinaghihiwalay ng kuwit",
+      "checkerSensitiveCount_one": "Naglalaman ng {{count}} sangkap na maaaring makapagpa-react sa ilang sensitibong anit",
+      "checkerSensitiveCount_other": "Naglalaman ng {{count}} sangkap na maaaring makapagpa-react sa ilang sensitibong anit",
+      "checkerSensitiveNone": "Walang nakitang nakalistang sangkap para sa sensitibong anit.",
+      "checkerActivesTitle": "Mga nahanap na anti-dandruff active",
+      "washDayHabitTitle": "Opsyonal: Tagasubaybay ng wash day",
+      "washDayHabitCount": "Mga naitalang paghugas ngayong linggo: {{count}}"
+    },
+    "nutrition": {
+      "supplementsTitle": "Mga supplement",
+      "cautionsTitle": "Mga pag-iingat",
+      "tipTitle": "Praktikal na tala",
+      "supplementFooter": "Sabihin sa iyong doktor o pharmacist ang lahat ng iyong iniinom.",
+      "foodsFavorTitle": "Mga pagkaing mainam kainin",
+      "foodsLimitTitle": "Hinay-hinay sa",
+      "strengthLabel": "Lakas ng ebidensya",
+      "notEnoughTitle": "Hindi sapat ang ebidensya",
+      "localExamplesTitle": "Mga lokal na halimbawa ng pagkain",
+      "optionalHabitsTitle": "Mga opsyonal na gawi sa pagkain",
+      "sugaryDrinksWeekly": "Ngayong linggo: {{count}} (neutral na bilang)",
+      "supplementLogTitle": "Aking talaan ng supplement",
+      "supplementLogSubtitle": "Subaybayan lamang ang mga pangalan ng supplement at iskedyul para sa buod ng iyong doktor.",
+      "supplementNamePlaceholder": "Pangalan ng supplement",
+      "addSupplement": "Magdagdag ng supplement",
+      "biotinNotice": "Maaaring makaapekto ang biotin sa mga resulta ng lab test. Sabihin sa iyong doktor at sa laboratoryo bago ang anumang blood test."
+    }
+  },
+  "progress": {
+    "title": "Progreso",
+    "monthlyReviewTitle": "Buwanang pagsusuri (30 araw)",
+    "adherenceTitle": "Pagsunod sa mga routine at treatment",
+    "adherenceEmpty": "Mag-log ng mga gawi o treatment upang makita ang 30-araw na pagsunod.",
+    "trendsTitle": "Mga trend ng check-in",
+    "trendsSubtitle": "Tulog, stress at mga pananda ng pangyayari sa buhay sa nakalipas na 30 araw.",
+    "eventsLogged": "Mga pangyayari sa buhay sa panahong ito: {{count}}",
+    "observationsTitle": "Mga personal na obserbasyon",
+    "observationsNeedMore": "Lumalabas ang mga obserbasyon pagkatapos ng hindi bababa sa 4 na linggong check-in ({{days}} sa 28 araw ang naitala).",
+    "observationsDisclaimer": "Mga naglalarawang obserbasyon mula sa iyong sariling mga tala lamang. Hindi ito nagpapaliwanag o humuhula ng mga pagbabago sa buhok.",
+    "observationBreathing": "Sa mga araw na may breathing session (n = {{countA}}), ang karaniwang panggabing stress ay {{valA}} kumpara sa {{valB}} sa ibang mga araw (n = {{countB}}).",
+    "observationSleep": "Sa mga araw na may mas mataas na rating ng pang-umagang tulog (n = {{countA}}), ang karaniwang panggabing stress ay {{valA}} kumpara sa {{valB}} sa mga araw na may mas mababang rating (n = {{countB}}).",
+    "doctorExportTitle": "Buod para sa pagbisita sa doktor",
+    "doctorExportSubtitle": "Gumawa ng buod ng iyong hair profile, mga treatment, pagsunod, mga supplement, side effects, pangyayari at petsa ng mga larawan.",
+    "generateExport": "Gumawa ng buod",
+    "exportReady": "Handa na ang buod para sa doktor",
+    "paidFeatureLock": "Available sa planong may bayad. I-preview o buksan sa Profile.",
+    "calendar": {
+      "title": "Buwanang kalendaryo ng pagsunod",
+      "subtitle": "Kalmang buod ng mga araw na nag-log ka ng mga routine, pangyayari o larawan.",
+      "prevMonth": "Nakaraang buwan",
+      "nextMonth": "Susunod na buwan",
+      "legendDone": "May naitalang aktibidad",
+      "legendEvent": "Pangyayari sa buhay",
+      "legendPhoto": "Photo session",
+      "selectedDayTitle": "Napiling araw: {{date}}",
+      "emptyDay": "Walang naitala sa araw na ito.",
+      "habitsLogged": "Mga naitalang gawi: {{count}}",
+      "treatmentsLogged": "Mga naitalang treatment: {{count}}",
+      "routinesLogged": "Mga natapos na routine: {{count}}",
+      "eventsCount": "Mga pangyayari sa buhay: {{count}}",
+      "photosCount": "Mga photo session: {{count}}"
+    },
+    "visitPrep": {
+      "title": "Checklist sa paghahanda ng pagbisita",
+      "subtitle": "Mga punto mula sa iyong mga tala at tala sa ebidensya na maaaring banggitin sa pagbisita sa klinika.",
+      "empty": "Walang paalala sa pagbisita na lumabas mula sa iyong mga kasalukuyang tala.",
+      "finasteridePsaTitle": "Finasteride at mga PSA blood test",
+      "biotinLabTitle": "Biotin at mga resulta ng lab test",
+      "persistentScalpTitle": "Mga nagpapatuloy na tala sa anit o paglalagas",
+      "screenerTitle": "Mga item mula sa pagsusuri sa onboarding",
+      "sideEffectsTitle": "Mga naitalang tala ng side-effect",
+      "sideEffectsCount": "{{count}} talang nakahanda upang suriin kasama ng iyong doktor (pinakabago: {{date}}).",
+      "photoSessionsTitle": "Mga larawan ng progreso na may petsa",
+      "photoSessionsCount": "{{count}} photo session na may petsa na handang gawing sanggunian.",
+      "bringExportHint": "Maaari mong ibahagi ang PDF na buod sa ibaba para sa pagbisita sa iyong clinician."
+    },
+    "pdf": {
+      "sharePdf": "Ibahagi o i-print ang PDF",
+      "sharingUnavailable": "Na-save nang lokal ang PDF sa {{uri}} (hindi available dito ang system sharing sheet).",
+      "exportError": "Hindi magawa ang PDF na buod sa ngayon.",
+      "exportedSuccess": "Nakahanda na ang PDF na buod para sa pagbabahagi.",
+      "includePhotos": "Isama ang mga na-decrypt na thumbnail ng larawan"
+    }
+  },
+  "profile": {
+    "myHairTitle": "Ang aking hair profile",
+    "myHairEmpty": "Hindi pa nase-set up.",
+    "remindersTitle": "Mga paalala at tahimik na oras",
+    "quietHours": "Mga tahimik na oras: {{start}} hanggang {{end}}",
+    "dailyDigest": "Isahang pang-araw-araw na buod",
+    "wearableTitle": "Koneksyon sa wearable",
+    "wearableConnected": "Nakakonekta: {{provider}}",
+    "wearableDisconnected": "Walang nakakonektang wearable",
+    "connectHealthKit": "Ikonekta ang Apple Health (iOS)",
+    "connectHealthConnect": "Ikonekta ang Health Connect (Android)",
+    "disconnectWearable": "I-disconnect at burahin ang mga na-import na buod",
+    "planTitle": "Plano at mga feature",
+    "tierFree": "Kasalukuyang plano: Libre",
+    "tierPaid": "Kasalukuyang plano: May bayad",
+    "switchTierDemo": "I-toggle ang preview ng plano",
+    "privacyTitle": "Privacy at mga kontrol sa data",
+    "consentsTitle": "Iyong mga pahintulot",
+    "withdraw": "Bawiin",
+    "grant": "Payagan",
+    "exportData": "I-export ang lahat ng aking data (JSON)",
+    "exportDone": "Nagawa ang JSON data export ({{bytes}} bytes).",
+    "deleteAll": "Burahin ang lahat ng local data",
+    "deleteConfirm": "Nabura na ang lahat ng local data.",
+    "rerunOnboarding": "Buksan ang setup ng onboarding",
+    "language": {
+      "title": "Wika",
+      "system": "Default ng system",
+      "en": "English",
+      "fil": "Filipino"
+    },
+    "security": {
+      "title": "Seguridad at storage ng app",
+      "biometricToggle": "Humingi ng Face ID o fingerprint sa pagbukas",
+      "biometricSubtitle": "Pinoprotektahan ang mga pribadong tala at larawan ng progreso kapag bumabalik sa app.",
+      "biometricUnavailable": "Hindi naka-configure sa device na ito ang biometric unlock.",
+      "encryptionActive": "Naka-encrypt ang database gamit ang SQLCipher ({{version}})",
+      "encryptionDevFallback": "Aktibo ang local dev SQLite (naka-enable ang SQLCipher sa mga native build)"
+    },
+    "notifications": {
+      "enableAndSync": "Buksan at i-sync ang mga notification",
+      "syncedNotice": "Naitakda nang lokal ang {{count}} paalala.",
+      "permissionDenied": "Hindi pinayagan ang pahintulot sa notification sa device na ito."
+    },
+    "dev": {
+      "title": "Mga developer preview tool",
+      "reviewFlagsTitle": "Tagasuri ng review-flag",
+      "reviewFlagsHint": "I-preview nang lokal ang mga naka-flag na item sa database nang hindi ine-edit ang evidence file.",
+      "resetAllFlags": "I-reset ang lahat ng flag",
+      "flagCleared": "Ipinapakita",
+      "flagHidden": "Nakatago",
+      "wearableSampleTitle": "Sample na data ng wearable",
+      "loadSampleWearable": "Mag-load ng sample na buod ng wearable",
+      "sampleLoaded": "Na-load ang sample na pang-araw-araw na buod ng tulog at puso."
+    },
+    "cloud": {
+      "title": "Storage at backup",
+      "subtitle": "Nakatago ang lahat ng data nang lokal sa on-device SQLite. Naka-off ang opsyonal na naka-encrypt na cloud backup hanggang sa buksan ito.",
+      "notConfigured": "Aktibo ang local SQLite storage. Naka-disable ang cloud sync para sa pagsubok.",
+      "signedInAs": "Naka-sign in bilang {{email}}",
+      "emailPlaceholder": "Email address",
+      "passwordPlaceholder": "Password (hindi bababa sa 8 character)",
+      "signIn": "Mag-sign in",
+      "createAccount": "Gumawa ng account",
+      "signOut": "Mag-sign out",
+      "consentLabel": "Payagan ang opsyonal na naka-encrypt na cloud backup",
+      "passphrasePlaceholder": "Encryption passphrase (hindi kailanman ipinapadala sa server)",
+      "backupNow": "I-back up ang naka-encrypt na kopya",
+      "restoreNow": "Ibalik mula sa backup",
+      "deleteCloudAndAccount": "Burahin ang cloud backup at account",
+      "backupSuccess": "Na-save ang naka-encrypt na backup.",
+      "restoreSuccess": "Na-decrypt at naibalik ang backup sa device na ito.",
+      "cloudDeleted": "Naalis na ang cloud backup at account.",
+      "contentTitle": "Mga update sa evidence database",
+      "contentVersion": "Kasalukuyang bersyon: {{version}}",
+      "checkUpdates": "Maghanap ng mga update sa nilalaman",
+      "contentUpdated": "Na-update ang nilalaman sa bersyon {{version}}.",
+      "contentUpToDate": "Nasa iyo na ang pinakabagong naka-bundle na nilalaman."
+    }
+  },
+  "lock": {
+    "title": "Naka-lock ang app",
+    "subtitle": "I-unlock upang makita ang iyong mga pribadong tala sa buhok, anit at stress.",
+    "unlockButton": "I-unlock gamit ang biometrics",
+    "unavailable": "Hindi maberipika ang authentication ng device.",
+    "authPrompt": "I-unlock ang iyong mga pribadong tala",
+    "cancelLabel": "Kanselahin",
+    "failed": "Kinansela o nabigo ang pag-unlock. Subukan muli."
+  },
+  "errors": {
+    "database": {
+      "title": "May nangyaring mali",
+      "body": "Hindi mabuksan ang iyong data. Isara ang app at buksan itong muli. Walang nabura."
+    }
+  },
+  "disclaimer": {
+    "notMedicalAdvice": "Ang $t(app.name) ay isang app para sa wellness at pagsubaybay sa mga gawi, at hindi isang medical device. Hindi ito nagda-diagnose, nanggagamot o humuhula ng anumang kondisyon, at walang nilalaman dito ang maituturing na payong medikal."
+  }
+}

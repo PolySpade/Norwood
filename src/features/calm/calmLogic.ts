@@ -2,7 +2,13 @@
  * Check-ins, persistent symptom doctor triggers, and paced breathing logic
  * (master prompt 5.4, 6.2, decision 1 & 4).
  */
-import { getContent, type ContentDocument } from '@/content';
+import {
+  getContent,
+  isEntryHidden,
+  isToolEvidenceHidden,
+  type ContentDocument,
+  type FlagOverride,
+} from '@/content';
 import type { SheddingOrBreakage, SheddingVsUsual } from '@/db/schema';
 import { parseLocalDate } from '@/features/habits/streaks';
 
@@ -156,6 +162,113 @@ export function getBreathPhaseAt(config: BreathingConfig, elapsedSeconds: number
     phaseRemainingSeconds: Math.ceil(c.exhaleSeconds - exhalePos),
     phaseProgress: exhalePos / c.exhaleSeconds,
   };
+}
+
+export interface BreathingPreset {
+  id: string;
+  label: string;
+  inhaleSeconds: number;
+  holdSeconds: number;
+  exhaleSeconds: number;
+  durationMinutes: number;
+}
+
+function readFiniteNumber(obj: Record<string, unknown>, keys: readonly string[]): number | null {
+  for (const key of keys) {
+    const val = obj[key];
+    if (typeof val === 'number' && Number.isFinite(val)) {
+      return val;
+    }
+  }
+  return null;
+}
+
+/**
+ * Returns curated paced-breathing presets ONLY when `paced_breathing` exists,
+ * its review flag has cleared, and explicit preset entries are present and visible.
+ *
+ * Returns `[]` on the bundled `data/evidence-database.json` (decision 4: custom timings only).
+ */
+export function listVisibleBreathingPresets(
+  doc: ContentDocument = getContent(),
+  _flagOverrides?: Readonly<Record<string, FlagOverride>>
+): BreathingPreset[] {
+  const breathingTool = doc.stress_and_recovery_tools.find((t) => t.id === 'paced_breathing');
+  if (!breathingTool || isToolEvidenceHidden(breathingTool)) {
+    return [];
+  }
+
+  const toolPresets = (breathingTool as Record<string, unknown>).presets;
+  const docPresets = (doc as Record<string, unknown>).breathing_presets;
+  const rawList = Array.isArray(toolPresets)
+    ? toolPresets
+    : Array.isArray(docPresets)
+      ? docPresets
+      : null;
+
+  if (!rawList) {
+    return [];
+  }
+
+  const presets: BreathingPreset[] = [];
+  rawList.forEach((raw, index) => {
+    if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return;
+    if (isEntryHidden(raw)) return;
+
+    const record = raw as Record<string, unknown>;
+    const rawLabel =
+      typeof record.label === 'string' && record.label.trim().length > 0
+        ? record.label.trim()
+        : typeof record.name === 'string' && record.name.trim().length > 0
+          ? record.name.trim()
+          : null;
+    if (!rawLabel) return;
+
+    const inhale = readFiniteNumber(record, ['inhaleSeconds', 'inhale_seconds', 'inhale']);
+    const exhale = readFiniteNumber(record, ['exhaleSeconds', 'exhale_seconds', 'exhale']);
+    if (inhale === null || exhale === null) return;
+
+    const hold = readFiniteNumber(record, ['holdSeconds', 'hold_seconds', 'hold']) ?? 0;
+    const explicitMin = readFiniteNumber(record, [
+      'durationMinutes',
+      'duration_minutes',
+      'durationMin',
+    ]);
+    const explicitSec = readFiniteNumber(record, [
+      'plannedDurationSeconds',
+      'planned_duration_seconds',
+      'durationSeconds',
+      'duration_seconds',
+    ]);
+    const rawDurationMin =
+      explicitMin ??
+      (explicitSec !== null
+        ? explicitSec / 60
+        : DEFAULT_BREATHING_CONFIG.plannedDurationSeconds / 60);
+
+    const clamped = clampBreathingConfig({
+      inhaleSeconds: inhale,
+      holdSeconds: hold,
+      exhaleSeconds: exhale,
+      plannedDurationSeconds: rawDurationMin * 60,
+    });
+
+    const id =
+      typeof record.id === 'string' && record.id.trim().length > 0
+        ? record.id.trim()
+        : `preset-${index}`;
+
+    presets.push({
+      id,
+      label: rawLabel,
+      inhaleSeconds: clamped.inhaleSeconds,
+      holdSeconds: clamped.holdSeconds,
+      exhaleSeconds: clamped.exhaleSeconds,
+      durationMinutes: Math.round(clamped.plannedDurationSeconds / 60),
+    });
+  });
+
+  return presets;
 }
 
 export function formatSleepMinutes(minutes: number): string {

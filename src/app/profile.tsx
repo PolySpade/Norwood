@@ -1,14 +1,39 @@
 import { useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { TextInput, View } from 'react-native';
+import { Platform, TextInput, View } from 'react-native';
+import { useStore } from 'zustand';
 
-import { getContent, getContentVersion, visible } from '@/content';
-import { useAppStore, type ConsentPurpose } from '@/data/appStore';
+import {
+  getContent,
+  getContentVersion,
+  listReviewFlags,
+  reviewFlagStore,
+  setRemoteFlagOverrides,
+  visible,
+} from '@/content';
+import { useAppStore, type ConsentPurpose, type LanguagePreference } from '@/data/appStore';
+import { getDatabaseEncryptionStatus } from '@/db/encryption';
+import { toLocalDate } from '@/db/helpers';
 import { galleryStrings } from '@/dev/gallery-strings';
 import { createEntitlements } from '@/features/entitlements/entitlements';
+import {
+  ensureNotificationPermissions,
+  syncAppNotifications,
+} from '@/features/habits/expoNotifications';
+import { getNotificationAdapter } from '@/features/habits/reminders';
 import { evaluateHairProfileEffects } from '@/features/hairProfile/hairProfileEffects';
-import { appleHealthKitProvider, healthConnectProvider } from '@/features/health/providers';
+import {
+  appleHealthKitProvider,
+  buildSampleHealthSummaries,
+  healthConnectProvider,
+} from '@/features/health/providers';
+import { getPhotoStorageAdapter } from '@/features/photos/photoLogic';
+import {
+  authenticateWithBiometrics,
+  checkBiometricSupport,
+} from '@/features/privacy/biometricLock';
+import { applyLanguagePreference } from '@/i18n';
 import {
   deleteAllCloudUserData,
   deleteCurrentFirebaseAccount,
@@ -33,7 +58,7 @@ import {
   SectionCard,
   Text,
 } from '@/ui/components';
-import { Bell, Download, HeartPulse, Shield, Trash2, User } from '@/ui/icons';
+import { Bell, Download, Globe, HeartPulse, Shield, ShieldCheck, Trash2, User } from '@/ui/icons';
 import { useTheme } from '@/ui/theme';
 
 /** Development builds only: the way into the Style gallery. */
@@ -56,6 +81,12 @@ const CONSENT_PURPOSES: { id: ConsentPurpose; key: 'local' | 'photo' | 'wearable
   { id: 'cloud_backup', key: 'cloud' },
 ];
 
+const LANGUAGE_OPTIONS: { id: LanguagePreference; labelKey: 'system' | 'en' | 'fil' }[] = [
+  { id: 'system', labelKey: 'system' },
+  { id: 'en', labelKey: 'en' },
+  { id: 'fil', labelKey: 'fil' },
+];
+
 /** Opened from the Today header. The root stack supplies the back button. */
 export default function ProfileScreen() {
   const router = useRouter();
@@ -65,13 +96,21 @@ export default function ProfileScreen() {
 
   const hairProfile = useAppStore((s) => s.hairProfile);
   const setHairProfile = useAppStore((s) => s.setHairProfile);
+  const habits = useAppStore((s) => s.habits);
+  const treatments = useAppStore((s) => s.treatments);
+  const refillReminders = useAppStore((s) => s.refillReminders);
   const notificationSettings = useAppStore((s) => s.notificationSettings);
   const updateNotificationSettings = useAppStore((s) => s.updateNotificationSettings);
   const connectedHealthProvider = useAppStore((s) => s.connectedHealthProvider);
   const setConnectedHealthProvider = useAppStore((s) => s.setConnectedHealthProvider);
+  const upsertHealthSummaries = useAppStore((s) => s.upsertHealthSummaries);
   const disconnectAndDeleteHealthData = useAppStore((s) => s.disconnectAndDeleteHealthData);
   const subscriptionTier = useAppStore((s) => s.subscriptionTier);
   const setSubscriptionTier = useAppStore((s) => s.setSubscriptionTier);
+  const biometricLockEnabled = useAppStore((s) => s.biometricLockEnabled);
+  const setBiometricLockEnabled = useAppStore((s) => s.setBiometricLockEnabled);
+  const language = useAppStore((s) => s.language);
+  const setLanguage = useAppStore((s) => s.setLanguage);
   const consents = useAppStore((s) => s.consents);
   const getConsentStatus = useAppStore((s) => s.getConsentStatus);
   const recordConsent = useAppStore((s) => s.recordConsent);
@@ -81,12 +120,19 @@ export default function ProfileScreen() {
   const exportAllDataJson = useAppStore((s) => s.exportAllDataJson);
   const deleteAllUserData = useAppStore((s) => s.deleteAllUserData);
 
+  const flagOverrides = useStore(reviewFlagStore, (s) => s.overrides);
+  const reviewFlags = listReviewFlags();
+  const encryptionStatus = getDatabaseEncryptionStatus();
+
   const entitlements = useMemo(() => createEntitlements(subscriptionTier), [subscriptionTier]);
   const firebaseReady = isFirebaseConfigured();
 
   const [editingHair, setEditingHair] = useState(false);
   const [exportBytes, setExportBytes] = useState<number | null>(null);
   const [deletedNotice, setDeletedNotice] = useState(false);
+  const [biometricMessage, setBiometricMessage] = useState<string | null>(null);
+  const [notificationNotice, setNotificationNotice] = useState<string | null>(null);
+  const [sampleLoadedNotice, setSampleLoadedNotice] = useState(false);
 
   // Optional Firebase account & E2EE backup state
   const [account, setAccount] = useState<AuthAccount | null>(null);
@@ -202,6 +248,44 @@ export default function ProfileScreen() {
     }
   };
 
+  const handleToggleBiometrics = async () => {
+    setBiometricMessage(null);
+    if (biometricLockEnabled) {
+      setBiometricLockEnabled(false);
+      return;
+    }
+    const supported = await checkBiometricSupport();
+    if (!supported) {
+      setBiometricMessage(t('profile.security.biometricUnavailable'));
+      return;
+    }
+    const verified = await authenticateWithBiometrics(
+      t('lock.authPrompt'),
+      t('lock.cancelLabel')
+    );
+    if (verified) {
+      setBiometricLockEnabled(true);
+    } else {
+      setBiometricMessage(t('lock.failed'));
+    }
+  };
+
+  const handleSyncNotifications = async () => {
+    setNotificationNotice(null);
+    const granted = await ensureNotificationPermissions();
+    if (!granted) {
+      setNotificationNotice(t('profile.notifications.permissionDenied'));
+      return;
+    }
+    const count = await syncAppNotifications({
+      habits,
+      treatments,
+      refillReminders,
+      notificationSettings,
+    });
+    setNotificationNotice(t('profile.notifications.syncedNotice', { count }));
+  };
+
   return (
     <Screen testID="profile-screen" edges={['left', 'right', 'bottom']}>
       <Text variant="title">{t('screens.profile.title')}</Text>
@@ -295,6 +379,74 @@ export default function ProfileScreen() {
             updateNotificationSettings({
               dailyDigestEnabled: !notificationSettings.dailyDigestEnabled,
             })
+          }
+        />
+        <PillButton
+          testID="profile-sync-notifications"
+          variant="secondary"
+          leadingIcon={Bell}
+          label={t('profile.notifications.enableAndSync')}
+          onPress={() => void handleSyncNotifications()}
+        />
+        {notificationNotice ? (
+          <Text variant="caption" tone="accent">
+            {notificationNotice}
+          </Text>
+        ) : null}
+      </SectionCard>
+
+      {/* Language (English / Filipino) */}
+      <SectionCard testID="profile-language" title={t('profile.language.title')}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.s8 }}>
+          <Globe size={18} color={theme.colors.textSecondary} />
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.s8, flex: 1 }}>
+            {LANGUAGE_OPTIONS.map((opt) => (
+              <Chip
+                key={opt.id}
+                testID={`profile-language-${opt.id}`}
+                label={
+                  opt.labelKey === 'system'
+                    ? t('profile.language.system')
+                    : opt.labelKey === 'en'
+                      ? t('profile.language.en')
+                      : t('profile.language.fil')
+                }
+                selected={language === opt.id}
+                onPress={() => {
+                  setLanguage(opt.id);
+                  applyLanguagePreference(opt.id);
+                }}
+              />
+            ))}
+          </View>
+        </View>
+      </SectionCard>
+
+      {/* App Security & Storage */}
+      <SectionCard testID="profile-security" title={t('profile.security.title')}>
+        <ListRow
+          icon={ShieldCheck}
+          title={t('profile.security.biometricToggle')}
+          caption={t('profile.security.biometricSubtitle')}
+        />
+        <Chip
+          testID="profile-biometric-toggle"
+          label={t('profile.security.biometricToggle')}
+          selected={biometricLockEnabled}
+          onPress={() => void handleToggleBiometrics()}
+        />
+        {biometricMessage ? (
+          <Text variant="caption" tone="caution">
+            {biometricMessage}
+          </Text>
+        ) : null}
+        <Badge
+          testID="profile-encryption-badge"
+          tone={encryptionStatus.encrypted ? 'accent' : 'neutral'}
+          label={
+            encryptionStatus.encrypted && encryptionStatus.cipherVersion
+              ? t('profile.security.encryptionActive', { version: encryptionStatus.cipherVersion })
+              : t('profile.security.encryptionDevFallback')
           }
         />
       </SectionCard>
@@ -507,6 +659,8 @@ export default function ProfileScreen() {
           label={t('profile.deleteAll')}
           onPress={() => {
             deleteAllUserData();
+            void getPhotoStorageAdapter().deleteAllPhotos();
+            void getNotificationAdapter().cancelAll();
             setDeletedNotice(true);
           }}
         />
@@ -525,7 +679,66 @@ export default function ProfileScreen() {
         />
       </SectionCard>
 
-      {__DEV__ ? <DevGalleryLink /> : null}
+      {__DEV__ ? (
+        <SectionCard testID="profile-dev-tools" title={t('profile.dev.title')}>
+          <Text variant="label" tone="secondary">
+            {t('profile.dev.reviewFlagsTitle')}
+          </Text>
+          <Text variant="caption" tone="secondary">
+            {t('profile.dev.reviewFlagsHint')}
+          </Text>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.s8 }}>
+            {reviewFlags.map((hit) => {
+              const isCleared = flagOverrides[hit.key] === 'cleared' || hit.status === 'cleared';
+              return (
+                <Chip
+                  key={hit.key}
+                  testID={`profile-dev-flag-${hit.key}`}
+                  label={`${hit.key} (${
+                    isCleared ? t('profile.dev.flagCleared') : t('profile.dev.flagHidden')
+                  })`}
+                  selected={isCleared}
+                  onPress={() => {
+                    setRemoteFlagOverrides({
+                      ...flagOverrides,
+                      [hit.key]: isCleared ? 'hidden' : 'cleared',
+                    });
+                  }}
+                />
+              );
+            })}
+          </View>
+          <PillButton
+            testID="profile-dev-reset-flags"
+            variant="secondary"
+            label={t('profile.dev.resetAllFlags')}
+            onPress={() => setRemoteFlagOverrides({})}
+          />
+
+          <Text variant="label" tone="secondary">
+            {t('profile.dev.wearableSampleTitle')}
+          </Text>
+          <PillButton
+            testID="profile-dev-load-wearable"
+            variant="secondary"
+            leadingIcon={HeartPulse}
+            label={t('profile.dev.loadSampleWearable')}
+            onPress={() => {
+              const provider = Platform.OS === 'ios' ? 'apple_healthkit' : 'health_connect';
+              setConnectedHealthProvider(provider);
+              upsertHealthSummaries(buildSampleHealthSummaries(provider, toLocalDate(new Date())));
+              setSampleLoadedNotice(true);
+            }}
+          />
+          {sampleLoadedNotice ? (
+            <Text variant="caption" tone="accent">
+              {t('profile.dev.sampleLoaded')}
+            </Text>
+          ) : null}
+
+          <DevGalleryLink />
+        </SectionCard>
+      ) : null}
       <NotMedicalAdviceFooter />
     </Screen>
   );

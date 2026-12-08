@@ -42,6 +42,8 @@ export type MassageRoutineStepView = {
    */
   label: string | null;
   seconds: number;
+  /** Technique id for rendering the step illustration (`press`, `circle`, etc.). */
+  techniqueId: string;
   /** Stable seed for the placeholder thumbnail. */
   artSeed: string;
 };
@@ -63,6 +65,8 @@ export type MassageRoutineDetail = {
   about: string;
   /** Null when the evidence entry is missing or hidden by a review flag. */
   grade: MassageRoutineGrade | null;
+  /** Null while `massage.do_not_massage` is hidden by a review flag. */
+  doNotMassage: string[] | null;
   steps: MassageRoutineStepView[];
   /** Sum of the step timings. */
   totalSeconds: number;
@@ -106,6 +110,7 @@ export function getMassageRoutineDetail(
     // have no label in the database.
     label: step.label ?? zoneLabels.get(step.zone) ?? null,
     seconds: step.seconds,
+    techniqueId: step.technique,
     artSeed: `${routine.id}-${index}-${step.zone}-${step.technique}`,
   }));
 
@@ -119,6 +124,9 @@ export function getMassageRoutineDetail(
     // The grade belongs to the hair evidence entry, so a routine that may not
     // carry a hair claim (wind_down) shows none.
     grade: routine.hair_claim_allowed === false ? null : gradeFor(doc),
+    doNotMassage: isEntryHidden(doc.massage.do_not_massage)
+      ? null
+      : [...doc.massage.do_not_massage.draft_list],
     steps,
     totalSeconds: steps.reduce((sum, step) => sum + step.seconds, 0),
   };

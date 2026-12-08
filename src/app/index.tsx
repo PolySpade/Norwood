@@ -1,6 +1,9 @@
 import { Redirect } from 'expo-router';
 
-/** `/` has no screen of its own; the app opens on Today. */
+import { useAppStore } from '@/data/appStore';
+
+/** Opens onboarding on first launch, or Today once setup is completed. */
 export default function Index() {
-  return <Redirect href="/today" />;
+  const onboardingCompleted = useAppStore((s) => s.onboarding.completed);
+  return <Redirect href={onboardingCompleted ? '/today' : '/(onboarding)'} />;
 }

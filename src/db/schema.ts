@@ -600,6 +600,49 @@ export const contentVersion = sqliteTable(
 );
 
 // ---------------------------------------------------------------------------
+// Custom routines, supply/refill reminders & local preferences
+// ---------------------------------------------------------------------------
+
+export interface StoredCustomRoutineStep {
+  label: string;
+  seconds: number;
+}
+
+export const customRoutine = sqliteTable('custom_routine', {
+  ...baseColumns(),
+  name: text('name').notNull(),
+  steps: text('steps', { mode: 'json' }).$type<StoredCustomRoutineStep[]>().notNull(),
+});
+
+/** Supply cadence reminder only (name and day interval — no dose or store links). */
+export const refillReminder = sqliteTable(
+  'refill_reminder',
+  {
+    ...baseColumns(),
+    name: text('name').notNull(),
+    cadenceDays: integer('cadence_days').notNull(),
+    lastRestockedDate: text('last_restocked_date').notNull(),
+    treatmentId: text('treatment_id').references(() => treatment.id, { onDelete: 'set null' }),
+    reminderEnabled: integer('reminder_enabled', { mode: 'boolean' }).notNull().default(true),
+  },
+  (t) => [
+    check('refill_reminder_cadence_days_positive', atLeast(t.cadenceDays, 1)),
+    check('refill_reminder_last_restocked_date_format', isLocalDateText(t.lastRestockedDate)),
+    index('refill_reminder_treatment_id_idx').on(t.treatmentId),
+  ]
+);
+
+export const appPreference = sqliteTable(
+  'app_preference',
+  {
+    ...baseColumns(),
+    key: text('key').notNull(),
+    value: text('value', { mode: 'json' }).$type<unknown>().notNull(),
+  },
+  (t) => [uniqueIndex('app_preference_key_live_uq').on(t.key).where(live)]
+);
+
+// ---------------------------------------------------------------------------
 // Row types
 // ---------------------------------------------------------------------------
 
@@ -645,3 +688,9 @@ export type ConsentRecord = typeof consentRecord.$inferSelect;
 export type NewConsentRecord = typeof consentRecord.$inferInsert;
 export type ContentVersion = typeof contentVersion.$inferSelect;
 export type NewContentVersion = typeof contentVersion.$inferInsert;
+export type CustomRoutineRow = typeof customRoutine.$inferSelect;
+export type NewCustomRoutineRow = typeof customRoutine.$inferInsert;
+export type RefillReminderRow = typeof refillReminder.$inferSelect;
+export type NewRefillReminderRow = typeof refillReminder.$inferInsert;
+export type AppPreferenceRow = typeof appPreference.$inferSelect;
+export type NewAppPreferenceRow = typeof appPreference.$inferInsert;

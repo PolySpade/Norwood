@@ -1,9 +1,17 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
+import { useStore } from 'zustand';
 
-import { getContent } from '@/content';
+import {
+  getContent,
+  isEntryHidden,
+  reviewFlagStore,
+  subscribeContent,
+  type ContentDocument,
+  type FlagOverride,
+} from '@/content';
 import { useAppStore } from '@/data/appStore';
 import { now, toLocalDate } from '@/db/helpers';
 import {
@@ -14,8 +22,13 @@ import {
   listVisibleCareRoutines,
 } from '@/features/careRoutines/careLogic';
 import { evaluateHairProfileEffects } from '@/features/hairProfile/hairProfileEffects';
-import { noopNotificationAdapter } from '@/features/habits/reminders';
+import { getNotificationAdapter } from '@/features/habits/reminders';
 import { splitDuration } from '@/features/routines/massageRoutineDetail';
+import {
+  activateSessionKeepAwake,
+  deactivateSessionKeepAwake,
+  triggerCompletionHaptic,
+} from '@/features/routines/playerFeedback';
 import {
   Badge,
   CautionCard,
@@ -30,12 +43,36 @@ import {
 import { Hand, Play, TriangleAlert } from '@/ui/icons';
 import { useTheme } from '@/ui/theme';
 
+const CARE_KEEP_AWAKE_TAG = 'care-timer';
+
+function isEntryHiddenWithFlags(
+  entry: Parameters<typeof isEntryHidden>[0],
+  _overrides: Readonly<Record<string, FlagOverride>>
+): boolean {
+  return isEntryHidden(entry);
+}
+
+function buildMixCardWithFlags(
+  routine: Parameters<typeof buildMixCard>[0],
+  _overrides: Readonly<Record<string, FlagOverride>>
+) {
+  return buildMixCard(routine);
+}
+
+function listVisibleCareRoutinesWithFlags(
+  doc: ContentDocument,
+  _overrides: Readonly<Record<string, FlagOverride>>
+) {
+  return listVisibleCareRoutines(doc);
+}
+
 export default function CareRoutinePlayerScreen() {
   const { id } = useLocalSearchParams<{ id?: string | string[] }>();
   const router = useRouter();
   const theme = useTheme();
   const { t } = useTranslation();
-  const content = getContent();
+  const content = useSyncExternalStore(subscribeContent, getContent, getContent);
+  const flagOverrides = useStore(reviewFlagStore, (s) => s.overrides);
 
   const rawId = typeof id === 'string' ? id : '';
   const isCustom = rawId.startsWith('custom:');
@@ -50,8 +87,12 @@ export default function CareRoutinePlayerScreen() {
   const logRoutineRun = useAppStore((s) => s.logRoutineRun);
 
   const shippedRoutine = useMemo(
-    () => (isCustom ? null : listVisibleCareRoutines(content).find((r) => r.id === rawId) ?? null),
-    [content, isCustom, rawId]
+    () =>
+      isCustom
+        ? null
+        : listVisibleCareRoutinesWithFlags(content, flagOverrides).find((r) => r.id === rawId) ??
+          null,
+    [content, flagOverrides, isCustom, rawId]
   );
   const customRoutine = useMemo(
     () => (customId ? customRoutines.find((r) => r.id === customId) ?? null : null),
@@ -91,7 +132,11 @@ export default function CareRoutinePlayerScreen() {
     [patchTests, rawId]
   );
 
-  const mixCard = shippedRoutine ? buildMixCard(shippedRoutine) : null;
+  const mixCard = shippedRoutine ? buildMixCardWithFlags(shippedRoutine, flagOverrides) : null;
+  const showOtherCautions = !isEntryHiddenWithFlags(
+    content.care_routines.other_cautions,
+    flagOverrides
+  );
 
   const steps = useMemo(() => {
     if (customRoutine) {
@@ -124,14 +169,33 @@ export default function CareRoutinePlayerScreen() {
   const [lengthsOnlyAccepted, setLengthsOnlyAccepted] = useState(false);
   const [completed, setCompleted] = useState(false);
   const [startedAt] = useState(() => now());
+  const countdownRef = useRef<number | null>(null);
+
+  const timerActive = countdown !== null && countdown > 0;
 
   useEffect(() => {
-    if (countdown === null || countdown <= 0) return;
+    if (!timerActive) {
+      deactivateSessionKeepAwake(CARE_KEEP_AWAKE_TAG);
+      return undefined;
+    }
+    void activateSessionKeepAwake(CARE_KEEP_AWAKE_TAG);
     const timer = setInterval(() => {
-      setCountdown((prev) => (prev !== null && prev > 1 ? prev - 1 : 0));
+      const current = countdownRef.current;
+      if (current === null || current <= 1) {
+        countdownRef.current = 0;
+        setCountdown(0);
+        void triggerCompletionHaptic(true);
+      } else {
+        const next = current - 1;
+        countdownRef.current = next;
+        setCountdown(next);
+      }
     }, 1000);
-    return () => clearInterval(timer);
-  }, [countdown]);
+    return () => {
+      clearInterval(timer);
+      deactivateSessionKeepAwake(CARE_KEEP_AWAKE_TAG);
+    };
+  }, [timerActive]);
 
   if (!shippedRoutine && !customRoutine) {
     return (
@@ -147,9 +211,10 @@ export default function CareRoutinePlayerScreen() {
 
   const startStepTimer = () => {
     if (!currentStep || currentStep.seconds <= 0) return;
+    countdownRef.current = currentStep.seconds;
     setCountdown(currentStep.seconds);
     if (currentStep.notify_when_done) {
-      void noopNotificationAdapter.scheduleCountdownDone(
+      void getNotificationAdapter().scheduleCountdownDone(
         `${rawId}-${stepIndex}`,
         currentStep.label,
         currentStep.seconds
@@ -248,7 +313,7 @@ export default function CareRoutinePlayerScreen() {
               label={t('care.patchTest.start')}
               onPress={() => {
                 const record = startPatchTest(rawId);
-                void noopNotificationAdapter.schedulePatchTestChecks(rawId, record.startedAt);
+                void getNotificationAdapter().schedulePatchTestChecks(rawId, record.startedAt);
               }}
             />
           ) : null}
@@ -346,6 +411,7 @@ export default function CareRoutinePlayerScreen() {
               stepIndex + 1 < steps.length ? t('routine.player.nextStep') : t('care.completeRoutine')
             }
             onPress={() => {
+              countdownRef.current = null;
               setCountdown(null);
               if (stepIndex + 1 < steps.length) {
                 setStepIndex(stepIndex + 1);
@@ -385,6 +451,14 @@ export default function CareRoutinePlayerScreen() {
           <Text variant="caption" tone="caution">
             {t('dermatologist.title')}: {t('dermatologist.body')}
           </Text>
+        </CautionCard>
+      ) : null}
+
+      {showOtherCautions ? (
+        <CautionCard testID="care-other-cautions" title={t('care.otherCautionsTitle')}>
+          {content.care_routines.other_cautions.draft_list.map((caution) => (
+            <Text key={caution}>• {caution}</Text>
+          ))}
         </CautionCard>
       ) : null}
 

@@ -15,6 +15,7 @@
 import { Platform } from 'react-native';
 
 import type { HealthProvider, HrvMetricKind } from '@/db/schema';
+import { addDays } from '@/features/habits/streaks';
 
 export interface DailyHealthSummaryInput {
   provider: HealthProvider;
@@ -44,6 +45,28 @@ export interface HealthDataProvider {
   disconnect(): Promise<void>;
 }
 
+export type NativeHealthProviderId = 'apple_healthkit' | 'health_connect';
+
+export interface NativeHealthBridge {
+  isAvailable(): Promise<boolean>;
+  requestReadPermissions(): Promise<HealthConnectionStatus>;
+  fetchDailySummaries(startDate: string, endDate: string): Promise<DailyHealthSummaryInput[]>;
+  disconnect(): Promise<void>;
+}
+
+const nativeHealthBridges = new Map<NativeHealthProviderId, NativeHealthBridge>();
+
+export function registerNativeHealthBridge(
+  providerId: NativeHealthProviderId,
+  bridge: NativeHealthBridge
+): void {
+  nativeHealthBridges.set(providerId, bridge);
+}
+
+export function clearNativeHealthBridges(): void {
+  nativeHealthBridges.clear();
+}
+
 /**
  * 1. Apple HealthKit (iOS on-device). Requires a development build (not Expo Go).
  * Degrades gracefully when native HealthKit bindings are not present.
@@ -53,17 +76,26 @@ export const appleHealthKitProvider: HealthDataProvider = {
   hrvMetric: 'sdnn',
   isCloud: false,
   async isAvailable() {
+    const bridge = nativeHealthBridges.get('apple_healthkit');
+    if (bridge) return bridge.isAvailable();
     return Platform.OS === 'ios';
   },
   async requestReadPermissions() {
+    const bridge = nativeHealthBridges.get('apple_healthkit');
+    if (bridge) return bridge.requestReadPermissions();
     if (Platform.OS !== 'ios') return { ok: false, reason: 'unavailable' };
     // Native HealthKit bridge plugs in on iOS development builds.
     return { ok: false, reason: 'requires_dev_build' };
   },
-  async fetchDailySummaries() {
+  async fetchDailySummaries(startDate: string, endDate: string) {
+    const bridge = nativeHealthBridges.get('apple_healthkit');
+    if (bridge) return bridge.fetchDailySummaries(startDate, endDate);
     return [];
   },
-  async disconnect() {},
+  async disconnect() {
+    const bridge = nativeHealthBridges.get('apple_healthkit');
+    if (bridge) return bridge.disconnect();
+  },
 };
 
 /**
@@ -74,17 +106,26 @@ export const healthConnectProvider: HealthDataProvider = {
   hrvMetric: 'rmssd',
   isCloud: false,
   async isAvailable() {
+    const bridge = nativeHealthBridges.get('health_connect');
+    if (bridge) return bridge.isAvailable();
     return Platform.OS === 'android';
   },
   async requestReadPermissions() {
+    const bridge = nativeHealthBridges.get('health_connect');
+    if (bridge) return bridge.requestReadPermissions();
     if (Platform.OS !== 'android') return { ok: false, reason: 'unavailable' };
     // Native Health Connect bridge plugs in on Android development builds.
     return { ok: false, reason: 'requires_dev_build' };
   },
-  async fetchDailySummaries() {
+  async fetchDailySummaries(startDate: string, endDate: string) {
+    const bridge = nativeHealthBridges.get('health_connect');
+    if (bridge) return bridge.fetchDailySummaries(startDate, endDate);
     return [];
   },
-  async disconnect() {},
+  async disconnect() {
+    const bridge = nativeHealthBridges.get('health_connect');
+    if (bridge) return bridge.disconnect();
+  },
 };
 
 /**
@@ -121,4 +162,49 @@ export function getHealthProvider(id: HealthProvider): HealthDataProvider {
   const found = HEALTH_DATA_PROVIDERS.find((p) => p.id === id);
   if (!found) throw new Error(`Unknown health provider: ${id}`);
   return found;
+}
+
+/**
+ * Generates deterministic daily sample summaries for developer preview / testing,
+ * strictly keeping HRV metrics separated (`sdnn` for Apple HealthKit, `rmssd`
+ * for Health Connect and Google Health).
+ */
+export function buildSampleHealthSummaries(
+  provider: HealthProvider,
+  today: string,
+  days = 7
+): DailyHealthSummaryInput[] {
+  const count = Math.max(0, Math.floor(days));
+  if (count === 0) return [];
+
+  const hrvMetric: HrvMetricKind = provider === 'apple_healthkit' ? 'sdnn' : 'rmssd';
+  const summaries: DailyHealthSummaryInput[] = [];
+
+  for (let i = 0; i < count; i += 1) {
+    const localDate = addDays(today, -(count - 1 - i));
+    const sleepMinutes = 415 + ((i * 17) % 50);
+    const sleepDeepMinutes = 75 + ((i * 7) % 25);
+    const sleepRemMinutes = 90 + ((i * 11) % 30);
+    const sleepLightMinutes = sleepMinutes - sleepDeepMinutes - sleepRemMinutes;
+    const sleepAwakeMinutes = 12 + ((i * 5) % 14);
+    const restingHeartRate = 58 + ((i * 3) % 8);
+    const hrvValue = (hrvMetric === 'sdnn' ? 44 : 36) + ((i * 5) % 15);
+    const steps = 6400 + ((i * 650) % 3200);
+
+    summaries.push({
+      provider,
+      localDate,
+      sleepMinutes,
+      sleepDeepMinutes,
+      sleepRemMinutes,
+      sleepLightMinutes,
+      sleepAwakeMinutes,
+      restingHeartRate,
+      hrvValue,
+      hrvMetric,
+      steps,
+    });
+  }
+
+  return summaries;
 }

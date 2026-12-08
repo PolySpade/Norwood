@@ -52,6 +52,17 @@ import {
 import type { ScalpCheckinRecord } from '@/features/calm/calmLogic';
 
 export type GoalId = 'hair' | 'scalp' | 'stress' | 'sleep';
+export type LanguagePreference = 'system' | 'en' | 'fil';
+
+export interface RefillReminderItem {
+  id: string;
+  name: string;
+  cadenceDays: number;
+  lastRestockedDate: string;
+  treatmentId: string | null;
+  reminderEnabled: boolean;
+  createdAt: number;
+}
 
 export type ConsentPurpose =
   | 'local_health_data'
@@ -228,6 +239,9 @@ export interface AppDataSnapshot {
   connectedHealthProvider: HealthProvider | null;
   notificationSettings: NotificationSettings;
   subscriptionTier: SubscriptionTier;
+  refillReminders: RefillReminderItem[];
+  biometricLockEnabled: boolean;
+  language: LanguagePreference;
 }
 
 export interface AppStore extends AppDataSnapshot {
@@ -293,6 +307,17 @@ export interface AppStore extends AppDataSnapshot {
   stopTreatment(treatmentId: string): void;
   addSideEffect(input: { note: string; localDate?: string; treatmentId?: string | null }): SideEffectEntry;
 
+  // Supply & refill reminders (name & cadence days only — no dose or brands!)
+  addRefillReminder(input: {
+    name: string;
+    cadenceDays: number;
+    lastRestockedDate?: string;
+    treatmentId?: string | null;
+    reminderEnabled?: boolean;
+  }): RefillReminderItem;
+  markRefillRestocked(id: string, localDate?: string): void;
+  removeRefillReminder(id: string): void;
+
   // Supplements (name & schedule only — no dose!)
   addSupplement(name: string, schedule: IntakeSchedule): SupplementEntry;
   removeSupplement(id: string): void;
@@ -325,8 +350,10 @@ export interface AppStore extends AppDataSnapshot {
   upsertHealthSummaries(summaries: readonly DailyHealthSummaryInput[]): void;
   disconnectAndDeleteHealthData(): void;
 
-  // Entitlements & privacy controls
+  // Entitlements, security, localization & privacy controls
   setSubscriptionTier(tier: SubscriptionTier): void;
+  setBiometricLockEnabled(enabled: boolean): void;
+  setLanguage(language: LanguagePreference): void;
   exportSnapshot(): AppDataSnapshot;
   restoreSnapshot(snapshot: AppDataSnapshot): void;
   exportAllDataJson(): string;
@@ -377,6 +404,9 @@ export function initialAppSnapshot(): AppDataSnapshot {
     connectedHealthProvider: null,
     notificationSettings: { ...DEFAULT_NOTIFICATION_SETTINGS },
     subscriptionTier: 'free',
+    refillReminders: [],
+    biometricLockEnabled: false,
+    language: 'system',
   };
 }
 
@@ -875,8 +905,42 @@ export const useAppStore = create<AppStore>((set, get) => ({
     set({ connectedHealthProvider: null, healthSummaries: [] });
   },
 
+  addRefillReminder(input) {
+    const entry: RefillReminderItem = {
+      id: newId(),
+      name: input.name.trim(),
+      cadenceDays: Math.max(1, Math.round(input.cadenceDays)),
+      lastRestockedDate: input.lastRestockedDate ?? toLocalDate(new Date()),
+      treatmentId: input.treatmentId ?? null,
+      reminderEnabled: input.reminderEnabled ?? true,
+      createdAt: now(),
+    };
+    set((s) => ({ refillReminders: [...s.refillReminders, entry] }));
+    return entry;
+  },
+
+  markRefillRestocked(id, localDate = toLocalDate(new Date())) {
+    set((s) => ({
+      refillReminders: s.refillReminders.map((r) =>
+        r.id === id ? { ...r, lastRestockedDate: localDate } : r
+      ),
+    }));
+  },
+
+  removeRefillReminder(id) {
+    set((s) => ({ refillReminders: s.refillReminders.filter((r) => r.id !== id) }));
+  },
+
   setSubscriptionTier(tier) {
     set({ subscriptionTier: tier });
+  },
+
+  setBiometricLockEnabled(enabled) {
+    set({ biometricLockEnabled: enabled });
+  },
+
+  setLanguage(language) {
+    set({ language });
   },
 
   exportSnapshot() {
@@ -907,11 +971,27 @@ export const useAppStore = create<AppStore>((set, get) => ({
       connectedHealthProvider: state.connectedHealthProvider,
       notificationSettings: state.notificationSettings,
       subscriptionTier: state.subscriptionTier,
+      refillReminders: state.refillReminders,
+      biometricLockEnabled: state.biometricLockEnabled,
+      language: state.language,
     };
   },
 
   restoreSnapshot(snapshot) {
-    set({ ...initialAppSnapshot(), ...snapshot });
+    const base = initialAppSnapshot();
+    set({
+      ...base,
+      ...snapshot,
+      onboarding: { ...base.onboarding, ...(snapshot.onboarding ?? {}) },
+      hairProfile: { ...base.hairProfile, ...(snapshot.hairProfile ?? {}) },
+      notificationSettings: {
+        ...base.notificationSettings,
+        ...(snapshot.notificationSettings ?? {}),
+      },
+      refillReminders: snapshot.refillReminders ?? base.refillReminders,
+      biometricLockEnabled: snapshot.biometricLockEnabled ?? base.biometricLockEnabled,
+      language: snapshot.language ?? base.language,
+    });
   },
 
   exportAllDataJson() {
