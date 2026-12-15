@@ -15,14 +15,41 @@ export interface NotificationSettings {
   dailyDigestEnabled: boolean;
   /** Local `HH:MM` for the daily digest (e.g. `08:30`). */
   dailyDigestTime: string;
+  /** One optional daily reminder that today's missions are waiting. Off by default. */
+  missionNudgeEnabled: boolean;
+  /** Local `HH:MM` for the missions reminder. */
+  missionNudgeTime: string;
 }
+
+export const MISSION_NUDGE_REMINDER_ID = 'missions:daily';
+export const MISSION_NUDGE_TIMES = ['12:30', '19:00', '21:00'] as const;
 
 export const DEFAULT_NOTIFICATION_SETTINGS: NotificationSettings = {
   quietHoursStart: '22:00',
   quietHoursEnd: '07:00',
   dailyDigestEnabled: false,
   dailyDigestTime: '08:30',
+  missionNudgeEnabled: false,
+  missionNudgeTime: '19:00',
 };
+
+/**
+ * The missions reminder as a reminder input, or null when it is switched off.
+ * It goes through `planReminders`, so quiet hours and the daily digest apply.
+ */
+export function missionNudgeReminder(
+  settings: NotificationSettings,
+  title: string
+): ReminderInput | null {
+  if (!settings.missionNudgeEnabled) return null;
+  return {
+    id: MISSION_NUDGE_REMINDER_ID,
+    title,
+    daysOfWeek: [0, 1, 2, 3, 4, 5, 6],
+    timeOfDay: settings.missionNudgeTime,
+    reminderEnabled: true,
+  };
+}
 
 export interface ReminderInput {
   id: string;

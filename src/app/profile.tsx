@@ -190,6 +190,7 @@ export default function ProfileScreen() {
       treatments,
       refillReminders,
       notificationSettings,
+      missionNudgeTitle: t('missions.reminder.notification'),
     });
     setNotificationNotice(t('profile.notifications.syncedNotice', { count }));
   };

@@ -18,6 +18,9 @@ import { buildMonthlyReview } from '@/features/insights/insightsLogic';
 import { MonthlyCalendarCard } from '@/features/insights/MonthlyCalendarCard';
 import { shareDoctorExportPdf } from '@/features/insights/pdfShare';
 import { VisitPrepCard } from '@/features/insights/VisitPrepCard';
+import { FirstWeekCard } from '@/features/missions/FirstWeekCard';
+import { openMission } from '@/features/missions/missionNavigation';
+import { useMissions } from '@/features/missions/useMissions';
 import { getPhotoStorageAdapter } from '@/features/photos/photoLogic';
 import {
   Badge,
@@ -36,6 +39,7 @@ import { useTheme } from '@/ui/theme';
 
 export default function ProgressScreen() {
   const router = useRouter();
+  const missions = useMissions();
   const theme = useTheme();
   const { t } = useTranslation();
   const today = toLocalDate(new Date());
@@ -235,6 +239,13 @@ export default function ProgressScreen() {
   return (
     <Screen testID="progress-screen">
       <Text variant="title">{t('progress.title')}</Text>
+
+      {/* First-week guide, shown until the charts have something to say */}
+      <FirstWeekCard
+        summary={missions.summary}
+        week={missions.week}
+        onOpenMission={(mission) => openMission(router, mission)}
+      />
 
       {/* Calm Monthly Adherence Calendar */}
       <MonthlyCalendarCard today={today} />

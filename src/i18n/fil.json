@@ -211,6 +211,11 @@
       "title": "Tapusin ang pag-set up ng iyong profile",
       "body": "Itakda ang iyong hair profile, mga layunin at panimulang routine.",
       "action": "Simulan ang setup"
+    },
+    "toast": {
+      "habitDone": "Tapos: {{name}}",
+      "treatmentLogged": "Na-log: {{name}}",
+      "undo": "I-undo"
     }
   },
   "routine": {
@@ -536,7 +541,8 @@
       "checkerSensitiveNone": "Walang nakitang nakalistang sangkap para sa sensitibong anit.",
       "checkerActivesTitle": "Mga nahanap na anti-dandruff active",
       "washDayHabitTitle": "Opsyonal: Tagasubaybay ng wash day",
-      "washDayHabitCount": "Mga naitalang paghugas ngayong linggo: {{count}}"
+      "washDayHabitCount": "Mga naitalang paghugas ngayong linggo: {{count}}",
+      "mythReveal": "I-tap para makita ang sinasabi ng pananaliksik"
     },
     "nutrition": {
       "supplementsTitle": "Mga supplement",
@@ -555,6 +561,15 @@
       "supplementNamePlaceholder": "Pangalan ng supplement",
       "addSupplement": "Magdagdag ng supplement",
       "biotinNotice": "Maaaring makaapekto ang biotin sa mga resulta ng lab test. Sabihin sa iyong doktor at sa laboratoryo bago ang anumang blood test."
+    },
+    "quickCheck": {
+      "title": "Mabilis na tanong",
+      "prompt": "Gaano kalakas sa tingin mo ang pananaliksik para dito? Pumili ng grade, pagkatapos tingnan ang sagot.",
+      "gradeOption": "Grade {{grade}}",
+      "match": "Tugma iyan sa grade ng pananaliksik.",
+      "noMatch": "Ang grade ng pananaliksik ay {{grade}}.",
+      "tally": "{{matched}} sa {{answered}} ang tumugma sa ngayon",
+      "next": "Susunod"
     }
   },
   "progress": {
@@ -611,6 +626,12 @@
       "exportError": "Hindi magawa ang PDF na buod sa ngayon.",
       "exportedSuccess": "Nakahanda na ang PDF na buod para sa pagbabahagi.",
       "includePhotos": "Isama ang mga na-decrypt na thumbnail ng larawan"
+    },
+    "firstWeek": {
+      "title": "Ang iyong unang linggo",
+      "body": "Napupuno ang mga chart at trend habang nagla-log ka. Sapat na ang pitong aktibong araw para lumitaw ang mga unang pattern.",
+      "count": "{{count}} sa {{target}} aktibong araw",
+      "nextSteps": "Magagandang susunod na hakbang"
     }
   },
   "profile": {
@@ -872,6 +893,13 @@
       "mission": "Tapos ang misyon",
       "badge": "Nakuha ang badge",
       "level": "Naabot ang level {{level}}"
+    },
+    "reminder": {
+      "title": "Araw-araw na paalala",
+      "body": "Isang opsyonal na notification kada araw. May bisa pa rin ang quiet hours, at puwede mo itong i-off anumang oras.",
+      "on": "Naka-on ang paalala",
+      "off": "Paalalahanan ako minsan sa isang araw",
+      "notification": "Handa na ang mga misyon mo ngayong araw kapag handa ka na"
     }
   }
 }

@@ -211,6 +211,11 @@
       "title": "Finish setting up your profile",
       "body": "Set your hair profile, goals and starting routine.",
       "action": "Start setup"
+    },
+    "toast": {
+      "habitDone": "Done: {{name}}",
+      "treatmentLogged": "Logged: {{name}}",
+      "undo": "Undo"
     }
   },
   "routine": {
@@ -536,7 +541,8 @@
       "checkerSensitiveNone": "No listed sensitive-scalp ingredients matched.",
       "checkerActivesTitle": "Anti-dandruff actives found",
       "washDayHabitTitle": "Optional: Wash day tracker",
-      "washDayHabitCount": "Washes logged this week: {{count}}"
+      "washDayHabitCount": "Washes logged this week: {{count}}",
+      "mythReveal": "Tap to see what the research says"
     },
     "nutrition": {
       "supplementsTitle": "Supplements",
@@ -555,6 +561,15 @@
       "supplementNamePlaceholder": "Supplement name",
       "addSupplement": "Add supplement",
       "biotinNotice": "Biotin can affect lab test results. Tell your doctor and lab before any blood test."
+    },
+    "quickCheck": {
+      "title": "Quick check",
+      "prompt": "How strong do you think the research is for this one? Pick a grade, then see the answer.",
+      "gradeOption": "Grade {{grade}}",
+      "match": "That matches the research grade.",
+      "noMatch": "The research grade is {{grade}}.",
+      "tally": "{{matched}} of {{answered}} matched so far",
+      "next": "Next one"
     }
   },
   "progress": {
@@ -611,6 +626,12 @@
       "exportError": "Could not create PDF summary right now.",
       "exportedSuccess": "PDF summary prepared for sharing.",
       "includePhotos": "Include decrypted photo thumbnails"
+    },
+    "firstWeek": {
+      "title": "Your first week",
+      "body": "Charts and trends fill in as you log. Seven active days is enough for the first patterns to show.",
+      "count": "{{count}} of {{target}} active days",
+      "nextSteps": "Good next steps"
     }
   },
   "profile": {
@@ -872,6 +893,13 @@
       "mission": "Mission complete",
       "badge": "Badge earned",
       "level": "Level {{level}} reached"
+    },
+    "reminder": {
+      "title": "Daily reminder",
+      "body": "One optional notification a day. Quiet hours still apply, and you can turn it off at any time.",
+      "on": "Reminder is on",
+      "off": "Remind me once a day",
+      "notification": "Today's missions are ready when you are"
     }
   }
 }

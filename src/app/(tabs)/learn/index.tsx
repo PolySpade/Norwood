@@ -20,6 +20,7 @@ import { toLocalDate } from '@/db/helpers';
 import type { HairProfileAnswers } from '@/db/schema';
 import { evaluateHairProfileEffects } from '@/features/hairProfile/hairProfileEffects';
 import { weekStartKey } from '@/features/habits/streaks';
+import { EvidenceQuickCheck } from '@/features/learn/EvidenceQuickCheck';
 import { checkIngredients } from '@/features/learn/ingredientChecker';
 import { LearnExplainers } from '@/features/learn/LearnExplainers';
 import {
@@ -35,7 +36,7 @@ import {
   SegmentedTabs,
   Text,
 } from '@/ui/components';
-import { ExternalLink, Minus, Plus, Trash2 } from '@/ui/icons';
+import { ExternalLink, Minus, Plus, Sparkles, Trash2 } from '@/ui/icons';
 import { useTheme } from '@/ui/theme';
 
 type LearnTab = 'evidence' | 'shampoo' | 'nutrition';
@@ -91,6 +92,7 @@ export default function LearnScreen() {
   const [selectedShampooId, setSelectedShampooId] = useState<string | null>(null);
   const [ingredientInput, setIngredientInput] = useState('');
   const [supplementName, setSupplementName] = useState('');
+  const [revealedMyths, setRevealedMyths] = useState<string[]>([]);
 
   const profileEffects = useMemo(
     () => evaluateProfileEffectsWithFlags(hairProfileAnswers, flagOverrides),
@@ -208,6 +210,13 @@ export default function LearnScreen() {
               </View>
             ))}
           </SectionCard>
+
+          <EvidenceQuickCheck
+            items={interventions}
+            grades={GRADES}
+            gradeScale={content.meta.grade_scale}
+            startIndex={Number(today.slice(-2))}
+          />
 
           <SectionCard testID="learn-hair-loss-types" title={t('learn.hairLossTypesTitle')}>
             {hairLossTypes.map((type) => (
@@ -470,12 +479,32 @@ export default function LearnScreen() {
           </SectionCard>
 
           <SectionCard testID="shampoo-myths" title={t('learn.shampoo.mythsTitle')}>
-            {shampooMyths.map((myth) => (
-              <View key={myth.claim} style={{ gap: theme.spacing.s4 }}>
-                <Text variant="bodyStrong">{myth.claim}</Text>
-                <Text tone="secondary">{myth.fact}</Text>
-              </View>
-            ))}
+            {shampooMyths.map((myth, index) => {
+              const revealed = revealedMyths.includes(myth.claim);
+              return (
+                <View key={myth.claim} style={{ gap: theme.spacing.s4 }}>
+                  <ListRow
+                    testID={`shampoo-myth-${index}`}
+                    icon={Sparkles}
+                    title={myth.claim}
+                    caption={revealed ? undefined : t('learn.shampoo.mythReveal')}
+                    selected={revealed}
+                    onPress={() =>
+                      setRevealedMyths((current) =>
+                        revealed
+                          ? current.filter((claim) => claim !== myth.claim)
+                          : [...current, myth.claim]
+                      )
+                    }
+                  />
+                  {revealed ? (
+                    <Text testID={`shampoo-myth-${index}-fact`} tone="secondary">
+                      {myth.fact}
+                    </Text>
+                  ) : null}
+                </View>
+              );
+            })}
           </SectionCard>
 
           <SectionCard title={t('learn.shampoo.washDayHabitTitle')}>

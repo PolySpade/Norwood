@@ -12,39 +12,29 @@
  *   points or completes a mission, so the app never nudges anyone toward a dose.
  * - No hours target for massage: massage missions count sessions only.
  */
-import {
-  addDays,
-  parseLocalDate,
-  weekStartKey,
-} from "@/features/habits/streaks";
+import { addDays, parseLocalDate, weekStartKey } from '@/features/habits/streaks';
 
-export type MissionGroup = "daily" | "weekly" | "monthly" | "journey";
+export type MissionGroup = 'daily' | 'weekly' | 'monthly' | 'journey';
 
 export type MissionId =
-  | "daily_routines"
-  | "daily_massage"
-  | "daily_checkin"
-  | "daily_breathing"
-  | "weekly_massage"
-  | "weekly_active_days"
-  | "weekly_checkins"
-  | "monthly_photos"
-  | "journey_assessment"
-  | "journey_first_habit"
-  | "journey_first_massage"
-  | "journey_first_breathing"
-  | "journey_first_photos"
-  | "journey_treatment_setup";
+  | 'daily_routines'
+  | 'daily_massage'
+  | 'daily_checkin'
+  | 'daily_breathing'
+  | 'weekly_massage'
+  | 'weekly_active_days'
+  | 'weekly_checkins'
+  | 'monthly_photos'
+  | 'journey_assessment'
+  | 'journey_first_habit'
+  | 'journey_first_massage'
+  | 'journey_first_breathing'
+  | 'journey_first_photos'
+  | 'journey_treatment_setup';
 
 /** Where tapping a mission takes the user. */
 export type MissionTarget =
-  | "today"
-  | "massage"
-  | "calm"
-  | "photos"
-  | "assessment"
-  | "add_habit"
-  | "treatment_setup";
+  'today' | 'massage' | 'calm' | 'photos' | 'assessment' | 'add_habit' | 'treatment_setup';
 
 export interface Mission {
   id: MissionId;
@@ -58,18 +48,18 @@ export interface Mission {
 }
 
 export type BadgeId =
-  | "first_massage"
-  | "massage_10"
-  | "massage_50"
-  | "checkins_10"
-  | "checkins_50"
-  | "breathing_10"
-  | "photos_first"
-  | "photos_3"
-  | "active_days_7"
-  | "active_days_30"
-  | "active_days_100"
-  | "assessment_done";
+  | 'first_massage'
+  | 'massage_10'
+  | 'massage_50'
+  | 'checkins_10'
+  | 'checkins_50'
+  | 'breathing_10'
+  | 'photos_first'
+  | 'photos_3'
+  | 'active_days_7'
+  | 'active_days_30'
+  | 'active_days_100'
+  | 'assessment_done';
 
 export interface BadgeStatus {
   id: BadgeId;
@@ -183,7 +173,7 @@ export function levelForPoints(totalPoints: number): LevelStatus {
 interface Activity {
   localDate: string;
   points: number;
-  kind: "habit" | "massage" | "care" | "checkin" | "breathing" | "photos";
+  kind: 'habit' | 'massage' | 'care' | 'checkin' | 'breathing' | 'photos';
 }
 
 function collectActivities(input: MissionsInput): Activity[] {
@@ -191,49 +181,49 @@ function collectActivities(input: MissionsInput): Activity[] {
   // One habit counts once per day, however often it is toggled.
   const habitDays = new Set<string>();
   for (const log of input.habitLogs) {
-    if (log.status !== "done") continue;
+    if (log.status !== 'done') continue;
     const key = `${log.habitId}|${log.localDate}`;
     if (habitDays.has(key)) continue;
     habitDays.add(key);
     out.push({
       localDate: log.localDate,
       points: POINTS.habitDone,
-      kind: "habit",
+      kind: 'habit',
     });
   }
   for (const run of input.routineRuns) {
-    if (run.status !== "completed") continue;
-    if (run.routineKind === "massage") {
+    if (run.status !== 'completed') continue;
+    if (run.routineKind === 'massage') {
       out.push({
         localDate: run.localDate,
         points: POINTS.massageSession,
-        kind: "massage",
+        kind: 'massage',
       });
     } else {
       out.push({
         localDate: run.localDate,
         points: POINTS.careRoutine,
-        kind: "care",
+        kind: 'care',
       });
     }
   }
   // One morning and one evening check-in count per day.
   for (const date of new Set(input.morningCheckins.map((c) => c.localDate))) {
-    out.push({ localDate: date, points: POINTS.checkin, kind: "checkin" });
+    out.push({ localDate: date, points: POINTS.checkin, kind: 'checkin' });
   }
   for (const date of new Set(input.eveningCheckins.map((c) => c.localDate))) {
-    out.push({ localDate: date, points: POINTS.checkin, kind: "checkin" });
+    out.push({ localDate: date, points: POINTS.checkin, kind: 'checkin' });
   }
   for (const session of input.breathingSessions) {
     if (session.completedAt === null) continue;
     out.push({
       localDate: session.localDate,
       points: POINTS.breathingSession,
-      kind: "breathing",
+      kind: 'breathing',
     });
   }
   for (const date of new Set(input.photoSessions.map((p) => p.localDate))) {
-    out.push({ localDate: date, points: POINTS.photoSession, kind: "photos" });
+    out.push({ localDate: date, points: POINTS.photoSession, kind: 'photos' });
   }
   // Anything dated after today (clock changes) is ignored.
   return out.filter((a) => a.localDate <= input.today);
@@ -245,7 +235,7 @@ function mission(
   progress: number,
   target: number,
   points: number,
-  action: MissionTarget,
+  action: MissionTarget
 ): Mission {
   const capped = Math.min(Math.max(0, progress), target);
   return {
@@ -271,22 +261,13 @@ export function buildMissions(input: MissionsInput): MissionsSummary {
   const monthKey = today.slice(0, 7);
   const inWeek = (date: string) => weekStartKey(date) === weekKey;
 
-  const count = (kind: Activity["kind"], when?: (date: string) => boolean) =>
-    activities.filter(
-      (a) => a.kind === kind && (when ? when(a.localDate) : true),
-    ).length;
-  const days = (
-    kind: Activity["kind"] | null,
-    when?: (date: string) => boolean,
-  ) =>
+  const count = (kind: Activity['kind'], when?: (date: string) => boolean) =>
+    activities.filter((a) => a.kind === kind && (when ? when(a.localDate) : true)).length;
+  const days = (kind: Activity['kind'] | null, when?: (date: string) => boolean) =>
     new Set(
       activities
-        .filter(
-          (a) =>
-            (kind ? a.kind === kind : true) &&
-            (when ? when(a.localDate) : true),
-        )
-        .map((a) => a.localDate),
+        .filter((a) => (kind ? a.kind === kind : true) && (when ? when(a.localDate) : true))
+        .map((a) => a.localDate)
     ).size;
   const isToday = (date: string) => date === today;
 
@@ -299,166 +280,143 @@ export function buildMissions(input: MissionsInput): MissionsSummary {
 
   // ----------------------------------------------------------------- daily
   const dow = parseLocalDate(today).getDay();
-  const plannedToday = input.habits.filter(
-    (h) => !h.archived && h.daysOfWeek.includes(dow),
-  );
+  const plannedToday = input.habits.filter((h) => !h.archived && h.daysOfWeek.includes(dow));
   const plannedIds = new Set(plannedToday.map((h) => h.id));
   const doneTodayIds = new Set(
     input.habitLogs
-      .filter(
-        (l) =>
-          l.localDate === today &&
-          l.status === "done" &&
-          plannedIds.has(l.habitId),
-      )
-      .map((l) => l.habitId),
+      .filter((l) => l.localDate === today && l.status === 'done' && plannedIds.has(l.habitId))
+      .map((l) => l.habitId)
   );
 
   const daily: Mission[] = [];
   if (plannedToday.length > 0) {
     daily.push(
       mission(
-        "daily_routines",
-        "daily",
+        'daily_routines',
+        'daily',
         doneTodayIds.size,
         plannedToday.length,
         plannedToday.length * POINTS.habitDone,
-        "today",
-      ),
+        'today'
+      )
     );
   }
   daily.push(
     mission(
-      "daily_massage",
-      "daily",
-      count("massage", isToday),
+      'daily_massage',
+      'daily',
+      count('massage', isToday),
       1,
       POINTS.massageSession,
-      "massage",
+      'massage'
     ),
+    mission('daily_checkin', 'daily', count('checkin', isToday), 2, POINTS.checkin * 2, 'calm'),
     mission(
-      "daily_checkin",
-      "daily",
-      count("checkin", isToday),
-      2,
-      POINTS.checkin * 2,
-      "calm",
-    ),
-    mission(
-      "daily_breathing",
-      "daily",
-      count("breathing", isToday),
+      'daily_breathing',
+      'daily',
+      count('breathing', isToday),
       1,
       POINTS.breathingSession,
-      "calm",
-    ),
+      'calm'
+    )
   );
 
   // ---------------------------------------------------------------- weekly
   const weekly: Mission[] = [
     mission(
-      "weekly_massage",
-      "weekly",
-      count("massage", inWeek),
+      'weekly_massage',
+      'weekly',
+      count('massage', inWeek),
       WEEKLY_MASSAGE_TARGET,
       WEEKLY_MASSAGE_TARGET * POINTS.massageSession,
-      "massage",
+      'massage'
     ),
     mission(
-      "weekly_active_days",
-      "weekly",
+      'weekly_active_days',
+      'weekly',
       days(null, inWeek),
       WEEKLY_ACTIVE_DAYS_TARGET,
       0,
-      "today",
+      'today'
     ),
     mission(
-      "weekly_checkins",
-      "weekly",
-      days("checkin", inWeek),
+      'weekly_checkins',
+      'weekly',
+      days('checkin', inWeek),
       WEEKLY_CHECKIN_DAYS_TARGET,
       0,
-      "calm",
+      'calm'
     ),
   ];
 
   // --------------------------------------------------------------- monthly
   const monthly: Mission[] = [
     mission(
-      "monthly_photos",
-      "monthly",
-      count("photos", (date) => date.slice(0, 7) === monthKey),
+      'monthly_photos',
+      'monthly',
+      count('photos', (date) => date.slice(0, 7) === monthKey),
       1,
       POINTS.photoSession,
-      "photos",
+      'photos'
     ),
   ];
 
   // --------------------------------------------------------------- journey
   const journey: Mission[] = [
     mission(
-      "journey_assessment",
-      "journey",
+      'journey_assessment',
+      'journey',
       input.assessmentSaved ? 1 : 0,
       1,
       POINTS.assessment,
-      "assessment",
+      'assessment'
     ),
     mission(
-      "journey_first_habit",
-      "journey",
+      'journey_first_habit',
+      'journey',
       input.habits.some((h) => !h.archived) ? 1 : 0,
       1,
       0,
-      "add_habit",
+      'add_habit'
     ),
     mission(
-      "journey_first_massage",
-      "journey",
-      count("massage"),
+      'journey_first_massage',
+      'journey',
+      count('massage'),
       1,
       POINTS.massageSession,
-      "massage",
+      'massage'
     ),
     mission(
-      "journey_first_breathing",
-      "journey",
-      count("breathing"),
+      'journey_first_breathing',
+      'journey',
+      count('breathing'),
       1,
       POINTS.breathingSession,
-      "calm",
+      'calm'
     ),
-    mission(
-      "journey_first_photos",
-      "journey",
-      count("photos"),
-      1,
-      POINTS.photoSession,
-      "photos",
-    ),
+    mission('journey_first_photos', 'journey', count('photos'), 1, POINTS.photoSession, 'photos'),
   ];
   if (input.pendingTreatmentSetups > 0) {
     // A setup step, not a reward: it only appears while picks are waiting.
-    journey.push(
-      mission("journey_treatment_setup", "journey", 0, 1, 0, "treatment_setup"),
-    );
+    journey.push(mission('journey_treatment_setup', 'journey', 0, 1, 0, 'treatment_setup'));
   }
 
   // ---------------------------------------------------------------- badges
   const activeDays = days(null);
   const badges: BadgeStatus[] = [
-    badge("assessment_done", input.assessmentSaved ? 1 : 0, 1),
-    badge("first_massage", count("massage"), 1),
-    badge("massage_10", count("massage"), 10),
-    badge("massage_50", count("massage"), 50),
-    badge("checkins_10", count("checkin"), 10),
-    badge("checkins_50", count("checkin"), 50),
-    badge("breathing_10", count("breathing"), 10),
-    badge("photos_first", count("photos"), 1),
-    badge("photos_3", count("photos"), 3),
-    badge("active_days_7", activeDays, 7),
-    badge("active_days_30", activeDays, 30),
-    badge("active_days_100", activeDays, 100),
+    badge('assessment_done', input.assessmentSaved ? 1 : 0, 1),
+    badge('first_massage', count('massage'), 1),
+    badge('massage_10', count('massage'), 10),
+    badge('massage_50', count('massage'), 50),
+    badge('checkins_10', count('checkin'), 10),
+    badge('checkins_50', count('checkin'), 50),
+    badge('breathing_10', count('breathing'), 10),
+    badge('photos_first', count('photos'), 1),
+    badge('photos_3', count('photos'), 3),
+    badge('active_days_7', activeDays, 7),
+    badge('active_days_30', activeDays, 30),
+    badge('active_days_100', activeDays, 100),
   ];
 
   return {
@@ -475,22 +433,14 @@ export function buildMissions(input: MissionsInput): MissionsSummary {
 
 /** Every mission in display order. */
 export function allMissions(summary: MissionsSummary): Mission[] {
-  return [
-    ...summary.daily,
-    ...summary.weekly,
-    ...summary.monthly,
-    ...summary.journey,
-  ];
+  return [...summary.daily, ...summary.weekly, ...summary.monthly, ...summary.journey];
 }
 
 /**
  * The few missions worth showing on Today: unfinished daily ones first, then
  * unfinished journey steps, then this week's.
  */
-export function pickFeaturedMissions(
-  summary: MissionsSummary,
-  limit = 3,
-): Mission[] {
+export function pickFeaturedMissions(summary: MissionsSummary, limit = 3): Mission[] {
   const open = (list: Mission[]) => list.filter((m) => !m.done);
   const ordered = [
     ...open(summary.journey).slice(0, 1),
@@ -513,9 +463,7 @@ export function completedKeys(summary: MissionsSummary): string[] {
 }
 
 /** The seven days of the current Monday-Sunday week with whether each had activity. */
-export function weekActivityStrip(
-  input: MissionsInput,
-): {
+export function weekActivityStrip(input: MissionsInput): {
   localDate: string;
   active: boolean;
   isToday: boolean;

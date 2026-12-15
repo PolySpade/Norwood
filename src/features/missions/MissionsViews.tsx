@@ -2,16 +2,13 @@
  * Presentational pieces for missions: the row, the level header, the week
  * strip, the badge grid and the completion banner. None of them read the store.
  */
-import * as Haptics from "expo-haptics";
-import { useEffect, useRef, useState } from "react";
-import { useTranslation } from "react-i18next";
-import { Pressable, View } from "react-native";
-import Animated, {
-  useAnimatedStyle,
-  useSharedValue,
-} from "react-native-reanimated";
+import * as Haptics from 'expo-haptics';
+import { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Pressable, View } from 'react-native';
+import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 
-import { ProgressBar, ProgressRing, Text } from "@/ui/components";
+import { ProgressBar, ProgressRing, Text } from '@/ui/components';
 import {
   Award,
   Camera,
@@ -27,9 +24,9 @@ import {
   Trophy,
   Wind,
   type LucideIcon,
-} from "@/ui/icons";
-import { springTo, useReducedMotion } from "@/ui/motion";
-import { useTheme } from "@/ui/theme";
+} from '@/ui/icons';
+import { springTo, useReducedMotion } from '@/ui/motion';
+import { useTheme } from '@/ui/theme';
 
 import {
   allMissions,
@@ -39,7 +36,7 @@ import {
   type Mission,
   type MissionId,
   type MissionsSummary,
-} from "./missionsLogic";
+} from './missionsLogic';
 
 const MISSION_ICONS: Record<MissionId, LucideIcon> = {
   daily_routines: ListChecks,
@@ -74,15 +71,12 @@ export function MissionRow({ mission, onPress, testID }: MissionRowProps) {
   const { t } = useTranslation();
   const Icon = MISSION_ICONS[mission.id];
   const name = t(`missions.names.${mission.id}`);
-  const progress = t("missions.progress", {
+  const progress = t('missions.progress', {
     done: mission.progress,
     target: mission.target,
   });
-  const status = mission.done ? t("missions.done") : progress;
-  const reward =
-    mission.points > 0
-      ? t("missions.points", { points: mission.points })
-      : null;
+  const status = mission.done ? t('missions.done') : progress;
+  const reward = mission.points > 0 ? t('missions.points', { points: mission.points }) : null;
   const pressable = onPress !== undefined && !mission.done;
 
   const content = (
@@ -92,28 +86,18 @@ export function MissionRow({ mission, onPress, testID }: MissionRowProps) {
           width: WELL_SIZE,
           height: WELL_SIZE,
           borderRadius: theme.radius.pill,
-          backgroundColor: mission.done
-            ? theme.colors.accent
-            : theme.colors.accentSoft,
-          alignItems: "center",
-          justifyContent: "center",
-        }}
-      >
+          backgroundColor: mission.done ? theme.colors.accent : theme.colors.accentSoft,
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}>
         {mission.done ? (
-          <Check
-            size={22}
-            strokeWidth={2.25}
-            color={theme.colors.textOnAccent}
-          />
+          <Check size={22} strokeWidth={2.25} color={theme.colors.textOnAccent} />
         ) : (
           <Icon size={20} strokeWidth={1.75} color={theme.colors.accentText} />
         )}
       </View>
       <View style={{ flex: 1, gap: theme.spacing.s4 }}>
-        <Text
-          variant="bodyStrong"
-          tone={mission.done ? "secondary" : "default"}
-        >
+        <Text variant="bodyStrong" tone={mission.done ? 'secondary' : 'default'}>
           {name}
         </Text>
         {mission.done ? null : (
@@ -130,8 +114,8 @@ export function MissionRow({ mission, onPress, testID }: MissionRowProps) {
           />
         ) : null}
       </View>
-      <View style={{ alignItems: "flex-end", gap: theme.spacing.s4 }}>
-        <Text variant="label" tone={mission.done ? "accent" : "secondary"}>
+      <View style={{ alignItems: 'flex-end', gap: theme.spacing.s4 }}>
+        <Text variant="label" tone={mission.done ? 'accent' : 'secondary'}>
           {status}
         </Text>
         {reward ? (
@@ -141,25 +125,21 @@ export function MissionRow({ mission, onPress, testID }: MissionRowProps) {
         ) : null}
       </View>
       {pressable ? (
-        <ChevronRight
-          size={20}
-          strokeWidth={1.75}
-          color={theme.colors.textSecondary}
-        />
+        <ChevronRight size={20} strokeWidth={1.75} color={theme.colors.textSecondary} />
       ) : null}
     </>
   );
 
   const style = {
     minHeight: theme.minTouchTarget,
-    flexDirection: "row",
-    alignItems: "center",
+    flexDirection: 'row',
+    alignItems: 'center',
     gap: theme.spacing.s12,
     padding: theme.spacing.s12,
     borderRadius: theme.radius.inner,
     backgroundColor: theme.colors.bgCardRaised,
   } as const;
-  const label = [name, status, reward].filter(Boolean).join(", ");
+  const label = [name, status, reward].filter(Boolean).join(', ');
 
   if (!pressable) {
     return (
@@ -174,8 +154,7 @@ export function MissionRow({ mission, onPress, testID }: MissionRowProps) {
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={() => onPress(mission)}
-      style={({ pressed }) => [style, { opacity: pressed ? 0.8 : 1 }]}
-    >
+      style={({ pressed }) => [style, { opacity: pressed ? 0.8 : 1 }]}>
       {content}
     </Pressable>
   );
@@ -192,46 +171,39 @@ export type LevelHeaderProps = {
 };
 
 /** Ring showing progress to the next level, with the level name and points. */
-export function LevelHeader({
-  level,
-  pointsToday,
-  compact = false,
-  testID,
-}: LevelHeaderProps) {
+export function LevelHeader({ level, pointsToday, compact = false, testID }: LevelHeaderProps) {
   const theme = useTheme();
   const { t } = useTranslation();
   const name = t(`missions.levelNames.${level.level}`);
   const toNext =
     level.pointsForNextLevel > 0
-      ? t("missions.pointsToNext", {
+      ? t('missions.pointsToNext', {
           points: level.pointsForNextLevel - level.pointsIntoLevel,
           next: level.level + 1,
         })
-      : t("missions.maxLevel");
-  const ringLabel = `${t("missions.level", { level: level.level })}, ${name}. ${toNext}`;
+      : t('missions.maxLevel');
+  const ringLabel = `${t('missions.level', { level: level.level })}, ${name}. ${toNext}`;
 
   return (
     <View
       testID={testID}
       style={{
-        flexDirection: "row",
-        alignItems: "center",
+        flexDirection: 'row',
+        alignItems: 'center',
         gap: theme.spacing.s16,
-      }}
-    >
+      }}>
       <ProgressRing
         testID={testID ? `${testID}-ring` : undefined}
         size={compact ? 76 : 104}
         strokeWidth={compact ? 8 : 10}
-        rings={[{ value: level.fraction, accessibilityLabel: ringLabel }]}
-      >
-        <Text variant={compact ? "cardTitle" : "title"} tone="accent">
+        rings={[{ value: level.fraction, accessibilityLabel: ringLabel }]}>
+        <Text variant={compact ? 'cardTitle' : 'title'} tone="accent">
           {level.level}
         </Text>
       </ProgressRing>
       <View style={{ flex: 1, gap: theme.spacing.s4 }}>
         <Text variant="label" tone="secondary">
-          {t("missions.level", { level: level.level })}
+          {t('missions.level', { level: level.level })}
         </Text>
         <Text variant="cardTitle">{name}</Text>
         <Text variant="caption" tone="secondary">
@@ -239,21 +211,16 @@ export function LevelHeader({
         </Text>
         <View
           style={{
-            flexDirection: "row",
-            flexWrap: "wrap",
+            flexDirection: 'row',
+            flexWrap: 'wrap',
             gap: theme.spacing.s8,
-          }}
-        >
+          }}>
           <Text variant="label" tone="secondary">
-            {t("missions.totalPoints", { points: level.totalPoints })}
+            {t('missions.totalPoints', { points: level.totalPoints })}
           </Text>
           {pointsToday > 0 ? (
-            <Text
-              testID={testID ? `${testID}-today` : undefined}
-              variant="label"
-              tone="accent"
-            >
-              {t("missions.pointsToday", { points: pointsToday })}
+            <Text testID={testID ? `${testID}-today` : undefined} variant="label" tone="accent">
+              {t('missions.pointsToday', { points: pointsToday })}
             </Text>
           ) : null}
         </View>
@@ -281,7 +248,7 @@ export function WeekStrip({ days, showCount = false, testID }: WeekStripProps) {
   const theme = useTheme();
   const { t, i18n } = useTranslation();
   const activeCount = days.filter((d) => d.active).length;
-  const countLabel = t("missions.week.activeDays", { count: activeCount });
+  const countLabel = t('missions.week.activeDays', { count: activeCount });
 
   return (
     <View style={{ gap: theme.spacing.s8 }}>
@@ -290,53 +257,37 @@ export function WeekStrip({ days, showCount = false, testID }: WeekStripProps) {
         accessible
         accessibilityLabel={countLabel}
         style={{
-          flexDirection: "row",
-          justifyContent: "space-between",
+          flexDirection: 'row',
+          justifyContent: 'space-between',
           gap: theme.spacing.s4,
-        }}
-      >
+        }}>
         {days.map((day) => {
-          const [y, m, d] = day.localDate.split("-").map(Number) as [
-            number,
-            number,
-            number,
-          ];
-          const letter = new Date(y, m - 1, d, 12).toLocaleDateString(
-            i18n.language,
-            {
-              weekday: "narrow",
-            },
-          );
+          const [y, m, d] = day.localDate.split('-').map(Number) as [number, number, number];
+          const letter = new Date(y, m - 1, d, 12).toLocaleDateString(i18n.language, {
+            weekday: 'narrow',
+          });
           return (
             <View
               key={day.localDate}
-              style={{ alignItems: "center", gap: theme.spacing.s4, flex: 1 }}
-            >
+              style={{ alignItems: 'center', gap: theme.spacing.s4, flex: 1 }}>
               <View
                 testID={testID ? `${testID}-${day.localDate}` : undefined}
                 style={{
                   width: 32,
                   height: 32,
                   borderRadius: theme.radius.pill,
-                  alignItems: "center",
-                  justifyContent: "center",
-                  backgroundColor: day.active
-                    ? theme.colors.accent
-                    : theme.colors.bgCardRaised,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  backgroundColor: day.active ? theme.colors.accent : theme.colors.bgCardRaised,
                   borderWidth: day.isToday ? 2 : 0,
                   borderColor: theme.colors.accentStroke,
                   opacity: day.isFuture ? 0.45 : 1,
-                }}
-              >
+                }}>
                 {day.active ? (
-                  <Check
-                    size={16}
-                    strokeWidth={2.5}
-                    color={theme.colors.textOnAccent}
-                  />
+                  <Check size={16} strokeWidth={2.5} color={theme.colors.textOnAccent} />
                 ) : null}
               </View>
-              <Text variant="label" tone={day.isToday ? "accent" : "secondary"}>
+              <Text variant="label" tone={day.isToday ? 'accent' : 'secondary'}>
                 {letter}
               </Text>
             </View>
@@ -365,15 +316,12 @@ export function BadgeGrid({ badges, testID }: BadgeGridProps) {
   const { t } = useTranslation();
 
   return (
-    <View
-      testID={testID}
-      style={{ flexDirection: "row", flexWrap: "wrap", gap: theme.spacing.s8 }}
-    >
+    <View testID={testID} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.s8 }}>
       {badges.map((item) => {
         const name = t(`missions.badges.names.${item.id}`);
         const status = item.earned
-          ? t("missions.badges.earned")
-          : t("missions.progress", {
+          ? t('missions.badges.earned')
+          : t('missions.progress', {
               done: item.progress,
               target: item.target,
             });
@@ -384,35 +332,25 @@ export function BadgeGrid({ badges, testID }: BadgeGridProps) {
             accessible
             accessibilityLabel={`${name}, ${status}`}
             style={{
-              flexBasis: "47%",
+              flexBasis: '47%',
               flexGrow: 1,
-              flexDirection: "row",
-              alignItems: "center",
+              flexDirection: 'row',
+              alignItems: 'center',
               gap: theme.spacing.s8,
               padding: theme.spacing.s12,
               borderRadius: theme.radius.inner,
-              backgroundColor: item.earned
-                ? theme.colors.accentSoft
-                : theme.colors.bgCardRaised,
-            }}
-          >
+              backgroundColor: item.earned ? theme.colors.accentSoft : theme.colors.bgCardRaised,
+            }}>
             <Award
               size={22}
               strokeWidth={1.75}
-              color={
-                item.earned
-                  ? theme.colors.accentText
-                  : theme.colors.textInactive
-              }
+              color={item.earned ? theme.colors.accentText : theme.colors.textInactive}
             />
             <View style={{ flex: 1 }}>
-              <Text
-                variant="label"
-                tone={item.earned ? "default" : "secondary"}
-              >
+              <Text variant="label" tone={item.earned ? 'default' : 'secondary'}>
                 {name}
               </Text>
-              <Text variant="label" tone={item.earned ? "accent" : "inactive"}>
+              <Text variant="label" tone={item.earned ? 'accent' : 'inactive'}>
                 {status}
               </Text>
             </View>
@@ -427,7 +365,7 @@ export function BadgeGrid({ badges, testID }: BadgeGridProps) {
 
 type Celebration = {
   key: string;
-  kind: "level" | "badge" | "mission";
+  kind: 'level' | 'badge' | 'mission';
   title: string;
   body: string;
 };
@@ -441,7 +379,7 @@ const CELEBRATION_MS = 4500;
  */
 export function MissionCelebration({
   summary,
-  testID = "mission-celebration",
+  testID = 'mission-celebration',
 }: {
   summary: MissionsSummary;
   testID?: string;
@@ -455,7 +393,7 @@ export function MissionCelebration({
   const scale = useSharedValue(1);
 
   const keys = completedKeys(summary);
-  const keysSignature = keys.join("|");
+  const keysSignature = keys.join('|');
   const level = summary.level.level;
 
   useEffect(() => {
@@ -465,33 +403,31 @@ export function MissionCelebration({
     seenLevel.current = level;
     if (previous === null || previousLevel === null) return;
 
-    const freshBadge = summary.badges.find(
-      (b) => b.earned && !previous.has(`badge:${b.id}`),
-    );
+    const freshBadge = summary.badges.find((b) => b.earned && !previous.has(`badge:${b.id}`));
     const freshMission = allMissions(summary).find(
-      (m) => m.done && !previous.has(`mission:${m.id}`),
+      (m) => m.done && !previous.has(`mission:${m.id}`)
     );
     let next: Celebration | null = null;
     if (level > previousLevel) {
       next = {
         key: `level:${level}`,
-        kind: "level",
-        title: t("missions.celebrate.level", { level }),
+        kind: 'level',
+        title: t('missions.celebrate.level', { level }),
         body: t(`missions.levelNames.${level}`),
       };
     } else {
       if (freshBadge) {
         next = {
           key: `badge:${freshBadge.id}`,
-          kind: "badge",
-          title: t("missions.celebrate.badge"),
+          kind: 'badge',
+          title: t('missions.celebrate.badge'),
           body: t(`missions.badges.names.${freshBadge.id}`),
         };
       } else if (freshMission) {
         next = {
           key: `mission:${freshMission.id}`,
-          kind: "mission",
-          title: t("missions.celebrate.mission"),
+          kind: 'mission',
+          title: t('missions.celebrate.mission'),
           body: t(`missions.names.${freshMission.id}`),
         };
       }
@@ -501,9 +437,7 @@ export function MissionCelebration({
     scale.set(reduced ? 1 : 0.85);
     scale.set(springTo(1, reduced));
     // Haptics are unavailable on some devices and on most desktops.
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(
-      () => {},
-    );
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
     // `keys` and `summary` are covered by `keysSignature`.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [keysSignature, level]);
@@ -519,12 +453,7 @@ export function MissionCelebration({
   }));
 
   if (!current) return null;
-  const Icon =
-    current.kind === "level"
-      ? Trophy
-      : current.kind === "badge"
-        ? Award
-        : Sparkles;
+  const Icon = current.kind === 'level' ? Trophy : current.kind === 'badge' ? Award : Sparkles;
 
   return (
     <Animated.View
@@ -535,16 +464,15 @@ export function MissionCelebration({
       accessibilityLabel={`${current.title}. ${current.body}`}
       style={[
         {
-          flexDirection: "row",
-          alignItems: "center",
+          flexDirection: 'row',
+          alignItems: 'center',
           gap: theme.spacing.s12,
           padding: theme.spacing.s16,
           borderRadius: theme.radius.inner,
           backgroundColor: theme.colors.bgInverse,
         },
         animatedStyle,
-      ]}
-    >
+      ]}>
       <Icon size={28} strokeWidth={1.75} color={theme.colors.textOnAccent} />
       <View style={{ flex: 1 }}>
         <Text variant="bodyStrong" tone="onAccent">

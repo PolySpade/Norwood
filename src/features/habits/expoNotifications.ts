@@ -28,6 +28,7 @@ import { formatLocalDate, parseLocalDate } from '@/features/habits/streaks';
 import {
   getNotificationAdapter,
   parseMinutes,
+  missionNudgeReminder,
   planReminders,
   type NotificationAdapter,
   type NotificationSettings,
@@ -347,6 +348,8 @@ export interface SyncAppNotificationsInput {
     reminderEnabled: boolean;
   }[];
   notificationSettings: NotificationSettings;
+  /** Translated title for the optional daily missions reminder. */
+  missionNudgeTitle?: string;
   adapter?: NotificationAdapter;
   today?: string;
 }
@@ -373,6 +376,12 @@ export async function syncAppNotifications(input: SyncAppNotificationsInput): Pr
   for (const treatment of input.treatments) {
     reminderInputs.push(...treatmentToReminderInputs(treatment));
   }
+
+  const missionNudge = missionNudgeReminder(
+    input.notificationSettings,
+    input.missionNudgeTitle ?? "Today's missions are ready when you are"
+  );
+  if (missionNudge) reminderInputs.push(missionNudge);
 
   const planned = planReminders(reminderInputs, input.notificationSettings);
   await adapter.scheduleReminders(planned);

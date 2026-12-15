@@ -1,5 +1,5 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Modal, TextInput, View } from 'react-native';
 
@@ -17,8 +17,10 @@ import { parseMinutes } from '@/features/habits/reminders';
 import { calculateForgivingStreak } from '@/features/habits/streaks';
 import { openMission } from '@/features/missions/missionNavigation';
 import { MissionsCard } from '@/features/missions/MissionsCard';
-import type { Mission } from '@/features/missions/missionsLogic';
+import { POINTS, type Mission } from '@/features/missions/missionsLogic';
 import { useMissions } from '@/features/missions/useMissions';
+import { triggerPulseHaptic } from '@/features/routines/playerFeedback';
+import { ActionToast, type ActionToastContent } from '@/features/today/ActionToast';
 import { listMassageRoutines } from '@/features/routines/massageRoutineDetail';
 import { TodayView } from '@/features/today/TodayView';
 import {
@@ -67,16 +69,22 @@ export default function TodayScreen() {
   const reorderWashDaySlot = useAppStore((s) => s.reorderWashDaySlot);
   const logTreatmentTaken = useAppStore((s) => s.logTreatmentTaken);
 
+  const missionNudgeTitle = t('missions.reminder.notification');
   useEffect(() => {
     void syncAppNotifications({
       habits,
       treatments,
       refillReminders,
       notificationSettings,
+      missionNudgeTitle,
     });
-  }, [habits, treatments, refillReminders, notificationSettings]);
+  }, [habits, treatments, refillReminders, notificationSettings, missionNudgeTitle]);
 
   const [addHabitOpen, setAddHabitOpen] = useState(false);
+  const [toast, setToast] = useState<ActionToastContent | null>(null);
+  const showToast = (content: Omit<ActionToastContent, 'key'>) =>
+    setToast((previous) => ({ ...content, key: (previous?.key ?? 0) + 1 }));
+  const dismissToast = useCallback(() => setToast(null), []);
 
   // The "Add your first habit" mission opens this screen with `addHabit=1`.
   const { addHabit: addHabitParam } = useLocalSearchParams<{ addHabit?: string }>();
@@ -182,12 +190,30 @@ export default function TodayScreen() {
   const handleOpenTimelineItem = (timelineId: string) => {
     if (timelineId.startsWith('habit:')) {
       const habitId = timelineId.slice('habit:'.length);
+      const habit = habits.find((h) => h.id === habitId);
+      const wasDone = habitLogs.some(
+        (l) => l.habitId === habitId && l.localDate === today && l.status === 'done'
+      );
       toggleHabitDone(habitId, today);
+      if (habit && !wasDone) {
+        void triggerPulseHaptic(true);
+        showToast({
+          message: t('today.toast.habitDone', { name: habit.name }),
+          points: POINTS.habitDone,
+          onUndo: () => toggleHabitDone(habitId, today),
+        });
+      }
       return;
     }
     if (timelineId.startsWith('treatment:')) {
       const trId = timelineId.slice('treatment:'.length);
+      const treatment = treatments.find((tr) => tr.id === trId);
       logTreatmentTaken(trId);
+      if (treatment) {
+        void triggerPulseHaptic(true);
+        // Medicines are logged, never scored.
+        showToast({ message: t('today.toast.treatmentLogged', { name: treatment.name }), points: 0 });
+      }
     }
   };
 
@@ -330,6 +356,8 @@ export default function TodayScreen() {
           </View>
         }
       />
+
+      <ActionToast toast={toast} onDismiss={dismissToast} />
 
       <Modal visible={addHabitVisible} animationType="slide" onRequestClose={closeAddHabit}>
         <Screen testID="add-habit-modal" edges={['top', 'left', 'right', 'bottom']}>

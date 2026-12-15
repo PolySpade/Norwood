@@ -1,16 +1,16 @@
-import { useMemo } from "react";
+import { useMemo } from 'react';
 
-import { useAppStore } from "@/data/appStore";
-import { toLocalDate } from "@/db/helpers";
-import { readSavedAssessment } from "@/features/assessment/norwoodAssessment";
-import { listPendingOnboardingPresets } from "@/features/treatments/treatmentLogic";
+import { useAppStore } from '@/data/appStore';
+import { toLocalDate } from '@/db/helpers';
+import { readSavedAssessment } from '@/features/assessment/norwoodAssessment';
+import { listPendingOnboardingPresets } from '@/features/treatments/treatmentLogic';
 
 import {
   buildMissions,
   weekActivityStrip,
   type MissionsInput,
   type MissionsSummary,
-} from "./missionsLogic";
+} from './missionsLogic';
 
 export interface UseMissionsResult {
   summary: MissionsSummary;
@@ -30,9 +30,7 @@ export function useMissions(): UseMissionsResult {
   const hairProfileAnswers = useAppStore((s) => s.hairProfile.answers);
   const sex = useAppStore((s) => s.hairProfile.sex);
   const isAdult = useAppStore((s) => s.onboarding.isAdult);
-  const selectedTreatmentPresets = useAppStore(
-    (s) => s.onboarding.selectedTreatmentPresets,
-  );
+  const selectedTreatmentPresets = useAppStore((s) => s.onboarding.selectedTreatmentPresets);
   const treatments = useAppStore((s) => s.treatments);
 
   return useMemo(() => {
@@ -46,14 +44,10 @@ export function useMissions(): UseMissionsResult {
       breathingSessions,
       photoSessions,
       assessmentSaved: readSavedAssessment(hairProfileAnswers) !== null,
-      pendingTreatmentSetups: listPendingOnboardingPresets(
-        selectedTreatmentPresets,
-        treatments,
-        {
-          isAdult,
-          sex,
-        },
-      ).length,
+      pendingTreatmentSetups: listPendingOnboardingPresets(selectedTreatmentPresets, treatments, {
+        isAdult,
+        sex,
+      }).length,
     };
     return { summary: buildMissions(input), week: weekActivityStrip(input) };
   }, [
