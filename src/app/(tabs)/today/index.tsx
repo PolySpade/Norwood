@@ -14,6 +14,7 @@ import {
 import { listDatabaseHabitCatalog, type WashDaySlotId } from '@/features/habits/catalog';
 import { syncAppNotifications } from '@/features/habits/expoNotifications';
 import { parseMinutes } from '@/features/habits/reminders';
+import { habitLink } from '@/features/habits/linkedHabits';
 import { calculateForgivingStreak } from '@/features/habits/streaks';
 import { openMission } from '@/features/missions/missionNavigation';
 import { MissionsCard } from '@/features/missions/MissionsCard';
@@ -106,6 +107,7 @@ export default function TodayScreen() {
   const [customHabitTime, setCustomHabitTime] = useState('09:00');
 
   const catalog = listDatabaseHabitCatalog();
+  const massageRoutines = listMassageRoutines();
 
   const activeHabitsToday = habits.filter((h) => !h.archived && h.daysOfWeek.includes(dow));
 
@@ -194,6 +196,25 @@ export default function TodayScreen() {
       const wasDone = habitLogs.some(
         (l) => l.habitId === habitId && l.localDate === today && l.status === 'done'
       );
+      // A habit that stands for a check-in, a massage, breathing or photos
+      // opens the real thing; finishing it there ticks the habit off.
+      const link = habit && !wasDone ? habitLink(habit) : null;
+      if (link) {
+        switch (link.kind) {
+          case 'massage':
+            if (massageRoutines.some((r) => r.id === link.routineId)) {
+              router.push({ pathname: '/routine/[id]', params: { id: link.routineId } });
+              return;
+            }
+            break;
+          case 'photos':
+            router.push('/photos');
+            return;
+          default:
+            router.navigate('/calm');
+            return;
+        }
+      }
       toggleHabitDone(habitId, today);
       if (habit && !wasDone) {
         void triggerPulseHaptic(true);
@@ -217,6 +238,11 @@ export default function TodayScreen() {
     }
   };
 
+  const handleUndoTimelineItem = (timelineId: string) => {
+    if (!timelineId.startsWith('habit:')) return;
+    toggleHabitDone(timelineId.slice('habit:'.length), today);
+  };
+
   const washSlotLabel = (slot: WashDaySlotId): string => {
     switch (slot) {
       case 'massage_or_oil':
@@ -237,10 +263,11 @@ export default function TodayScreen() {
       <TodayView
         summary={summary}
         greeting={greetingPeriod(todayDate)}
-        massageRoutines={listMassageRoutines()}
+        massageRoutines={massageRoutines}
         onOpenProfile={() => router.push('/profile')}
         onOpenRoutine={(id) => router.push({ pathname: '/routine/[id]', params: { id } })}
         onOpenTimelineItem={handleOpenTimelineItem}
+        onUndoTimelineItem={handleUndoTimelineItem}
         topSection={
           // Missions, level and this week's active days
           <MissionsCard

@@ -65,20 +65,42 @@ afterEach(() => {
 });
 
 describe('Content-gated Learn explainers', () => {
-  it('returns [] and renders null on the bundled evidence database', async () => {
+  it('lists the bundled explainers, each with sources, and renders them on Learn', async () => {
+    const bundled = listVisibleExplainers(getContent());
+    expect(bundled.map((e) => e.id)).toEqual([
+      'hair_cycle',
+      'results_timeline',
+      'early_shedding',
+      'shedding_vs_breakage',
+      'traction_hairstyles',
+      'hair_transplant',
+    ]);
+    for (const explainer of bundled) {
+      expect(explainer.summary).toBeTruthy();
+      expect(explainer.limitations).toBeTruthy();
+      expect(explainer.sources.length).toBeGreaterThan(0);
+      expect(explainer.hasPendingFieldReview).toBe(false);
+    }
+
+    await render(withSafeArea(createElement(LearnScreen)));
+    expect(screen.getByTestId('learn-explainers')).toBeTruthy();
+    expect(screen.queryByText(/r\/tressless/i)).toBeNull();
+  });
+
+  it('renders nothing when the database has no explainers', async () => {
+    const updated = cloneDb();
+    (updated.meta as Record<string, unknown>).version = '99.0.0';
+    delete updated.explainers;
+    expect(setContentOverride(updated).accepted).toBe(true);
     expect(listVisibleExplainers(getContent())).toEqual([]);
 
     const rendered = await render(createElement(LearnExplainers));
     expect(rendered.toJSON()).toBeNull();
-
-    await render(withSafeArea(createElement(LearnScreen)));
-    expect(screen.queryByTestId('learn-explainers')).toBeNull();
-    expect(screen.queryByText(/r\/tressless/i)).toBeNull();
   });
 
   it('renders explicit explainers only when unflagged or cleared live via reviewFlagStore', async () => {
     const updated = cloneDb();
-    (updated.meta as Record<string, unknown>).version = '1.1.0';
+    (updated.meta as Record<string, unknown>).version = '99.0.0';
     updated.explainers = [
       {
         id: 'four_mechanisms',
@@ -136,7 +158,7 @@ describe('Content-gated breathing presets & CalmScreen feedback', () => {
     expect(listVisibleBreathingPresets(getContent())).toEqual([]);
 
     const updated = cloneDb();
-    (updated.meta as Record<string, unknown>).version = '1.1.0';
+    (updated.meta as Record<string, unknown>).version = '99.0.0';
     const tools = updated.stress_and_recovery_tools as Record<string, unknown>[];
     const breathing = tools.find((t) => t.id === 'paced_breathing')!;
     breathing.presets = [
@@ -179,7 +201,7 @@ describe('Content-gated breathing presets & CalmScreen feedback', () => {
 
   it('updates CalmScreen dynamically on live flag changes and applies selected preset', async () => {
     const updated = cloneDb();
-    (updated.meta as Record<string, unknown>).version = '1.1.0';
+    (updated.meta as Record<string, unknown>).version = '99.0.0';
     const tools = updated.stress_and_recovery_tools as Record<string, unknown>[];
     const breathing = tools.find((t) => t.id === 'paced_breathing')!;
     breathing.presets = [

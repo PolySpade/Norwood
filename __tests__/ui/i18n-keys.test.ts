@@ -57,7 +57,7 @@ describe('i18n keys', () => {
   });
 
   it('keeps the app name in a single key', () => {
-    expect(en.app.name).toBe('[APP_NAME]');
+    expect(en.app.name).toBe('Norwood');
     const literalUses = flatten(en).filter((key) => {
       const value = key.split('.').reduce<unknown>((node, part) => (node as Record<string, unknown>)[part], en);
       return key !== 'app.name' && typeof value === 'string' && value.includes('[APP_NAME]');

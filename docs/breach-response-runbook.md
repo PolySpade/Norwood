@@ -1,6 +1,6 @@
 # Breach-Response Runbook (Philippine Data Privacy Act — RA 10173)
 
-**Scope:** Personal and sensitive personal information processed by `[APP_NAME]` (hair profile, routine logs, check-ins, treatment schedules, side-effect notes, progress photos, daily wearable summaries, and consent records).
+**Scope:** Personal and sensitive personal information processed by `Norwood` (hair profile, routine logs, check-ins, treatment schedules, side-effect notes, progress photos, daily wearable summaries, and consent records).
 
 > Engineering guidance only — must be reviewed by a Philippine privacy lawyer and Data Protection Officer (DPO) before public launch.
 

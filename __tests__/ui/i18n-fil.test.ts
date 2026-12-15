@@ -55,8 +55,8 @@ describe('Filipino (fil) i18n translations and language resolution', () => {
     expect(mismatches).toEqual([]);
   });
 
-  it('keeps [APP_NAME] only in app.name and uses $t(app.name) elsewhere', () => {
-    expect(fil.app.name).toBe('[APP_NAME]');
+  it('keeps the app name in app.name and uses $t(app.name) elsewhere', () => {
+    expect(fil.app.name).toBe('Norwood');
     const literalUses = filEntries
       .filter(([key, val]) => key !== 'app.name' && val.includes('[APP_NAME]'))
       .map(([key]) => key);

@@ -1,6 +1,6 @@
 {
   "app": {
-    "name": "[APP_NAME]"
+    "name": "Norwood"
   },
   "common": {
     "notBuiltYet": "Hindi pa nagagawa ang bahaging ito ng app.",
@@ -216,6 +216,10 @@
       "habitDone": "Tapos: {{name}}",
       "treatmentLogged": "Na-log: {{name}}",
       "undo": "I-undo"
+    },
+    "doneToday": {
+      "title": "Tapos na ngayong araw",
+      "undoHint": "I-tap para i-undo"
     }
   },
   "routine": {
@@ -694,7 +698,9 @@
       "subtitle": "Nakatago ang lahat ng data nang lokal sa device na ito sa on-device SQLite.",
       "contentTitle": "Database ng ebidensya",
       "contentVersion": "Naka-bundle na bersyon: {{version}}"
-    }
+    },
+    "quietHoursStartLabel": "Simula ng quiet hours",
+    "quietHoursEndLabel": "Katapusan ng quiet hours"
   },
   "lock": {
     "title": "Naka-lock ang app",

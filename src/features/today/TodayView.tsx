@@ -1,5 +1,6 @@
 import {
   Camera,
+  Check,
   ClipboardCheck,
   Droplets,
   Hand,
@@ -42,6 +43,8 @@ export type TodayViewProps = {
   onOpenRoutine: (id: string) => void;
   /** Phase 3: opens or toggles a timeline item. Rows are not pressable without it. */
   onOpenTimelineItem?: (id: string) => void;
+  /** Un-ticks a done item. Done rows are not pressable without it. */
+  onUndoTimelineItem?: (id: string) => void;
   /** Rendered directly under the greeting, above the progress card. */
   topSection?: ReactNode;
   /** Additional sections rendered below the massage routines card. */
@@ -68,6 +71,7 @@ export function TodayView({
   onOpenProfile,
   onOpenRoutine,
   onOpenTimelineItem,
+  onUndoTimelineItem,
   topSection,
   extraSections,
 }: TodayViewProps) {
@@ -201,6 +205,28 @@ export function TodayView({
           </View>
         )}
       </SectionCard>
+
+      {summary.doneToday.length > 0 ? (
+        <SectionCard testID="today-done-card" title={t('today.doneToday.title')}>
+          <View style={{ gap: theme.spacing.s8 }}>
+            {summary.doneToday.map((item) => {
+              // Medicine logs stay; only habits can be un-ticked from here.
+              const canUndo = item.kind !== 'treatment' && onUndoTimelineItem !== undefined;
+              return (
+                <ListRow
+                  key={item.id}
+                  testID={`today-done-${item.id}`}
+                  icon={Check}
+                  title={item.title}
+                  caption={canUndo ? t('today.doneToday.undoHint') : undefined}
+                  selected
+                  onPress={canUndo ? () => onUndoTimelineItem(item.id) : undefined}
+                />
+              );
+            })}
+          </View>
+        </SectionCard>
+      ) : null}
 
       {massageRoutines.length > 0 ? (
         <SectionCard testID="today-massage-card" title={t('today.massage.title')}>

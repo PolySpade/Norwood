@@ -33,8 +33,8 @@ describe('bundled content', () => {
     expect(result.success ? [] : result.error.issues).toEqual([]);
   });
 
-  it('has all 20 top-level keys and keeps every key through validation', () => {
-    expect(Object.keys(rawDb)).toHaveLength(20);
+  it('has all 21 top-level keys and keeps every key through validation', () => {
+    expect(Object.keys(rawDb)).toHaveLength(21);
     // Loose objects: parsing must not strip anything, at any depth.
     expect(contentSchema.parse(rawDb)).toEqual(rawDb);
   });

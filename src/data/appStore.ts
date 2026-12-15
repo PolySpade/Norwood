@@ -11,6 +11,7 @@ import { create } from 'zustand';
 
 import { getContent } from '@/content';
 import { newId, now, toLocalDate } from '@/db/helpers';
+import { habitsToMarkDone, type HabitLink } from '@/features/habits/linkedHabits';
 import type {
   DayOfWeek,
   HairProfileAnswers,
@@ -430,6 +431,29 @@ function templateWhenToSchedule(when: string): { daysOfWeek: DayOfWeek[]; timeOf
   }
 }
 
+/** Habit logs with a done entry added for every habit linked to what was just logged. */
+function withLinkedHabitsDone(
+  state: Pick<AppDataSnapshot, 'habits' | 'habitLogs'>,
+  link: HabitLink,
+  localDate: string
+): HabitLogEntry[] {
+  const ids = habitsToMarkDone(state.habits, state.habitLogs, link, localDate);
+  if (ids.length === 0) return state.habitLogs;
+  return [
+    ...state.habitLogs,
+    ...ids.map(
+      (habitId): HabitLogEntry => ({
+        id: newId(),
+        habitId,
+        localDate,
+        status: 'done',
+        count: 1,
+        loggedAt: now(),
+      })
+    ),
+  ];
+}
+
 export const useAppStore = create<AppStore>((set, get) => ({
   ...initialAppSnapshot(),
 
@@ -640,7 +664,18 @@ export const useAppStore = create<AppStore>((set, get) => ({
 
   logRoutineRun(input) {
     const entry: RoutineRunEntry = { id: newId(), ...input };
-    set((s) => ({ routineRuns: [...s.routineRuns, entry] }));
+    set((s) => ({
+      routineRuns: [...s.routineRuns, entry],
+      ...(entry.routineKind === 'massage' && entry.status === 'completed'
+        ? {
+            habitLogs: withLinkedHabitsDone(
+              s,
+              { kind: 'massage', routineId: entry.routineId },
+              entry.localDate
+            ),
+          }
+        : null),
+    }));
     return entry;
   },
 
@@ -804,6 +839,7 @@ export const useAppStore = create<AppStore>((set, get) => ({
     };
     set((s) => ({
       morningCheckins: [...s.morningCheckins.filter((c) => c.localDate !== localDate), entry],
+      habitLogs: withLinkedHabitsDone(s, { kind: 'sleep_checkin' }, localDate),
     }));
     return entry;
   },
@@ -819,6 +855,7 @@ export const useAppStore = create<AppStore>((set, get) => ({
     };
     set((s) => ({
       eveningCheckins: [...s.eveningCheckins.filter((c) => c.localDate !== localDate), entry],
+      habitLogs: withLinkedHabitsDone(s, { kind: 'stress_checkin' }, localDate),
     }));
     return entry;
   },
@@ -852,7 +889,12 @@ export const useAppStore = create<AppStore>((set, get) => ({
 
   logBreathingSession(input) {
     const entry: BreathingSessionEntry = { id: newId(), ...input };
-    set((s) => ({ breathingSessions: [...s.breathingSessions, entry] }));
+    set((s) => ({
+      breathingSessions: [...s.breathingSessions, entry],
+      ...(entry.completedAt !== null
+        ? { habitLogs: withLinkedHabitsDone(s, { kind: 'breathing' }, entry.localDate) }
+        : null),
+    }));
     return entry;
   },
 
@@ -874,6 +916,7 @@ export const useAppStore = create<AppStore>((set, get) => ({
     set((s) => ({
       photoSessions: [session, ...s.photoSessions],
       photos: [...s.photos, ...photoRows],
+      habitLogs: withLinkedHabitsDone(s, { kind: 'photos' }, localDate),
     }));
     return session;
   },

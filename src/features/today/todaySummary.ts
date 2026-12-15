@@ -59,6 +59,8 @@ export type TodaySummary = {
   checkIns: Tally;
   /** Not-yet-done timeline items, earliest first. */
   upNext: UpNextItem[];
+  /** Timeline items already done today, earliest first. */
+  doneToday: UpNextItem[];
 };
 
 function count(value: number): number {
@@ -81,15 +83,18 @@ export function summarizeToday(input: TodayInput): TodaySummary {
   const massageMinutes = tally(input.massageMinutesDone, input.massageMinutesPlanned);
   const checkIns = tally(input.checkInsDone, input.checkInsPlanned);
 
-  const upNext = input.timeline
-    .filter((item) => !item.done)
-    .map(({ id, title, kind, minutesOfDay }) => ({
-      id,
-      title,
-      kind,
-      minutesOfDay: clampMinutesOfDay(minutesOfDay),
-    }))
-    .sort((a, b) => a.minutesOfDay - b.minutesOfDay || a.id.localeCompare(b.id));
+  const ordered = (done: boolean): UpNextItem[] =>
+    input.timeline
+      .filter((item) => item.done === done)
+      .map(({ id, title, kind, minutesOfDay }) => ({
+        id,
+        title,
+        kind,
+        minutesOfDay: clampMinutesOfDay(minutesOfDay),
+      }))
+      .sort((a, b) => a.minutesOfDay - b.minutesOfDay || a.id.localeCompare(b.id));
+  const upNext = ordered(false);
+  const doneToday = ordered(true);
 
   const isEmpty =
     routines.planned === 0 &&
@@ -106,6 +111,7 @@ export function summarizeToday(input: TodayInput): TodaySummary {
     massageMinutes,
     checkIns,
     upNext,
+    doneToday,
   };
 }
 

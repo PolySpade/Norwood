@@ -92,6 +92,12 @@ export const FIELD_CLASSIFICATION: readonly FieldRule[] = [
   { pattern: 'interventions[].category', kind: 'structural' },
   { pattern: 'interventions[].applies_to[]', kind: 'structural' },
 
+  // --- explainers -------------------------------------------------------
+  { pattern: 'explainers[].title', kind: 'user' },
+  { pattern: 'explainers[].summary', kind: 'user' },
+  { pattern: 'explainers[].mechanisms[]', kind: 'user' },
+  { pattern: 'explainers[].limitations', kind: 'user' },
+
   // --- treatment_presets ------------------------------------------------
   {
     pattern: 'treatment_presets.global_rules[]',

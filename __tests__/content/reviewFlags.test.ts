@@ -338,7 +338,7 @@ describe('remote overrides fail closed', () => {
 describe('content updates', () => {
   it('a flag added by newer content hides that entry, and one removed shows it', () => {
     const db = cloneDb();
-    db.meta.version = '1.1.0';
+    db.meta.version = '99.0.0';
     db.interventions[0]!.needs_clinical_review = true;
     delete db.shampoo_guide.profiles[0]!.needs_source;
     expect(setContentOverride(db).accepted).toBe(true);
@@ -353,7 +353,7 @@ describe('content updates', () => {
   it('a cleared override follows its entry when the array is reordered', () => {
     setRemoteFlagOverrides({ 'shampoo_guide.profiles:oily_flat:needs_source': 'cleared' });
     const db = cloneDb();
-    db.meta.version = '1.1.0';
+    db.meta.version = '99.0.0';
     db.shampoo_guide.profiles.reverse();
     setContentOverride(db);
     expect(visible(getContent().shampoo_guide.profiles).map((p) => p.id)).toEqual([
@@ -423,7 +423,7 @@ describe('resolveShampooProfile (decision 2)', () => {
 
   it('returns no profile if balanced itself is flagged', () => {
     const db = cloneDb();
-    db.meta.version = '1.1.0';
+    db.meta.version = '99.0.0';
     db.shampoo_guide.profiles[4]!.needs_source = true;
     setContentOverride(db);
     expect(resolveShampooProfile('oily_flat')).toEqual({

@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Hair, scalp and stress evidence database",
-    "version": "1.1.0",
+    "version": "1.2.0",
     "compiled": "2026-12-15",
     "status": "DRAFT - must be reviewed by a licensed dermatologist before public release",
     "purpose": "Single source of truth for the in-app Evidence Guide, routine templates and safety prompts. The app must never show a health claim that is not in this file.",
@@ -394,6 +394,25 @@
       ]
     },
     {
+      "id": "prp",
+      "name": "Platelet-rich plasma (PRP) injections",
+      "category": "procedure",
+      "access": "Clinic procedure",
+      "grade": "B",
+      "applies_to": [
+        "aga"
+      ],
+      "what_studies_found": "A 2024 meta-analysis of 14 randomized trials (431 people) found higher hair density with PRP than with placebo, with no clear effect on hair thickness. An earlier meta-analysis reached a similar conclusion and reported few side effects.",
+      "limitations": "The 2024 review rated the evidence as low quality: trials were small and differed widely, there were signs of publication bias, and only about 57% of the trials showed a significant difference. There is no standard way of preparing PRP, and the number of sessions and the gap between them varied between studies. Long-term follow-up is lacking.",
+      "trackable_as_habit": false,
+      "requires_clinician": true,
+      "sources": [
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC11551241/",
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC5803844/",
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC11098138/"
+      ]
+    },
+    {
       "id": "ketoconazole_shampoo",
       "name": "Ketoconazole shampoo",
       "category": "topical",
@@ -508,6 +527,109 @@
         "https://pubmed.ncbi.nlm.nih.gov/12715094/",
         "https://pmc.ncbi.nlm.nih.gov/articles/PMC8012655",
         "https://karger.com/sad/article/9/2/151/832285/Hair-Oils-May-Worsen-Seborrheic-Dermatitis-in"
+      ]
+    }
+  ],
+  "explainers": [
+    {
+      "id": "hair_cycle",
+      "title": "How hair grows and sheds",
+      "summary": "Each scalp hair goes through a repeating cycle, and hairs are not in step with each other, so some are always growing while others rest and shed. Losing between 50 and 100 hairs a day is described as normal.",
+      "mechanisms": [
+        "Growing phase (anagen): lasts for years on the scalp. Sources give ranges from about 2 to 7 years.",
+        "Transition phase (catagen): about 2 to 3 weeks, when growth stops and the follicle shrinks.",
+        "Resting phase (telogen): about 1 to 4 months. A new hair then grows underneath and pushes the resting hair out.",
+        "Scalp hair grows at roughly 1 cm a month, which is why changes are slow to see."
+      ],
+      "limitations": "Sources give slightly different lengths for each phase, and one review notes the share of resting hairs may be lower than older figures suggest. Some authors count shedding as a fourth phase.",
+      "sources": [
+        "https://dermnetnz.org/topics/hair-loss",
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC7432488/",
+        "https://www.aad.org/public/diseases/hair-loss/insider/shedding",
+        "https://www.nhs.uk/conditions/hair-loss/"
+      ]
+    },
+    {
+      "id": "results_timeline",
+      "title": "How long before a change can be seen",
+      "summary": "Official labels describe a wait of months, not weeks. This is what the labels say; it is not a prediction for any one person, and whether and how to use a medicine is a decision for you and your doctor.",
+      "mechanisms": [
+        "Topical minoxidil for men (over-the-counter label): results may occur at 2 months, and it may need at least 4 months of use before results are seen.",
+        "Topical minoxidil foam for women (over-the-counter label): results may occur at 3 months, and it may need at least 6 months.",
+        "Finasteride (prescription label): daily use for three months or more is generally necessary before benefit is observed.",
+        "After stopping: the minoxidil label says continued use is necessary to keep any new hair, or hair loss will begin again. The finasteride label says the effect reverses within 12 months of stopping.",
+        "The minoxidil labels list no change after 4 months (men) or 6 months (women) as a reason to stop and ask a doctor."
+      ],
+      "limitations": "The labels state the product will not work for everyone and that the amount of change differs for each person. The men's solution label says it is for the top of the scalp, not a receding hairline. DermNet describes a longer wait for minoxidil, with change typically noticeable after 4 to 6 months.",
+      "sources": [
+        "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=ccaecec5-5348-4b24-9190-5464c50f6d80",
+        "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=4d328537-b7f5-43cc-9837-c5a0c6c390f8",
+        "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=6f904709-65aa-44ce-b144-b4c8a0416e36",
+        "https://www.nhs.uk/conditions/hair-loss/",
+        "https://dermnetnz.org/topics/minoxidil-solution"
+      ]
+    },
+    {
+      "id": "early_shedding",
+      "title": "More shedding in the first weeks of topical minoxidil",
+      "summary": "Leaflets for generic topical minoxidil say hair loss may increase temporarily at the start. They describe this as expected, and as old hairs being shed as new ones start to grow.",
+      "mechanisms": [
+        "The leaflet says the increase may last for up to 2 weeks.",
+        "DermNet lists temporary shedding as a side effect and describes it lasting 4 to 6 weeks as the hair cycle adjusts.",
+        "The leaflet says to see your doctor if the increased loss continues after two weeks."
+      ],
+      "limitations": "The two sources give different durations, and neither says how often this happens. The passage appears in the leaflets of generic products rather than in every brand label.",
+      "sources": [
+        "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=ec4b79fd-f68b-4f8d-a173-983835bc82eb",
+        "https://dermnetnz.org/topics/minoxidil-solution"
+      ]
+    },
+    {
+      "id": "shedding_vs_breakage",
+      "title": "Shedding and breakage are different things",
+      "summary": "Shedding is the hair cycle at work: a resting hair is pushed out from the root by a new one, and it has a small bulb at the root end. Breakage is damage to the hair shaft, which becomes fragile and snaps.",
+      "mechanisms": [
+        "Repeated physical injury is described as the most common cause of fragile hair.",
+        "Causes named by dermatology sources include heavy grooming, heat from dryers and styling irons, colouring, perming or relaxing, and styles that pull the hair tight.",
+        "The weekly scalp check-in asks which of the two you are seeing, so your notes are clearer at a clinic visit."
+      ],
+      "limitations": "Advice differs by hair type; for example, guidance on combing wet or damp hair is different for tightly curled hair. Hair-shaft fragility can also be inherited. If damage continues, sources say thinning or bald spots can follow.",
+      "sources": [
+        "https://dermnetnz.org/topics/telogen-effluvium",
+        "https://dermnetnz.org/topics/defects-of-the-hair-shaft",
+        "https://www.aad.org/public/diseases/hair-loss/insider/stop-damage"
+      ]
+    },
+    {
+      "id": "traction_hairstyles",
+      "title": "Hairstyles that pull on the hair",
+      "summary": "Hair loss from prolonged or repeated tension on scalp hair. Styles named by dermatology sources include tight braids, cornrows, locs, tightly pulled buns and ponytails, and extensions or weaves. Early signs include broken hairs around the forehead, a receding hairline, and patches where the hair is pulled tight.",
+      "mechanisms": [
+        "The hairline is one of the first places it shows.",
+        "Constant rubbing from a hat, head scarf or other covering can also contribute.",
+        "Pain, stinging or crusts on the scalp from a hairstyle are described as warning signs.",
+        "Early on it is not scarring. With prolonged tension the follicles can be destroyed and the loss can become permanent."
+      ],
+      "limitations": "Hair loss can have other causes, so sources say a dermatologist should assess it. Whether hair returns depends on how long the pulling has gone on.",
+      "sources": [
+        "https://www.aad.org/public/diseases/hair-loss/causes/hairstyles",
+        "https://dermnetnz.org/topics/traction-alopecia"
+      ]
+    },
+    {
+      "id": "hair_transplant",
+      "title": "Hair transplant surgery: what sources say",
+      "summary": "A hair transplant is a procedure that moves hair to an area that is thin or bald. It is surgery, carried out by a qualified and experienced surgeon, and is described as suitable for the permanent baldness that runs in families.",
+      "mechanisms": [
+        "Strip method (FUT): a thin strip of skin with hair is removed from the back of the head and divided into grafts.",
+        "Extraction method (FUE): individual hairs are removed one by one.",
+        "Transplanted hair commonly falls out within the first weeks, which sources describe as normal. Full results are described as taking from about 6 to 9 months up to 10 to 18 months.",
+        "Hair loss and thinning can continue around the transplant afterwards."
+      ],
+      "limitations": "In the UK it is classed as cosmetic surgery and is not available on the NHS. Stated risks include bleeding, infection, a reaction to the anaesthetic, a noticeable scar, and a small risk the transplant does not take. Sources say a full head of hair may be unrealistic and that results depend largely on the surgeon.",
+      "sources": [
+        "https://www.nhs.uk/tests-and-treatments/cosmetic-procedures/cosmetic-surgery/hair-transplant/",
+        "https://www.aad.org/public/diseases/hair-loss/treatment/transplant"
       ]
     }
   ],
@@ -1942,9 +2064,6 @@
     ]
   },
   "content_gaps": [
-    "Timeline for when treatments typically show results",
-    "Initial shedding after starting minoxidil",
-    "Shedding versus breakage",
     "Traction alopecia summary",
     "Evidence for breathing, sleep and stress tools",
     "Rosemary trial full text: actual preparation and frequency",

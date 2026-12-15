@@ -89,6 +89,9 @@ const LANGUAGE_OPTIONS: { id: LanguagePreference; labelKey: 'system' | 'en' | 'f
 ];
 
 /** Opened from the Today header. The root stack supplies the back button. */
+const QUIET_START_OPTIONS = ['20:00', '21:00', '22:00', '23:00'] as const;
+const QUIET_END_OPTIONS = ['05:00', '06:00', '07:00', '08:00'] as const;
+
 export default function ProfileScreen() {
   const router = useRouter();
   const theme = useTheme();
@@ -313,6 +316,34 @@ export default function ProfileScreen() {
             end: notificationSettings.quietHoursEnd,
           })}
         />
+        <Text variant="label" tone="secondary">
+          {t('profile.quietHoursStartLabel')}
+        </Text>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.s8 }}>
+          {QUIET_START_OPTIONS.map((time) => (
+            <Chip
+              key={time}
+              testID={`profile-quiet-start-${time}`}
+              label={time}
+              selected={notificationSettings.quietHoursStart === time}
+              onPress={() => updateNotificationSettings({ quietHoursStart: time })}
+            />
+          ))}
+        </View>
+        <Text variant="label" tone="secondary">
+          {t('profile.quietHoursEndLabel')}
+        </Text>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.s8 }}>
+          {QUIET_END_OPTIONS.map((time) => (
+            <Chip
+              key={time}
+              testID={`profile-quiet-end-${time}`}
+              label={time}
+              selected={notificationSettings.quietHoursEnd === time}
+              onPress={() => updateNotificationSettings({ quietHoursEnd: time })}
+            />
+          ))}
+        </View>
         <Chip
           testID="profile-daily-digest-toggle"
           label={t('profile.dailyDigest')}

@@ -1,6 +1,6 @@
 {
   "app": {
-    "name": "[APP_NAME]"
+    "name": "Norwood"
   },
   "common": {
     "notBuiltYet": "This part of the app is not built yet.",
@@ -216,6 +216,10 @@
       "habitDone": "Done: {{name}}",
       "treatmentLogged": "Logged: {{name}}",
       "undo": "Undo"
+    },
+    "doneToday": {
+      "title": "Done today",
+      "undoHint": "Tap to undo"
     }
   },
   "routine": {
@@ -694,7 +698,9 @@
       "subtitle": "All data is stored locally on this device in on-device SQLite.",
       "contentTitle": "Evidence database",
       "contentVersion": "Bundled version: {{version}}"
-    }
+    },
+    "quietHoursStartLabel": "Quiet hours start",
+    "quietHoursEndLabel": "Quiet hours end"
   },
   "lock": {
     "title": "App locked",
