@@ -42,6 +42,8 @@ export type TodayViewProps = {
   onOpenRoutine: (id: string) => void;
   /** Phase 3: opens or toggles a timeline item. Rows are not pressable without it. */
   onOpenTimelineItem?: (id: string) => void;
+  /** Rendered directly under the greeting, above the progress card. */
+  topSection?: ReactNode;
   /** Additional sections rendered below the massage routines card. */
   extraSections?: ReactNode;
 };
@@ -66,6 +68,7 @@ export function TodayView({
   onOpenProfile,
   onOpenRoutine,
   onOpenTimelineItem,
+  topSection,
   extraSections,
 }: TodayViewProps) {
   const theme = useTheme();
@@ -115,6 +118,8 @@ export function TodayView({
           {greetingText}
         </Text>
       </View>
+
+      {topSection}
 
       <SectionCard testID="today-progress-card" title={t('today.progress.title')}>
         <ProgressBar

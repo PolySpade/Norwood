@@ -1,4 +1,4 @@
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Modal, TextInput, View } from 'react-native';
@@ -15,6 +15,10 @@ import { listDatabaseHabitCatalog, type WashDaySlotId } from '@/features/habits/
 import { syncAppNotifications } from '@/features/habits/expoNotifications';
 import { parseMinutes } from '@/features/habits/reminders';
 import { calculateForgivingStreak } from '@/features/habits/streaks';
+import { openMission } from '@/features/missions/missionNavigation';
+import { MissionsCard } from '@/features/missions/MissionsCard';
+import type { Mission } from '@/features/missions/missionsLogic';
+import { useMissions } from '@/features/missions/useMissions';
 import { listMassageRoutines } from '@/features/routines/massageRoutineDetail';
 import { TodayView } from '@/features/today/TodayView';
 import {
@@ -73,6 +77,23 @@ export default function TodayScreen() {
   }, [habits, treatments, refillReminders, notificationSettings]);
 
   const [addHabitOpen, setAddHabitOpen] = useState(false);
+
+  // The "Add your first habit" mission opens this screen with `addHabit=1`.
+  const { addHabit: addHabitParam } = useLocalSearchParams<{ addHabit?: string }>();
+  const addHabitVisible = addHabitOpen || addHabitParam === '1';
+  const closeAddHabit = () => {
+    setAddHabitOpen(false);
+    if (addHabitParam !== undefined) router.setParams({ addHabit: undefined });
+  };
+
+  const missions = useMissions();
+  const handleOpenMission = (mission: Mission) => {
+    if (mission.action === 'add_habit') {
+      setAddHabitOpen(true);
+    } else if (mission.action !== 'today') {
+      openMission(router, mission);
+    }
+  };
   const [customHabitName, setCustomHabitName] = useState('');
   const [customHabitTime, setCustomHabitTime] = useState('09:00');
 
@@ -194,6 +215,15 @@ export default function TodayScreen() {
         onOpenProfile={() => router.push('/profile')}
         onOpenRoutine={(id) => router.push({ pathname: '/routine/[id]', params: { id } })}
         onOpenTimelineItem={handleOpenTimelineItem}
+        topSection={
+          // Missions, level and this week's active days
+          <MissionsCard
+            summary={missions.summary}
+            week={missions.week}
+            onOpenMission={handleOpenMission}
+            onOpenAll={() => router.push('/missions')}
+          />
+        }
         extraSections={
           <View style={{ gap: theme.layout.cardGap }}>
             {/* Habits & forgiving streak */}
@@ -301,7 +331,7 @@ export default function TodayScreen() {
         }
       />
 
-      <Modal visible={addHabitOpen} animationType="slide" onRequestClose={() => setAddHabitOpen(false)}>
+      <Modal visible={addHabitVisible} animationType="slide" onRequestClose={closeAddHabit}>
         <Screen testID="add-habit-modal" edges={['top', 'left', 'right', 'bottom']}>
           <Text variant="title">{t('today.habits.addHabit')}</Text>
 
@@ -346,7 +376,7 @@ export default function TodayScreen() {
                   reminderEnabled: true,
                 });
                 setCustomHabitName('');
-                setAddHabitOpen(false);
+                closeAddHabit();
               }}
             />
           </SectionCard>
@@ -370,7 +400,7 @@ export default function TodayScreen() {
                           reminderEnabled: true,
                         });
                       }
-                      setAddHabitOpen(false);
+                      closeAddHabit();
                     }}
                   />
                 );
@@ -381,7 +411,7 @@ export default function TodayScreen() {
           <PillButton
             variant="secondary"
             label={t('common.close')}
-            onPress={() => setAddHabitOpen(false)}
+            onPress={() => closeAddHabit()}
           />
         </Screen>
       </Modal>

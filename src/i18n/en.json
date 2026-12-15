@@ -382,7 +382,11 @@
       "overdueDays": "Overdue by {{days}} days",
       "dueInDays": "Due in {{days}} days",
       "restockedToday": "Restocked date updated to today."
-    }
+    },
+    "pendingTitle": "From your setup",
+    "pendingBody": "You said you already use these. Set up a reminder for each one.",
+    "savedNotice": "Saved {{name}}.",
+    "openList": "Open treatments"
   },
   "calm": {
     "title": "Calm",
@@ -591,7 +595,7 @@
       "title": "Visit preparation checklist",
       "subtitle": "Points from your logs and evidence notes to mention at a clinic visit.",
       "empty": "No visit reminders triggered from your current logs.",
-      "finasteridePsaTitle": "Finasteride and PSA blood tests",
+      "finasteridePsaTitle": "Your medicine and PSA blood tests",
       "biotinLabTitle": "Biotin and lab test results",
       "persistentScalpTitle": "Ongoing scalp or shedding notes",
       "screenerTitle": "Onboarding check items",
@@ -774,6 +778,100 @@
       "s6Desc": "The hair bridge has thinned away so the front and crown areas merge into a single region.",
       "s7Title": "Norwood VII",
       "s7Desc": "Most advanced stage on the scale, leaving a narrower horseshoe band of hair around the sides and lower back."
+    }
+  },
+  "missions": {
+    "title": "Missions",
+    "todayTitle": "Today's missions",
+    "seeAll": "All missions and badges",
+    "dailyCount": "{{done}} of {{total}} done today",
+    "allDone": "Everything is done for now. Nice and steady.",
+    "level": "Level {{level}}",
+    "pointsToNext": "{{points}} points to level {{next}}",
+    "maxLevel": "Top level reached",
+    "totalPoints": "{{points}} points",
+    "pointsToday": "+{{points}} today",
+    "points": "+{{points}} pts",
+    "progress": "{{done}} of {{target}}",
+    "done": "Done",
+    "note": "Missions are optional and nothing is lost by skipping one. Points come from routines, check-ins, breathing and photos. Medicines never earn points.",
+    "levelNames": {
+      "1": "Starting out",
+      "2": "Settling in",
+      "3": "Finding a rhythm",
+      "4": "Steady",
+      "5": "Consistent",
+      "6": "Committed",
+      "7": "Dedicated",
+      "8": "Seasoned",
+      "9": "Rock solid",
+      "10": "Routine master"
+    },
+    "groups": {
+      "daily": "Today",
+      "weekly": "This week",
+      "monthly": "This month",
+      "journey": "Getting set up"
+    },
+    "names": {
+      "daily_routines": "Finish today's routines",
+      "daily_massage": "Do a scalp massage",
+      "daily_checkin": "Check in morning and evening",
+      "daily_breathing": "Take a breathing break",
+      "weekly_massage": "Three massage sessions",
+      "weekly_active_days": "Show up on five days",
+      "weekly_checkins": "Check in on four days",
+      "monthly_photos": "Take this month's photos",
+      "journey_assessment": "Do the hairline self-check",
+      "journey_first_habit": "Add your first habit",
+      "journey_first_massage": "Try a guided massage",
+      "journey_first_breathing": "Try paced breathing",
+      "journey_first_photos": "Take your baseline photos",
+      "journey_treatment_setup": "Set up reminders for the treatments you picked"
+    },
+    "hints": {
+      "daily_routines": "Tick off what you planned for today.",
+      "daily_massage": "Pick any guided routine.",
+      "daily_checkin": "Log your sleep, then your stress.",
+      "daily_breathing": "A few minutes of paced breathing.",
+      "weekly_massage": "Any three sessions, Monday to Sunday.",
+      "weekly_active_days": "Any logged activity counts for the day.",
+      "weekly_checkins": "A sleep or stress check-in counts.",
+      "monthly_photos": "Matched photos are the clearest record over time.",
+      "journey_assessment": "Three quick steps with diagrams.",
+      "journey_first_habit": "Pick one from the library or write your own.",
+      "journey_first_massage": "The player guides each zone and step.",
+      "journey_first_breathing": "Set your own pace on the Calm tab.",
+      "journey_first_photos": "A starting point to compare against later.",
+      "journey_treatment_setup": "Reminder only. Follow your label or your doctor."
+    },
+    "week": {
+      "activeDays_one": "{{count}} active day this week",
+      "activeDays_other": "{{count}} active days this week"
+    },
+    "badges": {
+      "title": "Badges",
+      "earned": "Earned",
+      "count": "{{earned}} of {{total}} earned",
+      "names": {
+        "assessment_done": "Self-check saved",
+        "first_massage": "First massage",
+        "massage_10": "10 massages",
+        "massage_50": "50 massages",
+        "checkins_10": "10 check-ins",
+        "checkins_50": "50 check-ins",
+        "breathing_10": "10 breathing breaks",
+        "photos_first": "Baseline photos",
+        "photos_3": "3 photo sessions",
+        "active_days_7": "7 active days",
+        "active_days_30": "30 active days",
+        "active_days_100": "100 active days"
+      }
+    },
+    "celebrate": {
+      "mission": "Mission complete",
+      "badge": "Badge earned",
+      "level": "Level {{level}} reached"
     }
   }
 }

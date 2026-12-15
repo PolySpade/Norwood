@@ -42,23 +42,29 @@ export interface VisitPrepInput {
   photoSessions: readonly { localDate: string }[];
 }
 
+/** Presets whose label says the medicine changes PSA blood test results. */
+const PSA_PRESET_IDS: readonly string[] = [
+  'finasteride',
+  'oral_finasteride',
+  'finasteride_topical',
+  'dutasteride',
+];
+
 export function buildVisitPrepChecklist(
   input: VisitPrepInput,
   doc: ContentDocument = getContent()
 ): VisitPrepItem[] {
   const items: VisitPrepItem[] = [];
 
-  // 1. Active finasteride -> PSA blood-test reminder from treatment_presets label_facts
-  const hasActiveFinasteride = input.treatments.some(
-    (t) =>
-      (t.presetId === 'finasteride' || t.presetId === 'oral_finasteride') &&
-      !t.paused &&
-      t.endedAt === null
+  // 1. Active finasteride or dutasteride -> PSA blood-test reminder from that
+  //    preset's treatment_presets label_facts
+  const activePsaTreatment = input.treatments.find(
+    (t) => PSA_PRESET_IDS.includes(t.presetId) && !t.paused && t.endedAt === null
   );
-  if (hasActiveFinasteride && !isEntryHidden(doc.treatment_presets)) {
-    const finPreset =
-      doc.treatment_presets.presets.find((p) => p.id === 'oral_finasteride') ??
-      doc.treatment_presets.presets.find((p) => p.id === 'finasteride');
+  if (activePsaTreatment && !isEntryHidden(doc.treatment_presets)) {
+    const finPreset = doc.treatment_presets.presets.find(
+      (p) => p.id === activePsaTreatment.presetId
+    );
     if (finPreset && !isFieldHidden(finPreset, 'label_facts')) {
       const psaSentence = finPreset.label_facts.find((fact) => /PSA/i.test(fact));
       if (psaSentence) {

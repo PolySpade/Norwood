@@ -1,8 +1,8 @@
 {
   "meta": {
     "title": "Hair, scalp and stress evidence database",
-    "version": "1.0.0",
-    "compiled": "2026-11-27",
+    "version": "1.1.0",
+    "compiled": "2026-12-15",
     "status": "DRAFT - must be reviewed by a licensed dermatologist before public release",
     "purpose": "Single source of truth for the in-app Evidence Guide, routine templates and safety prompts. The app must never show a health claim that is not in this file.",
     "grade_scale": {
@@ -250,8 +250,8 @@
       "applies_to": [
         "aga"
       ],
-      "what_studies_found": "Network meta-analyses of randomized trials show it increases hair counts versus placebo. Among over-the-counter topicals for men, 5% applied twice daily ranked most effective.",
-      "limitations": "Benefit depends on continued use; one analysis found some regrowth was lost over time. Scalp irritation is possible. Effects are reversible: hair gained is expected to be lost if treatment stops.",
+      "what_studies_found": "Network meta-analyses of randomized trials show it increases hair counts versus placebo. Among over-the-counter topicals for men, 5% applied twice daily ranked most effective. In women, a Cochrane review of placebo-controlled trials found more reported moderate-to-marked regrowth and higher hair counts with minoxidil than with placebo, with no clear difference between 2% and 5%.",
+      "limitations": "Benefit depends on continued use; one analysis found some regrowth was lost over time. Scalp irritation is possible. Effects are reversible: hair gained is expected to be lost if treatment stops. Most of the trials in women were not at low risk of bias, and the 5% solution caused more itching, irritation and unwanted hair growth than 2%.",
       "trackable_as_habit": true,
       "requires_clinician": false,
       "app_note": "Tell users to read the product label and ask a pharmacist or doctor before starting.",
@@ -260,7 +260,9 @@
         "https://www.mdpi.com/1422-0067/26/16/7920",
         "https://pmc.ncbi.nlm.nih.gov/articles/PMC9900126/",
         "https://tressless.com/learn/minoxidil",
-        "https://pubmed.ncbi.nlm.nih.gov/31496654"
+        "https://pubmed.ncbi.nlm.nih.gov/31496654",
+        "https://pubmed.ncbi.nlm.nih.gov/27225981",
+        "https://pubmed.ncbi.nlm.nih.gov/15034503"
       ]
     },
     {
@@ -272,8 +274,8 @@
       "applies_to": [
         "aga"
       ],
-      "what_studies_found": "A network meta-analysis of 23 trials in men ranked oral dutasteride as most likely the most effective of the drugs compared, followed by oral finasteride.",
-      "limitations": "Trial evidence is mainly in men. In the registration trials of 1 mg finasteride, sexual side effects were reported by 3.8% of men versus 2.1% on placebo. A JAMA Dermatology meta-analysis of 34 trials judged the safety reporting limited and of poor quality, so true rates are uncertain, and persistent symptoms after stopping have been reported. Not suitable for everyone; a doctor's decision.",
+      "what_studies_found": "A network meta-analysis of 23 trials in men ranked oral dutasteride as most likely the most effective of the drugs compared, followed by oral finasteride. In a 24-week trial of 917 men, hair count rose more with dutasteride than with finasteride or placebo.",
+      "limitations": "Trial evidence is mainly in men. In the registration trials of 1 mg finasteride, sexual side effects were reported by 3.8% of men versus 2.1% on placebo. A JAMA Dermatology meta-analysis of 34 trials judged the safety reporting limited and of poor quality, so true rates are uncertain, and persistent symptoms after stopping have been reported. Not suitable for everyone; a doctor's decision. The key dutasteride trials lasted about six months, and a pooled analysis could not pin down its rate of sexual side effects precisely. Dutasteride is approved for male pattern hair loss in only a few countries, such as Japan and South Korea. In postmenopausal women, a one-year trial of finasteride found no difference from placebo.",
       "trackable_as_habit": true,
       "requires_clinician": true,
       "app_note": "The app may let users log a prescribed medicine as a habit. It must not suggest starting one, compare doses, or link to sellers.",
@@ -282,7 +284,10 @@
         "https://jamanetwork.com/journals/jama/fullarticle/2788258",
         "https://pmc.ncbi.nlm.nih.gov/articles/PMC6369643/table/T1",
         "https://jamanetwork.com/journals/jamadermatology/fullarticle/2212246",
-        "https://pmc.ncbi.nlm.nih.gov/articles/PMC5264352"
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC5264352",
+        "https://pubmed.ncbi.nlm.nih.gov/24411083",
+        "https://pubmed.ncbi.nlm.nih.gov/30206635",
+        "https://pubmed.ncbi.nlm.nih.gov/11050579"
       ]
     },
     {
@@ -294,14 +299,58 @@
       "applies_to": [
         "aga"
       ],
-      "what_studies_found": "Included in network meta-analyses alongside topical minoxidil and the 5-alpha reductase inhibitors, with effects on hair count.",
-      "limitations": "The 2022 JAMA Dermatology authors noted a lack of controlled trials of oral minoxidil in male pattern hair loss at that time. It is a blood pressure medicine and needs medical supervision. A November 2026 review found cardiovascular events were uncommon with no consistent excess risk, but higher than with topical minoxidil, and women appeared more susceptible.",
+      "what_studies_found": "Included in network meta-analyses alongside topical minoxidil and the 5-alpha reductase inhibitors, with effects on hair count. In a 24-week trial of 90 men, a daily tablet was not shown to work better than 5% topical minoxidil used twice a day, and a pooled analysis of four randomized trials found no difference in hair density between the tablet and the topical.",
+      "limitations": "The 2022 JAMA Dermatology authors noted a lack of controlled trials of oral minoxidil in male pattern hair loss at that time. It is a blood pressure medicine and needs medical supervision. A November 2026 review found cardiovascular events were uncommon with no consistent excess risk, but higher than with topical minoxidil, and women appeared more susceptible. The head-to-head trials were small and short, with no placebo group. Extra body or facial hair was the most common side effect: 15% in a review of 1,404 patients, and about half of the men on the tablet in the 90-man trial. Use for hair loss is off-label.",
       "trackable_as_habit": true,
       "requires_clinician": true,
       "sources": [
         "https://jamanetwork.com/journals/jama/fullarticle/2788258",
         "https://ajmc.com/view/meta-analysis-describes-relative-efficacy-of-common-treatments-for-androgenetic-alopecia",
-        "https://pubmed.ncbi.nlm.nih.gov/43021429"
+        "https://pubmed.ncbi.nlm.nih.gov/43021429",
+        "https://pubmed.ncbi.nlm.nih.gov/38598226",
+        "https://pubmed.ncbi.nlm.nih.gov/39425514",
+        "https://pubmed.ncbi.nlm.nih.gov/33639244"
+      ]
+    },
+    {
+      "id": "finasteride_topical",
+      "name": "Topical finasteride (scalp spray)",
+      "category": "medicine",
+      "access": "Prescription only; licensed in some European countries",
+      "grade": "B",
+      "applies_to": [
+        "aga"
+      ],
+      "what_studies_found": "In one 24-week randomized trial of 458 men, hair count in a target area rose more with a finasteride scalp spray than with placebo, and the change was numerically similar to oral finasteride. Blood levels of finasteride were more than 100 times lower with the spray, and the hormone DHT fell less than with the tablet.",
+      "limitations": "The main evidence is a single 24-week trial in men that about 30% of participants did not complete, and several of its authors worked for the manufacturer. The spray still lowered DHT in the blood by about a third, so exposure in the body is reduced, not absent. Earlier studies were few and preliminary. It is not licensed in every country.",
+      "trackable_as_habit": true,
+      "requires_clinician": true,
+      "app_note": "The app may let users log a prescribed medicine as a habit. It must not suggest starting one, compare doses, or link to sellers.",
+      "sources": [
+        "https://pubmed.ncbi.nlm.nih.gov/34634163",
+        "https://pubmed.ncbi.nlm.nih.gov/29601622",
+        "https://agence-prd.ansm.sante.fr/php/ecodex/rcp/R0422737.htm"
+      ]
+    },
+    {
+      "id": "spironolactone",
+      "name": "Spironolactone (female pattern hair loss)",
+      "category": "medicine",
+      "access": "Prescription only; use for hair loss is off-label",
+      "grade": "C",
+      "applies_to": [
+        "aga"
+      ],
+      "what_studies_found": "A pooled analysis of trials and observational studies in women reported improved hair loss in about 57%, more often when spironolactone was combined with another therapy. In a small placebo-controlled trial in which all 48 women also used topical minoxidil, the difference in hair count was not statistically significant, though more women on spironolactone had moderate-to-marked improvement on photographs.",
+      "limitations": "Most of the evidence is observational, results varied widely between studies, and about 38% of women saw little or no change. Menstrual irregularity was common, affecting 37.5% of women on it in the small trial. It has been studied mainly in women, its label warns against use in pregnancy, and it can raise potassium in the blood.",
+      "trackable_as_habit": true,
+      "requires_clinician": true,
+      "app_note": "The app may let users log a prescribed medicine as a habit. It must not suggest starting one, compare doses, or link to sellers.",
+      "sources": [
+        "https://pubmed.ncbi.nlm.nih.gov/37719557",
+        "https://pubmed.ncbi.nlm.nih.gov/36923692",
+        "https://pubmed.ncbi.nlm.nih.gov/40978669",
+        "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=0fed2822-3a03-4b64-9857-c682fcd462bc"
       ]
     },
     {
@@ -503,19 +552,30 @@
           "Continued use is needed, or hair loss will begin again.",
           "Men's 5% solution labels describe it for the top of the scalp (vertex), not a receding hairline.",
           "Labels say not to use it if hair loss is sudden or patchy, if you don't know the cause, or if you are under 18.",
-          "Use the product made for you: some labels are for men only."
+          "Use the product made for you: some labels are for men only.",
+          "Men's 5% foam labels direct half a capful twice a day; the women's 5% foam label directs half a capful once a day.",
+          "The women's 5% foam label says results may occur at 3 months of once-daily use, and some women need at least 6 months.",
+          "Women's labels say not to use it for hair loss associated with childbirth.",
+          "Labels say it may be harmful if used when pregnant or breastfeeding.",
+          "Labels say to ask a doctor before use if you have heart disease.",
+          "Labels say not to use it if the scalp is red, inflamed, infected, irritated or painful, or with other medicines on the scalp."
         ],
         "stop_and_see_doctor": [
           "Chest pain, rapid heartbeat, faintness or dizziness",
           "Sudden, unexplained weight gain",
-          "Scalp irritation that continues"
+          "Scalp irritation that continues",
+          "Swelling of the hands or feet",
+          "Unwanted facial hair growth"
         ],
         "tracking": "Doses taken per day, adherence %, a 4-month progress checkpoint that prompts a photo session",
         "sources": [
           "https://www.accessdata.fda.gov/drugsatfda_docs/label/2015/020834orig1s014lbl.pdf",
           "https://drugs.com/otc/223678/nioxin-hair-regrowth-treatment-extra-strength-for-men.html",
           "https://assets.hpra.ie/products/Human/35648/Licence_PA22753-001-001_05092025113826.pdf",
-          "https://www.medicines.org.uk/emc/product/100306/pil"
+          "https://www.medicines.org.uk/emc/product/100306/pil",
+          "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=1b5e2860-6855-4a65-8bbc-e064172a1adf",
+          "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=4d328537-b7f5-43cc-9837-c5a0c6c390f8",
+          "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=8bf0000c-95f3-4a4d-830b-f5ac1539823d"
         ]
       },
       {
@@ -567,22 +627,175 @@
           "Daily use for three months or more is generally needed before any benefit is seen.",
           "Benefit lasts only with continued use; stopping reverses the effect within 12 months.",
           "Labelled for men only. Women who are or may be pregnant should not handle crushed or broken tablets.",
-          "It lowers PSA blood test values, so tell any doctor ordering a PSA test that you take it."
+          "It lowers PSA blood test values, so tell any doctor ordering a PSA test that you take it.",
+          "If a tablet is forgotten, do not take an extra one; take the next tablet as usual.",
+          "Taking it more than once a day will not make it work faster or better.",
+          "The label says it is not known whether it works for a receding hairline at the temples.",
+          "The most common side effects on the label are a lower sex drive, trouble getting or keeping an erection, and less semen.",
+          "The label also lists reports of depression, suicidal thoughts, and sexual side effects that continued after stopping.",
+          "If a pregnant woman touches a crushed or broken tablet, the label says to wash the area right away with soap and water."
         ],
         "stop_and_see_doctor": [
           "Any side effect that worries you: log it and contact your prescriber",
-          "Breast changes such as lumps, pain or discharge"
+          "Breast changes such as lumps, pain or discharge",
+          "Low mood, depression or thoughts of suicide",
+          "Swelling of the lips, face, tongue or throat, hives or difficulty breathing"
         ],
         "stop_and_see_doctor_needs_review": true,
         "tracking": "Daily taken/missed, side-effect log shortcut, a 3-month and 12-month photo checkpoint",
         "sources": [
           "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=291a2037-2b4f-a2fe-e063-6294a90a1e9a",
-          "https://www.drugs.com/pro/propecia.html"
+          "https://www.drugs.com/pro/propecia.html",
+          "https://www.medicines.org.uk/emc/product/2194/pil"
+        ]
+      },
+      {
+        "id": "finasteride_topical",
+        "name": "Finasteride scalp spray (prescription)",
+        "intervention": "finasteride_topical",
+        "gate": "User must confirm 'A doctor prescribed this for me'. Never offered to users who selected female or under 18. No dose field.",
+        "default_schedule": "Once daily reminder at a time the user picks",
+        "steps": [
+          {
+            "label": "Make sure your hair and scalp are completely dry"
+          },
+          {
+            "label": "Apply as your doctor prescribed to the thinning areas of the scalp"
+          },
+          {
+            "label": "Let it dry before your scalp touches a pillow, hat or helmet"
+          }
+        ],
+        "label_facts": [
+          "The French product leaflet describes it for men aged 18 to 41 with mild to moderate male pattern hair loss, applied once a day to the thinning areas of the scalp.",
+          "The prescriber sets the number of sprays, and the leaflet states a daily maximum that should not be exceeded.",
+          "In general, 3 to 6 months of once-daily use are needed before signs of hair growth are expected.",
+          "If use stops, the effect starts to reverse within 6 months, with a return to the starting state at 9 to 12 months.",
+          "Apply to completely dry hair and scalp, and do not wash the scalp for at least 6 hours afterwards.",
+          "Not for women, children or adolescents. Avoid contact between the treated area and a woman who is or may become pregnant; if contact happens, she should wash the area promptly and thoroughly.",
+          "Keep the treated scalp away from pillows, helmets and hats until the solution has dried.",
+          "If an application is missed, do not apply a double amount to make up for it.",
+          "It can affect how PSA blood test results are read, so tell any doctor ordering a PSA test that you use it.",
+          "Do not apply it to an inflamed, infected or irritated scalp, or with other products on the same area. The product is flammable."
+        ],
+        "stop_and_see_doctor": [
+          "Breast changes such as lumps, pain, enlargement or nipple discharge",
+          "Low mood, depression or thoughts of suicide",
+          "Any side effect that worries you: log it and contact your prescriber"
+        ],
+        "tracking": "Daily applied/missed, side-effect log shortcut",
+        "sources": [
+          "https://agence-prd.ansm.sante.fr/php/ecodex/notice/N0422737.htm",
+          "https://agence-prd.ansm.sante.fr/php/ecodex/rcp/R0422737.htm"
+        ]
+      },
+      {
+        "id": "dutasteride",
+        "name": "Dutasteride (prescription)",
+        "intervention": "five_ari_oral",
+        "gate": "User must confirm 'A doctor prescribed this for me'. Never offered to users who selected female or under 18. No dose field.",
+        "default_schedule": "Once daily reminder at a time the user picks",
+        "steps": [
+          {
+            "label": "Take as your doctor prescribed"
+          }
+        ],
+        "label_facts": [
+          "The US label is for an enlarged prostate (BPH) in men. It is approved for male pattern hair loss in Japan and South Korea, so use for hair loss is off-label in many countries.",
+          "Taken once a day, with or without food.",
+          "Swallow capsules whole. Do not crush, chew or open them, because the contents may irritate the lips, mouth or throat.",
+          "If a dose is missed, the label says it may be taken later that day; do not take two doses the next day.",
+          "Labelled for men only. Women who are or may be pregnant should not handle the capsules; if skin touches a leaking capsule, wash the area right away with soap and water.",
+          "Do not donate blood while taking it or for 6 months after stopping.",
+          "It lowers PSA blood test values, so tell any doctor ordering a PSA test that you take it.",
+          "The label says it can reduce sperm count, semen volume and sperm movement; its effect on male fertility is not known.",
+          "The label lists trouble getting or keeping an erection, a lower sex drive and ejaculation problems, and says some of these may continue after stopping."
+        ],
+        "stop_and_see_doctor": [
+          "Swelling of the face, tongue or throat, or skin peeling: get medical help right away",
+          "Breast lumps or nipple discharge",
+          "Any side effect that worries you: log it and contact your prescriber"
+        ],
+        "tracking": "Daily taken/missed, side-effect log shortcut",
+        "sources": [
+          "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=960797b3-09b1-4d6a-8ece-8b5d918e93e4",
+          "https://www.pmda.go.jp/files/000245812.pdf"
+        ]
+      },
+      {
+        "id": "minoxidil_oral",
+        "name": "Oral minoxidil (prescription)",
+        "intervention": "minoxidil_oral",
+        "gate": "User must confirm 'A doctor prescribed this for me'. Not offered under 18. No dose field.",
+        "default_schedule": "Once daily reminder at a time the user picks",
+        "steps": [
+          {
+            "label": "Take as your doctor prescribed"
+          }
+        ],
+        "label_facts": [
+          "The tablet label is only for severe high blood pressure that other medicines have not controlled. Low-dose use for hair loss is off-label.",
+          "The label warns that it can cause serious heart-related side effects, including fluid around the heart, and must be taken under close medical supervision.",
+          "The label says not to skip doses. If one is forgotten, wait until the next dose is due and continue the regular schedule.",
+          "Do not stop taking it without checking with your doctor.",
+          "At blood-pressure doses, about 8 in 10 patients noticed fine body hair growing darker or longer, starting about 3 to 6 weeks in. The label says this goes away within 1 to 6 months of stopping.",
+          "The label asks patients to count their resting pulse and to weigh themselves daily.",
+          "Safe use in pregnancy has not been established; tell your doctor if you are pregnant or planning a pregnancy.",
+          "Alcohol can make its side effects worse."
+        ],
+        "stop_and_see_doctor": [
+          "Resting pulse 20 or more beats a minute above your normal",
+          "Quick weight gain of five pounds or more, or swelling or puffiness of the face, hands, ankles or stomach area",
+          "Increased difficulty breathing, especially when lying down",
+          "New or worse pain in the chest, arm or shoulder, or signs of severe indigestion",
+          "Dizziness, lightheadedness or fainting"
+        ],
+        "tracking": "Daily taken/missed, side-effect log shortcut",
+        "sources": [
+          "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=ab30461c-f8c8-409d-9e24-d58ed8a34873",
+          "https://medlineplus.gov/druginfo/meds/a682608.html",
+          "https://pmc.ncbi.nlm.nih.gov/articles/PMC11942662/"
+        ]
+      },
+      {
+        "id": "spironolactone",
+        "name": "Spironolactone (prescription)",
+        "intervention": "spironolactone",
+        "gate": "User must confirm 'A doctor prescribed this for me'. Not offered under 18. No dose field.",
+        "default_schedule": "Once daily reminder at a time the user picks",
+        "steps": [
+          {
+            "label": "Take as your doctor prescribed"
+          }
+        ],
+        "label_facts": [
+          "The US label is for heart failure, high blood pressure, fluid retention and primary hyperaldosteronism. Use for hair loss is off-label.",
+          "It can be taken with or without food, but in the same way each time.",
+          "It can raise potassium in the blood. The label advises avoiding potassium supplements, salt substitutes and foods high in potassium, and calls for potassium blood tests.",
+          "The label lists medicines that can raise potassium further, including ACE inhibitors and anti-inflammatory painkillers (NSAIDs).",
+          "The label says to avoid it in pregnancy because of a potential risk to a male fetus. If you become pregnant, call your doctor.",
+          "The label lists breast enlargement in men, irregular or missed periods, and breast or nipple pain.",
+          "If a dose is missed, take it when you remember unless the next dose is almost due; do not take a double dose.",
+          "Before any laboratory test, tell the doctor and laboratory staff that you take it."
+        ],
+        "stop_and_see_doctor": [
+          "Muscle weakness, pain or cramps",
+          "Changes in heartbeat",
+          "Pain, burning, numbness or tingling in the hands or feet",
+          "Confusion, extreme tiredness or fainting",
+          "Yellowing of the skin or eyes",
+          "Rash, hives, or difficulty breathing or swallowing",
+          "Decreased urination"
+        ],
+        "tracking": "Daily taken/missed, side-effect log shortcut",
+        "sources": [
+          "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=0fed2822-3a03-4b64-9857-c682fcd462bc",
+          "https://medlineplus.gov/druginfo/meds/a682627.html"
         ]
       },
       {
         "id": "other_prescription",
-        "name": "Other prescribed treatment (for example dutasteride or oral minoxidil)",
+        "name": "Other prescribed treatment",
         "gate": "Same prescription confirmation",
         "steps": [
           {
@@ -1742,8 +1955,7 @@
     "Collagen and other popular hair supplements",
     "Trial evidence for shampoo product types by scalp type",
     "Caffeine and other 'anti-hair-loss' cosmetic shampoos",
-    "Which anti-dandruff actives are sold in the Philippines",
-    "Minoxidil foam and women's product label details"
+    "Which anti-dandruff actives are sold in the Philippines"
   ],
   "banned_copy": [
     "cure",

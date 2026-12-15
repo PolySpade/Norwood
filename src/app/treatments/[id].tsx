@@ -10,7 +10,7 @@ import { now, toLocalDate } from '@/db/helpers';
 import {
   evaluateKetoconazoleCourse,
   evaluateTreatmentCheckpoints,
-  getFinasteridePsaTip,
+  getPsaTip,
   getLinkedIntervention,
   getVisibleStopAndSeeDoctor,
   isMinoxidilSpacingTooClose,
@@ -28,6 +28,7 @@ import {
   Text,
 } from '@/ui/components';
 import { Check, ExternalLink, FileText, TriangleAlert } from '@/ui/icons';
+import { goBackOr } from '@/ui/navigation/backNavigation';
 import { useTheme } from '@/ui/theme';
 
 type TabKey = 'routine' | 'label' | 'evidence';
@@ -81,8 +82,7 @@ export default function TreatmentDetailScreen() {
     ? evaluateTreatmentCheckpoints(treatment.presetId, treatment.courseStartDate, today, content)
     : [];
 
-  const psaTip =
-    treatment?.presetId === 'finasteride' ? getFinasteridePsaTip(content) : null;
+  const psaTip = treatment ? getPsaTip(treatment.presetId, content) : null;
 
   // Auto-pause ketoconazole reminders once week 8 completes
   useEffect(() => {
@@ -95,7 +95,7 @@ export default function TreatmentDetailScreen() {
     return (
       <Screen>
         <Text variant="title">{t('routine.notFound.title')}</Text>
-        <PillButton label={t('common.back')} onPress={() => router.back()} />
+        <PillButton label={t('common.back')} onPress={() => goBackOr(router, '/treatments')} />
       </Screen>
     );
   }
@@ -271,7 +271,7 @@ export default function TreatmentDetailScreen() {
               label={t('treatments.stopTreatment')}
               onPress={() => {
                 stopTreatment(treatment.id);
-                router.back();
+                goBackOr(router, '/treatments');
               }}
             />
           </SectionCard>

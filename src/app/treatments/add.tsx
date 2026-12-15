@@ -9,6 +9,8 @@ import type { DayOfWeek, IntakeSchedule } from '@/db/schema';
 import {
   isValidKetoconazoleOtcWeekdays,
   listEligibleTreatmentPresets,
+  listPendingOnboardingPresets,
+  requiresPrescriptionConfirmation,
   shouldShowMinoxidilScreenerCard,
 } from '@/features/treatments/treatmentLogic';
 import {
@@ -43,6 +45,8 @@ export default function AddTreatmentScreen() {
   const isAdult = useAppStore((s) => s.onboarding.isAdult);
   const sex = useAppStore((s) => s.hairProfile.sex);
   const screenerTriggers = useAppStore((s) => s.onboarding.screenerTriggers);
+  const selectedInOnboarding = useAppStore((s) => s.onboarding.selectedTreatmentPresets);
+  const treatments = useAppStore((s) => s.treatments);
   const addTreatment = useAppStore((s) => s.addTreatment);
 
   // If onboarding wasn't completed yet, treat as adult only after user confirms age in onboarding.
@@ -52,7 +56,17 @@ export default function AddTreatmentScreen() {
     [eligibility, content]
   );
 
-  const [selectedPresetId, setSelectedPresetId] = useState<string | null>(null);
+  // Treatments ticked in onboarding that still have no reminder.
+  const pendingPresets = useMemo(
+    () => listPendingOnboardingPresets(selectedInOnboarding, treatments, eligibility, content),
+    [selectedInOnboarding, treatments, eligibility, content]
+  );
+
+  // Opens on the first treatment the user said they already use.
+  const [selectedPresetId, setSelectedPresetId] = useState<string | null>(
+    () => pendingPresets[0]?.id ?? null
+  );
+  const [savedName, setSavedName] = useState<string | null>(null);
   const [gateConfirmed, setGateConfirmed] = useState(false);
   const [variant, setVariant] = useState<'solution' | 'foam'>('solution');
   const [minoxFreq, setMinoxFreq] = useState<'once' | 'twice'>('twice');
@@ -119,19 +133,65 @@ export default function AddTreatmentScreen() {
       );
       return;
     }
-    router.replace({ pathname: '/treatments/[id]', params: { id: treatment.id } });
+    // More onboarding picks waiting: stay here and move on to the next one.
+    const nextPending = pendingPresets.find((p) => p.id !== selectedPresetId);
+    if (nextPending) {
+      setSavedName(treatment.name);
+      setSelectedPresetId(nextPending.id);
+      setGateConfirmed(false);
+      setCustomName('');
+      return;
+    }
+    // Leave the list beneath the new treatment, so Back goes list -> Today.
+    router.dismissTo('/treatments');
+    router.push({ pathname: '/treatments/[id]', params: { id: treatment.id } });
+  };
+
+  const pickPreset = (presetId: string, confirmed: boolean) => {
+    setSelectedPresetId(presetId);
+    setGateConfirmed(confirmed);
+    setErrorMsg(null);
+    setSavedName(null);
   };
 
   const needsPrescriptionGate =
-    selectedPresetId === 'finasteride' ||
-    selectedPresetId === 'other_prescription' ||
-    (selectedPresetId === 'ketoconazole_shampoo' && ketoStrength === '2_rx');
+    selectedPresetId !== null &&
+    requiresPrescriptionConfirmation(
+      selectedPresetId,
+      selectedPresetId === 'ketoconazole_shampoo' ? ketoStrength : null
+    );
   const needsLabelGate = selectedPresetId === 'minoxidil_topical';
 
   return (
     <Screen testID="treatments-add-screen" edges={['top', 'left', 'right', 'bottom']}>
       <Text variant="title">{t('treatments.addTitle')}</Text>
       <Text tone="secondary">{content.treatment_presets.global_rules[0]}</Text>
+
+      {savedName ? (
+        <Text testID="treatment-saved-notice" variant="caption" tone="accent">
+          {t('treatments.savedNotice', { name: savedName })}
+        </Text>
+      ) : null}
+
+      {pendingPresets.length > 0 ? (
+        <SectionCard testID="treatments-pending-card" title={t('treatments.pendingTitle')}>
+          <Text variant="caption" tone="secondary">
+            {t('treatments.pendingBody')}
+          </Text>
+          <View style={{ gap: theme.spacing.s8 }}>
+            {pendingPresets.map((preset) => (
+              <ListRow
+                key={preset.id}
+                testID={`pending-pick-${preset.id}`}
+                icon={Pill}
+                title={preset.name}
+                selected={selectedPresetId === preset.id}
+                onPress={() => pickPreset(preset.id, false)}
+              />
+            ))}
+          </View>
+        </SectionCard>
+      ) : null}
 
       <SectionCard>
         <View style={{ gap: theme.spacing.s8 }}>
@@ -141,11 +201,7 @@ export default function AddTreatmentScreen() {
               testID={`preset-pick-${preset.id}`}
               icon={selectedPresetId === preset.id ? Check : Pill}
               title={preset.name}
-              onPress={() => {
-                setSelectedPresetId(preset.id);
-                setGateConfirmed(false);
-                setErrorMsg(null);
-              }}
+              onPress={() => pickPreset(preset.id, false)}
             />
           ))}
         </View>
@@ -166,11 +222,7 @@ export default function AddTreatmentScreen() {
               testID={`preset-pick-${id}`}
               icon={selectedPresetId === id ? Check : Pill}
               title={label}
-              onPress={() => {
-                setSelectedPresetId(id);
-                setGateConfirmed(true);
-                setErrorMsg(null);
-              }}
+              onPress={() => pickPreset(id, true)}
             />
           ))}
         </View>

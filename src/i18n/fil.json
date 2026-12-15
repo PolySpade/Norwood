@@ -382,7 +382,11 @@
       "overdueDays": "Lampas na nang {{days}} araw",
       "dueInDays": "Nakatakda sa loob ng {{days}} araw",
       "restockedToday": "Na-update sa ngayon ang petsa ng huling restock."
-    }
+    },
+    "pendingTitle": "Mula sa iyong setup",
+    "pendingBody": "Sinabi mong ginagamit mo na ang mga ito. Mag-set up ng paalala para sa bawat isa.",
+    "savedNotice": "Na-save ang {{name}}.",
+    "openList": "Buksan ang mga treatment"
   },
   "calm": {
     "title": "Kalma",
@@ -591,7 +595,7 @@
       "title": "Checklist sa paghahanda ng pagbisita",
       "subtitle": "Mga punto mula sa iyong mga tala at tala sa ebidensya na maaaring banggitin sa pagbisita sa klinika.",
       "empty": "Walang paalala sa pagbisita na lumabas mula sa iyong mga kasalukuyang tala.",
-      "finasteridePsaTitle": "Finasteride at mga PSA blood test",
+      "finasteridePsaTitle": "Ang iyong gamot at mga PSA blood test",
       "biotinLabTitle": "Biotin at mga resulta ng lab test",
       "persistentScalpTitle": "Mga nagpapatuloy na tala sa anit o paglalagas",
       "screenerTitle": "Mga item mula sa pagsusuri sa onboarding",
@@ -774,6 +778,100 @@
       "s6Desc": "Numipis na ang tulay ng buhok kaya nagsanib ang harap at tuktok sa iisang bahagi.",
       "s7Title": "Norwood VII",
       "s7Desc": "Pinaka-advanced na yugto sa scale, na may natitirang mas makitid na hugis-horseshoe na hanay ng buhok sa mga gilid at ibabang likod."
+    }
+  },
+  "missions": {
+    "title": "Mga misyon",
+    "todayTitle": "Mga misyon ngayong araw",
+    "seeAll": "Lahat ng misyon at badge",
+    "dailyCount": "{{done}} sa {{total}} ang tapos ngayong araw",
+    "allDone": "Tapos na ang lahat sa ngayon. Tuloy-tuloy lang.",
+    "level": "Level {{level}}",
+    "pointsToNext": "{{points}} puntos bago ang level {{next}}",
+    "maxLevel": "Naabot na ang pinakamataas na level",
+    "totalPoints": "{{points}} puntos",
+    "pointsToday": "+{{points}} ngayong araw",
+    "points": "+{{points}} pts",
+    "progress": "{{done}} sa {{target}}",
+    "done": "Tapos",
+    "note": "Opsyonal ang mga misyon at walang mawawala kung lalaktawan mo ang isa. Nanggagaling ang puntos sa mga routine, check-in, paghinga at litrato. Hindi kailanman nagbibigay ng puntos ang mga gamot.",
+    "levelNames": {
+      "1": "Nagsisimula",
+      "2": "Nasasanay na",
+      "3": "Nakakahanap ng ritmo",
+      "4": "Matatag",
+      "5": "Tuloy-tuloy",
+      "6": "Determinado",
+      "7": "Dedikado",
+      "8": "Sanay na",
+      "9": "Matibay",
+      "10": "Dalubhasa sa routine"
+    },
+    "groups": {
+      "daily": "Ngayong araw",
+      "weekly": "Ngayong linggo",
+      "monthly": "Ngayong buwan",
+      "journey": "Pagsisimula"
+    },
+    "names": {
+      "daily_routines": "Tapusin ang mga routine ngayong araw",
+      "daily_massage": "Mag-scalp massage",
+      "daily_checkin": "Mag-check-in sa umaga at gabi",
+      "daily_breathing": "Mag-breathing break",
+      "weekly_massage": "Tatlong massage session",
+      "weekly_active_days": "Maging aktibo sa limang araw",
+      "weekly_checkins": "Mag-check-in sa apat na araw",
+      "monthly_photos": "Kunan ang mga litrato ngayong buwan",
+      "journey_assessment": "Gawin ang sariling pagsusuri ng hairline",
+      "journey_first_habit": "Idagdag ang una mong habit",
+      "journey_first_massage": "Subukan ang guided massage",
+      "journey_first_breathing": "Subukan ang paced breathing",
+      "journey_first_photos": "Kunan ang iyong baseline na mga litrato",
+      "journey_treatment_setup": "I-set up ang mga paalala para sa mga treatment na pinili mo"
+    },
+    "hints": {
+      "daily_routines": "I-tick ang mga plinano mo para sa araw na ito.",
+      "daily_massage": "Pumili ng alinmang guided routine.",
+      "daily_checkin": "I-log ang tulog mo, pagkatapos ang stress mo.",
+      "daily_breathing": "Ilang minuto ng paced breathing.",
+      "weekly_massage": "Alinmang tatlong session, Lunes hanggang Linggo.",
+      "weekly_active_days": "Bilang na ang anumang na-log na aktibidad sa araw.",
+      "weekly_checkins": "Bilang na ang check-in sa tulog o stress.",
+      "monthly_photos": "Ang magkakatugmang litrato ang pinakamalinaw na tala sa paglipas ng panahon.",
+      "journey_assessment": "Tatlong mabilis na hakbang na may mga diagram.",
+      "journey_first_habit": "Pumili mula sa library o sumulat ng sarili mo.",
+      "journey_first_massage": "Ginagabayan ka ng player sa bawat zone at hakbang.",
+      "journey_first_breathing": "Itakda ang sarili mong bilis sa Calm tab.",
+      "journey_first_photos": "Panimulang punto na maihahambing sa hinaharap.",
+      "journey_treatment_setup": "Paalala lang ito. Sundin ang iyong label o ang iyong doktor."
+    },
+    "week": {
+      "activeDays_one": "{{count}} aktibong araw ngayong linggo",
+      "activeDays_other": "{{count}} aktibong araw ngayong linggo"
+    },
+    "badges": {
+      "title": "Mga badge",
+      "earned": "Nakuha na",
+      "count": "{{earned}} sa {{total}} ang nakuha",
+      "names": {
+        "assessment_done": "Na-save ang sariling pagsusuri",
+        "first_massage": "Unang massage",
+        "massage_10": "10 massage",
+        "massage_50": "50 massage",
+        "checkins_10": "10 check-in",
+        "checkins_50": "50 check-in",
+        "breathing_10": "10 breathing break",
+        "photos_first": "Baseline na mga litrato",
+        "photos_3": "3 photo session",
+        "active_days_7": "7 aktibong araw",
+        "active_days_30": "30 aktibong araw",
+        "active_days_100": "100 aktibong araw"
+      }
+    },
+    "celebrate": {
+      "mission": "Tapos ang misyon",
+      "badge": "Nakuha ang badge",
+      "level": "Naabot ang level {{level}}"
     }
   }
 }

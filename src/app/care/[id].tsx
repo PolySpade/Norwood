@@ -41,6 +41,7 @@ import {
   Text,
 } from '@/ui/components';
 import { Hand, Play, TriangleAlert } from '@/ui/icons';
+import { goBackOr } from '@/ui/navigation/backNavigation';
 import { useTheme } from '@/ui/theme';
 
 const CARE_KEEP_AWAKE_TAG = 'care-timer';
@@ -201,7 +202,7 @@ export default function CareRoutinePlayerScreen() {
     return (
       <Screen>
         <Text variant="title">{t('routine.notFound.title')}</Text>
-        <PillButton label={t('common.back')} onPress={() => router.back()} />
+        <PillButton label={t('common.back')} onPress={() => goBackOr(router, '/care')} />
       </Screen>
     );
   }
@@ -468,7 +469,7 @@ export default function CareRoutinePlayerScreen() {
           title={t('routine.player.completedTitle')}
           body={t('routine.player.completedBody')}
           actionLabel={t('common.done')}
-          onAction={() => router.back()}
+          onAction={() => goBackOr(router, '/care')}
         />
       ) : null}
 

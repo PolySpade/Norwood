@@ -2,8 +2,10 @@
  * Treatment presets logic (master prompt 5.5, decisions 3, 11, 12, section 12 tests).
  *
  * Enforces every safety gate and schedule rule:
- * - Finasteride: hidden for users who selected female, prefer_not_to_say, skipped sex,
- *   or are under 18. Cannot be created without explicit prescription confirmation.
+ * - Finasteride (tablet and scalp spray) and dutasteride: hidden for users who selected
+ *   female, prefer_not_to_say, skipped sex, or are under 18. Cannot be created without
+ *   explicit prescription confirmation.
+ * - Oral minoxidil and spironolactone: not offered under 18, prescription confirmation.
  * - Minoxidil (topical): label confirmation gate, variant & schedule picker,
  *   < 8 hour spacing notice for twice-daily logs, 2- and 4-month photo checkpoints,
  *   non-blocking sudden/patchy screener card.
@@ -37,18 +39,50 @@ export const GENERIC_TREATMENT_PRESETS = [
 
 export type GenericTreatmentPresetId = (typeof GENERIC_TREATMENT_PRESETS)[number]['id'];
 
+/** Labelled for men only: finasteride (tablet and spray) and dutasteride. */
+const MEN_ONLY_PRESET_IDS: ReadonlySet<string> = new Set([
+  'finasteride',
+  'finasteride_topical',
+  'dutasteride',
+]);
+
+/** Not offered under 18. */
+const ADULT_ONLY_PRESET_IDS: ReadonlySet<string> = new Set([
+  ...MEN_ONLY_PRESET_IDS,
+  'minoxidil_topical',
+  'minoxidil_oral',
+  'spironolactone',
+]);
+
+/** Need the "A doctor prescribed this for me" confirmation before they can be created. */
+const PRESCRIPTION_PRESET_IDS: ReadonlySet<string> = new Set([
+  ...MEN_ONLY_PRESET_IDS,
+  'minoxidil_oral',
+  'spironolactone',
+  'other_prescription',
+]);
+
 /**
- * Finasteride is ONLY offered to adults (18+) who selected `sex === 'male'` (decision 3).
- * Minoxidil is not offered under 18.
+ * Men-only presets are ONLY offered to adults (18+) who selected `sex === 'male'`
+ * (decision 3). Minoxidil and the other prescription medicines are not offered under 18.
  */
 export function isPresetEligible(presetId: string, user: UserEligibility): boolean {
-  if (!user.isAdult) {
-    if (presetId === 'finasteride' || presetId === 'minoxidil_topical') return false;
-  }
-  if (presetId === 'finasteride') {
+  if (!user.isAdult && ADULT_ONLY_PRESET_IDS.has(presetId)) return false;
+  if (MEN_ONLY_PRESET_IDS.has(presetId)) {
     return user.isAdult && user.sex === 'male';
   }
   return true;
+}
+
+/** True when the preset needs the "A doctor prescribed this for me" confirmation. */
+export function requiresPrescriptionConfirmation(
+  presetId: string,
+  strength?: string | null
+): boolean {
+  return (
+    PRESCRIPTION_PRESET_IDS.has(presetId) ||
+    (presetId === 'ketoconazole_shampoo' && strength === '2_rx')
+  );
 }
 
 export function listEligibleTreatmentPresets(
@@ -59,6 +93,30 @@ export function listEligibleTreatmentPresets(
   return doc.treatment_presets.presets.filter(
     (preset) => !isEntryHidden(preset) && isPresetEligible(preset.id, user)
   );
+}
+
+/**
+ * Presets the user ticked in onboarding ("Are you already using any of these?")
+ * that still have no reminder set up, in the order they were picked. Presets
+ * the user is not eligible for, or that content review has hidden, are left out.
+ */
+export function listPendingOnboardingPresets(
+  selectedPresetIds: readonly string[],
+  treatments: readonly { presetId: string }[],
+  user: UserEligibility,
+  doc: ContentDocument = getContent()
+): TreatmentPreset[] {
+  const eligible = listEligibleTreatmentPresets(user, doc);
+  const alreadySetUp = new Set(treatments.map((tr) => tr.presetId));
+  const seen = new Set<string>();
+  const pending: TreatmentPreset[] = [];
+  for (const id of selectedPresetIds) {
+    if (seen.has(id) || alreadySetUp.has(id)) continue;
+    seen.add(id);
+    const preset = eligible.find((p) => p.id === id);
+    if (preset) pending.push(preset);
+  }
+  return pending;
 }
 
 export interface CreateTreatmentValidationInput {
@@ -115,10 +173,8 @@ export function validateTreatmentCreation(input: CreateTreatmentValidationInput)
   }
 
   const requiresGate =
-    input.presetId === 'finasteride' ||
     input.presetId === 'minoxidil_topical' ||
-    input.presetId === 'other_prescription' ||
-    (input.presetId === 'ketoconazole_shampoo' && input.strength === '2_rx');
+    requiresPrescriptionConfirmation(input.presetId, input.strength);
 
   if (requiresGate && !input.gateConfirmed) {
     return { ok: false, error: 'gate_confirmation_required' };
@@ -280,11 +336,19 @@ export function getVisibleStopAndSeeDoctor(preset: TreatmentPreset): string[] {
 }
 
 /**
+ * Returns the PSA blood-test tip from a preset's `label_facts`, for the
+ * medicines whose label mentions the test (finasteride, dutasteride).
+ */
+export function getPsaTip(presetId: string, doc: ContentDocument = getContent()): string | null {
+  const preset = doc.treatment_presets.presets.find((p) => p.id === presetId);
+  return preset?.label_facts.find((f) => /PSA/i.test(f)) ?? null;
+}
+
+/**
  * Returns the PSA blood-test tip from finasteride's `label_facts`.
  */
 export function getFinasteridePsaTip(doc: ContentDocument = getContent()): string | null {
-  const preset = doc.treatment_presets.presets.find((p) => p.id === 'finasteride');
-  return preset?.label_facts.find((f) => /PSA/i.test(f)) ?? null;
+  return getPsaTip('finasteride', doc);
 }
 
 export function getLinkedIntervention(

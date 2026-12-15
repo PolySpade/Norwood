@@ -7,6 +7,7 @@ import { useAppStore } from '@/data/appStore';
 import { CUSTOM_ROUTINE_LABEL, type CustomRoutineStep } from '@/features/careRoutines/careLogic';
 import { Badge, ListRow, PillButton, Screen, SectionCard, Text } from '@/ui/components';
 import { Plus } from '@/ui/icons';
+import { goBackOr } from '@/ui/navigation/backNavigation';
 import { useTheme } from '@/ui/theme';
 
 export default function CreateCustomCareRoutineScreen() {
@@ -39,7 +40,7 @@ export default function CreateCustomCareRoutineScreen() {
   const handleSave = () => {
     if (!name.trim() || steps.length === 0) return;
     addCustomRoutine(name.trim(), steps);
-    router.back();
+    goBackOr(router, '/care');
   };
 
   return (

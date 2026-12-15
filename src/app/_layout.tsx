@@ -1,11 +1,12 @@
 // Initialises i18next before any screen renders.
 import { applyLanguagePreference } from '@/i18n';
 
-import { Stack, ThemeProvider } from 'expo-router';
+import { Stack, ThemeProvider, useRouter, useSegments, type Href } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Platform } from 'react-native';
 
 import { useAppStore } from '@/data/appStore';
 import { DatabaseGate } from '@/db/DatabaseGate';
@@ -15,6 +16,7 @@ import { expoEncryptedPhotoStorageAdapter } from '@/features/photos/encryptedPho
 import { setPhotoStorageAdapter } from '@/features/photos/photoLogic';
 import { AppLockGate } from '@/features/privacy/AppLockGate';
 import { CautionCard, Screen } from '@/ui/components';
+import { HeaderBackFallback } from '@/ui/navigation/backNavigation';
 import { toNavigationTheme, useLoadBrandFont, useTheme } from '@/ui/theme';
 
 // Register native hardware adapters once at app startup.
@@ -23,6 +25,48 @@ setPhotoStorageAdapter(expoEncryptedPhotoStorageAdapter);
 
 // Keep the native splash up until the database and the fonts have settled.
 SplashScreen.preventAutoHideAsync();
+
+/**
+ * Stack screens that show the header, each with the screen its back button
+ * leads to when there is no history to go back through.
+ */
+const HEADER_SCREENS: { name: string; parent: Href }[] = [
+  { name: 'profile', parent: '/today' },
+  { name: 'missions', parent: '/today' },
+  { name: 'assessment/index', parent: '/progress' },
+  { name: 'care/index', parent: '/today' },
+  { name: 'care/[id]', parent: '/care' },
+  { name: 'care/custom', parent: '/care' },
+  { name: 'treatments/index', parent: '/today' },
+  { name: 'treatments/add', parent: '/treatments' },
+  { name: 'treatments/[id]', parent: '/treatments' },
+  { name: 'treatments/side-effects', parent: '/treatments' },
+  { name: 'photos/index', parent: '/progress' },
+  { name: 'routine/play/[id]', parent: '/today' },
+];
+
+/**
+ * Sends anyone who has not finished onboarding back to it. Without this, a
+ * direct link or a page reload on web opens a screen with the age check, the
+ * notice and the consents skipped. Rendered inside `DatabaseGate`, so the
+ * saved onboarding state has loaded before it runs.
+ */
+function OnboardingGuard() {
+  const router = useRouter();
+  const segments = useSegments();
+  const onboardingCompleted = useAppStore((s) => s.onboarding.completed);
+  const firstSegment: string | undefined = segments[0];
+  // No segments is the index route, which redirects on its own.
+  const outsideOnboarding = firstSegment !== undefined && firstSegment !== '(onboarding)';
+
+  useEffect(() => {
+    if (!onboardingCompleted && outsideOnboarding) {
+      router.replace('/(onboarding)');
+    }
+  }, [onboardingCompleted, outsideOnboarding, router]);
+
+  return null;
+}
 
 function DatabaseErrorScreen() {
   const { t } = useTranslation();
@@ -56,142 +100,32 @@ export default function RootLayout() {
     <ThemeProvider value={toNavigationTheme(theme)}>
       <DatabaseGate onSettled={onDatabaseSettled} renderError={() => <DatabaseErrorScreen />}>
         <AppLockGate>
+          <OnboardingGuard />
           <Stack screenOptions={{ headerShown: false }}>
-          <Stack.Screen name="(tabs)" />
-          <Stack.Screen name="(onboarding)" />
-          <Stack.Screen
-            name="profile"
-            options={{
-              headerShown: true,
-              // The screen draws its own title.
-              title: '',
-              headerBackTitle: t('common.back'),
-              headerBackButtonDisplayMode: 'minimal',
-              headerShadowVisible: false,
-              headerStyle: { backgroundColor: theme.colors.bgBase },
-              headerTintColor: theme.colors.textPrimary,
-            }}
-          />
-          <Stack.Screen
-            name="assessment/index"
-            options={{
-              headerShown: true,
-              title: '',
-              headerBackTitle: t('common.back'),
-              headerBackButtonDisplayMode: 'minimal',
-              headerShadowVisible: false,
-              headerStyle: { backgroundColor: theme.colors.bgBase },
-              headerTintColor: theme.colors.textPrimary,
-            }}
-          />
-          <Stack.Screen
-            name="care/index"
-            options={{
-              headerShown: true,
-              title: '',
-              headerBackTitle: t('common.back'),
-              headerBackButtonDisplayMode: 'minimal',
-              headerShadowVisible: false,
-              headerStyle: { backgroundColor: theme.colors.bgBase },
-              headerTintColor: theme.colors.textPrimary,
-            }}
-          />
-          <Stack.Screen
-            name="care/[id]"
-            options={{
-              headerShown: true,
-              title: '',
-              headerBackTitle: t('common.back'),
-              headerBackButtonDisplayMode: 'minimal',
-              headerShadowVisible: false,
-              headerStyle: { backgroundColor: theme.colors.bgBase },
-              headerTintColor: theme.colors.textPrimary,
-            }}
-          />
-          <Stack.Screen
-            name="care/custom"
-            options={{
-              headerShown: true,
-              title: '',
-              headerBackTitle: t('common.back'),
-              headerBackButtonDisplayMode: 'minimal',
-              headerShadowVisible: false,
-              headerStyle: { backgroundColor: theme.colors.bgBase },
-              headerTintColor: theme.colors.textPrimary,
-            }}
-          />
-          <Stack.Screen
-            name="treatments/index"
-            options={{
-              headerShown: true,
-              title: '',
-              headerBackTitle: t('common.back'),
-              headerBackButtonDisplayMode: 'minimal',
-              headerShadowVisible: false,
-              headerStyle: { backgroundColor: theme.colors.bgBase },
-              headerTintColor: theme.colors.textPrimary,
-            }}
-          />
-          <Stack.Screen
-            name="treatments/add"
-            options={{
-              headerShown: true,
-              title: '',
-              headerBackTitle: t('common.back'),
-              headerBackButtonDisplayMode: 'minimal',
-              headerShadowVisible: false,
-              headerStyle: { backgroundColor: theme.colors.bgBase },
-              headerTintColor: theme.colors.textPrimary,
-            }}
-          />
-          <Stack.Screen
-            name="treatments/[id]"
-            options={{
-              headerShown: true,
-              title: '',
-              headerBackTitle: t('common.back'),
-              headerBackButtonDisplayMode: 'minimal',
-              headerShadowVisible: false,
-              headerStyle: { backgroundColor: theme.colors.bgBase },
-              headerTintColor: theme.colors.textPrimary,
-            }}
-          />
-          <Stack.Screen
-            name="treatments/side-effects"
-            options={{
-              headerShown: true,
-              title: '',
-              headerBackTitle: t('common.back'),
-              headerBackButtonDisplayMode: 'minimal',
-              headerShadowVisible: false,
-              headerStyle: { backgroundColor: theme.colors.bgBase },
-              headerTintColor: theme.colors.textPrimary,
-            }}
-          />
-          <Stack.Screen
-            name="photos/index"
-            options={{
-              headerShown: true,
-              title: '',
-              headerBackTitle: t('common.back'),
-              headerBackButtonDisplayMode: 'minimal',
-              headerShadowVisible: false,
-              headerStyle: { backgroundColor: theme.colors.bgBase },
-              headerTintColor: theme.colors.textPrimary,
-            }}
-          />
-          <Stack.Screen
-            name="routine/play/[id]"
-            options={{
-              headerShown: true,
-              title: '',
-              headerBackTitle: t('common.back'),
-              headerBackButtonDisplayMode: 'minimal',
-              headerShadowVisible: false,
-              headerStyle: { backgroundColor: theme.colors.bgBase },
-              headerTintColor: theme.colors.textPrimary,
-            }}
-          />
+            <Stack.Screen name="(tabs)" />
+            <Stack.Screen name="(onboarding)" />
+            {HEADER_SCREENS.map(({ name, parent }) => (
+              <Stack.Screen
+                key={name}
+                name={name}
+                options={({ navigation }) => ({
+                  headerShown: true,
+                  // The screen draws its own title.
+                  title: '',
+                  headerBackTitle: t('common.back'),
+                  headerBackButtonDisplayMode: 'minimal',
+                  headerShadowVisible: false,
+                  headerStyle: { backgroundColor: theme.colors.bgBase },
+                  headerTintColor: theme.colors.textPrimary,
+                  // The navigator draws no back button on web, nor on a screen
+                  // with nothing beneath it (page reload, deep link), so draw
+                  // one that falls back to the parent screen.
+                  ...(Platform.OS !== 'web' && navigation.canGoBack()
+                    ? null
+                    : { headerLeft: () => <HeaderBackFallback fallback={parent} /> }),
+                })}
+              />
+            ))}
           </Stack>
         </AppLockGate>
       </DatabaseGate>

@@ -5,21 +5,86 @@
  */
 import { getContent } from '@/content';
 import { initialAppSnapshot, useAppStore } from '@/data/appStore';
+import type { IntakeSchedule } from '@/db/schema';
 import {
   evaluateKetoconazoleCourse,
   evaluateTreatmentCheckpoints,
+  getPsaTip,
   getVisibleStopAndSeeDoctor,
   isMinoxidilSpacingTooClose,
   isPresetEligible,
   isValidKetoconazoleOtcWeekdays,
   listEligibleTreatmentPresets,
   minWeekdayGap,
+  requiresPrescriptionConfirmation,
   shouldShowMinoxidilScreenerCard,
   validateTreatmentCreation,
 } from '@/features/treatments/treatmentLogic';
 
 beforeEach(() => {
   useAppStore.setState(initialAppSnapshot());
+});
+
+describe('Other prescription medicine presets', () => {
+  const MEN_ONLY = ['finasteride_topical', 'dutasteride'] as const;
+  const ADULT_ONLY = ['minoxidil_oral', 'spironolactone'] as const;
+  const schedule: IntakeSchedule = { kind: 'daily', times: ['09:00'] };
+
+  it('ships every preset with label facts, sources and a linked evidence entry', () => {
+    const doc = getContent();
+    for (const id of [...MEN_ONLY, ...ADULT_ONLY]) {
+      const preset = doc.treatment_presets.presets.find((p) => p.id === id)!;
+      expect(preset.label_facts.length).toBeGreaterThan(0);
+      expect((preset.sources ?? []).length).toBeGreaterThan(0);
+      expect((preset.stop_and_see_doctor ?? []).length).toBeGreaterThan(0);
+      expect(doc.interventions.some((item) => item.id === preset.intervention)).toBe(true);
+    }
+  });
+
+  it('offers the men-only presets to adult male users only', () => {
+    for (const id of MEN_ONLY) {
+      expect(isPresetEligible(id, { isAdult: true, sex: 'male' })).toBe(true);
+      expect(isPresetEligible(id, { isAdult: true, sex: 'female' })).toBe(false);
+      expect(isPresetEligible(id, { isAdult: true, sex: 'prefer_not_to_say' })).toBe(false);
+      expect(isPresetEligible(id, { isAdult: true, sex: null })).toBe(false);
+      expect(isPresetEligible(id, { isAdult: false, sex: 'male' })).toBe(false);
+    }
+    const femaleIds = listEligibleTreatmentPresets({ isAdult: true, sex: 'female' }).map((p) => p.id);
+    expect(femaleIds).toEqual(expect.arrayContaining([...ADULT_ONLY]));
+    for (const id of MEN_ONLY) expect(femaleIds).not.toContain(id);
+  });
+
+  it('hides oral minoxidil and spironolactone under 18', () => {
+    for (const id of ADULT_ONLY) {
+      expect(isPresetEligible(id, { isAdult: false, sex: 'female' })).toBe(false);
+      expect(isPresetEligible(id, { isAdult: true, sex: null })).toBe(true);
+    }
+  });
+
+  it('requires the doctor-prescribed confirmation for every prescription preset', () => {
+    for (const id of [...MEN_ONLY, ...ADULT_ONLY]) {
+      expect(requiresPrescriptionConfirmation(id)).toBe(true);
+      const user = { isAdult: true, sex: 'male' as const };
+      expect(
+        validateTreatmentCreation({ presetId: id, user, gateConfirmed: false, schedule })
+      ).toEqual({ ok: false, error: 'gate_confirmation_required' });
+      expect(
+        validateTreatmentCreation({ presetId: id, user, gateConfirmed: true, schedule })
+      ).toEqual({ ok: true });
+    }
+    expect(requiresPrescriptionConfirmation('minoxidil_topical')).toBe(false);
+    expect(requiresPrescriptionConfirmation('ketoconazole_shampoo', '1_otc')).toBe(false);
+    expect(requiresPrescriptionConfirmation('ketoconazole_shampoo', '2_rx')).toBe(true);
+  });
+
+  it('shows the PSA tip only for medicines whose label mentions the test', () => {
+    expect(getPsaTip('finasteride')).toMatch(/PSA/);
+    expect(getPsaTip('dutasteride')).toMatch(/PSA/);
+    expect(getPsaTip('finasteride_topical')).toMatch(/PSA/);
+    expect(getPsaTip('minoxidil_oral')).toBeNull();
+    expect(getPsaTip('spironolactone')).toBeNull();
+    expect(getPsaTip('minoxidil_topical')).toBeNull();
+  });
 });
 
 describe('Finasteride eligibility and prescription gate', () => {

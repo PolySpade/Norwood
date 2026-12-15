@@ -7,10 +7,11 @@ export default function OnboardingScreen() {
   return (
     <OnboardingFlow
       onComplete={(selectedTreatments) => {
+        // Today always sits beneath treatment setup, so its back button has
+        // somewhere to go.
+        router.replace('/(tabs)/today');
         if (selectedTreatments.length > 0) {
-          router.replace('/treatments/add');
-        } else {
-          router.replace('/(tabs)/today');
+          router.push('/treatments/add');
         }
       }}
     />

@@ -12,7 +12,8 @@ import { EMPTY_TODAY_INPUT, summarizeToday } from '@/features/today/todaySummary
 const mockPush = jest.fn();
 
 jest.mock('expo-router', () => ({
-  useRouter: () => ({ push: mockPush }),
+  useRouter: () => ({ push: mockPush, navigate: mockPush, setParams: jest.fn() }),
+  useLocalSearchParams: () => ({}),
 }));
 
 const METRICS = {

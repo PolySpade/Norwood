@@ -31,7 +31,7 @@ import {
   SectionCard,
   Text,
 } from '@/ui/components';
-import { Camera, ClipboardCheck, Download, FileText, Lock, Share2 } from '@/ui/icons';
+import { Camera, ClipboardCheck, Download, FileText, Lock, Pill, Share2 } from '@/ui/icons';
 import { useTheme } from '@/ui/theme';
 
 export default function ProgressScreen() {
@@ -290,6 +290,12 @@ export default function ProgressScreen() {
 
       {/* Monthly adherence */}
       <SectionCard testID="progress-adherence-card" title={t('progress.adherenceTitle')}>
+        <ListRow
+          testID="progress-open-treatments"
+          icon={Pill}
+          title={t('treatments.openList')}
+          onPress={() => router.push('/treatments')}
+        />
         {review.adherence.length === 0 ? (
           <Text tone="secondary">{t('progress.adherenceEmpty')}</Text>
         ) : (

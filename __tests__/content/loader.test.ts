@@ -68,11 +68,13 @@ describe('setContentOverride', () => {
   it('accepts a newer valid document and notifies subscribers', () => {
     const listener = jest.fn();
     const unsubscribe = subscribeContent(listener);
-    const result = setContentOverride(cloneDb('1.0.1'));
+    // One major version above whatever the bundled database is at.
+    const newer = `${Number(rawDb.meta.version.split('.')[0]) + 1}.0.0`;
+    const result = setContentOverride(cloneDb(newer));
     unsubscribe();
 
-    expect(result).toEqual({ accepted: true, version: '1.0.1' });
-    expect(getContentVersion()).toBe('1.0.1');
+    expect(result).toEqual({ accepted: true, version: newer });
+    expect(getContentVersion()).toBe(newer);
     expect(getContentOrigin()).toBe('override');
     expect(getBundledContentVersion()).toBe(rawDb.meta.version);
     expect(listener).toHaveBeenCalledTimes(1);
