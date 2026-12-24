@@ -30,7 +30,7 @@ import {
   type TimelineItemInput,
   type TimelineKind,
 } from '@/features/today/todaySummary';
-import { isMinoxidilSpacingTooClose } from '@/features/treatments/treatmentLogic';
+import { needsMinoxidilSpacingNotice } from '@/features/treatments/treatmentLogic';
 import { isTreatmentOnToday, treatmentSlotsForDay } from '@/features/treatments/treatmentSchedule';
 import {
   Badge,
@@ -234,13 +234,7 @@ export default function TodayScreen() {
       const treatment = treatments.find((tr) => tr.id === trId);
       const takenAt = now();
       const tooClose =
-        treatment?.presetId === 'minoxidil_topical' &&
-        treatment.schedule.kind === 'daily' &&
-        treatment.schedule.times.length >= 2 &&
-        isMinoxidilSpacingTooClose(
-          treatmentLogs.filter((l) => l.treatmentId === trId).map((l) => l.takenAt),
-          takenAt
-        );
+        treatment !== undefined && needsMinoxidilSpacingNotice(treatment, treatmentLogs, takenAt);
       logTreatmentTaken(trId, takenAt);
       if (treatment) {
         void triggerPulseHaptic(true);

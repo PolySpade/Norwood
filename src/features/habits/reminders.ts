@@ -53,6 +53,9 @@ export function missionNudgeReminder(
   };
 }
 
+/** Which buttons a reminder notification shows. */
+export type ReminderActionSet = 'treatment' | 'habit' | 'activity';
+
 export interface ReminderInput {
   id: string;
   title: string;
@@ -62,6 +65,8 @@ export interface ReminderInput {
   reminderEnabled: boolean;
   /** One-off local dates (`YYYY-MM-DD`), for schedules that do not repeat weekly. */
   dates?: readonly string[];
+  /** Left out for reminders without buttons. */
+  actions?: ReminderActionSet;
 }
 
 export interface ScheduledReminder {
@@ -75,6 +80,7 @@ export interface ScheduledReminder {
   adjustedForQuietHours: boolean;
   isDigest: boolean;
   itemCount: number;
+  actions?: ReminderActionSet;
 }
 
 export function parseMinutes(hhmm: string): number {
@@ -158,6 +164,7 @@ export function planReminders(
         title: item.title,
         daysOfWeek: [...item.daysOfWeek].sort((a, b) => a - b),
         ...(item.dates && item.dates.length > 0 ? { dates: item.dates } : {}),
+        ...(item.actions ? { actions: item.actions } : {}),
         timeOfDay: inQuiet ? settings.quietHoursEnd : item.timeOfDay,
         adjustedForQuietHours: inQuiet,
         isDigest: false,

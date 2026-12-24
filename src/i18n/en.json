@@ -1026,5 +1026,12 @@
       "off": "Remind me once a day",
       "notification": "Today's missions are ready when you are"
     }
+  },
+  "reminderActions": {
+    "taken": "Taken",
+    "done": "Done",
+    "snooze": "Snooze {{minutes}} min",
+    "snoozed": "Reminder snoozed for {{minutes}} minutes",
+    "snoozeFailed": "The reminder could not be snoozed"
   }
 }

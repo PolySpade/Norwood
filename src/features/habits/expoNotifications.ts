@@ -23,6 +23,7 @@ import { Platform } from 'react-native';
 import { isLocalDate, toLocalDate } from '@/db/helpers';
 import type { DayOfWeek, IntakeSchedule } from '@/db/schema';
 import { HOURS_24_MS, HOURS_48_MS } from '@/features/careRoutines/careLogic';
+import { habitLink } from '@/features/habits/linkedHabits';
 import { formatLocalDate, parseLocalDate } from '@/features/habits/streaks';
 import { intervalReminderDates } from '@/features/treatments/treatmentSchedule';
 
@@ -33,11 +34,19 @@ import {
   planReminders,
   type NotificationAdapter,
   type NotificationSettings,
+  type ReminderActionSet,
   type ReminderInput,
   type ScheduledReminder,
 } from './reminders';
 
 export const REMINDERS_CHANNEL_ID = 'reminders';
+
+/** Category names may not contain `:` or `-`. The buttons are set in `reminderActions.ts`. */
+export const REMINDER_CATEGORIES: Record<ReminderActionSet, string> = {
+  treatment: 'treatment_reminder',
+  habit: 'habit_reminder',
+  activity: 'activity_reminder',
+};
 
 const ALL_DAYS: readonly DayOfWeek[] = [0, 1, 2, 3, 4, 5, 6];
 
@@ -122,7 +131,7 @@ export async function ensureNotificationPermissions(): Promise<boolean> {
   }
 }
 
-function androidChannelFields(): { channelId: string } | Record<string, never> {
+export function androidChannelFields(): { channelId: string } | Record<string, never> {
   return Platform.OS === 'android' ? { channelId: REMINDERS_CHANNEL_ID } : {};
 }
 
@@ -144,6 +153,9 @@ async function replaceReminders(reminders: readonly ScheduledReminder[]): Promis
               reminder.itemCount === 1 ? 'routine' : 'routines'
             } scheduled today`,
           }
+        : {}),
+      ...(reminder.actions
+        ? { categoryIdentifier: REMINDER_CATEGORIES[reminder.actions] }
         : {}),
       data: {
         kind: 'habit_reminder',
@@ -341,6 +353,7 @@ function treatmentToReminderInputs(
         dates,
         timeOfDay: null,
         reminderEnabled: true,
+        actions: 'treatment',
       },
     ];
   }
@@ -355,6 +368,7 @@ function treatmentToReminderInputs(
     dates,
     timeOfDay,
     reminderEnabled: true,
+    actions: 'treatment',
   }));
 }
 
@@ -362,6 +376,8 @@ export interface SyncAppNotificationsInput {
   habits: readonly {
     id: string;
     name: string;
+    sourceCollection?: string | null;
+    sourceId?: string | null;
     daysOfWeek: readonly DayOfWeek[];
     timeOfDay: string | null;
     reminderEnabled: boolean;
@@ -409,6 +425,12 @@ export async function syncAppNotifications(input: SyncAppNotificationsInput): Pr
       daysOfWeek: habit.daysOfWeek,
       timeOfDay: habit.timeOfDay,
       reminderEnabled: habit.reminderEnabled,
+      actions: habitLink({
+        sourceCollection: habit.sourceCollection ?? null,
+        sourceId: habit.sourceId ?? null,
+      })
+        ? 'activity'
+        : 'habit',
     });
   }
 

@@ -217,6 +217,23 @@ export function isMinoxidilSpacingTooClose(
   });
 }
 
+/** Whether logging this treatment now should show the 12-hour spacing notice. */
+export function needsMinoxidilSpacingNotice(
+  treatment: { id: string; presetId: string; schedule: IntakeSchedule },
+  logs: readonly { treatmentId: string; takenAt: number }[],
+  takenAt: number
+): boolean {
+  return (
+    treatment.presetId === 'minoxidil_topical' &&
+    treatment.schedule.kind === 'daily' &&
+    treatment.schedule.times.length >= 2 &&
+    isMinoxidilSpacingTooClose(
+      logs.filter((l) => l.treatmentId === treatment.id).map((l) => l.takenAt),
+      takenAt
+    )
+  );
+}
+
 /**
  * Decision 11: if the onboarding screener recorded sudden or patchy loss,
  * show the matching minoxidil label fact and dermatologist card before setup (card, not block).

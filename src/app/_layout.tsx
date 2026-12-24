@@ -13,6 +13,7 @@ import { DatabaseGate } from '@/db/DatabaseGate';
 import { configureRevenueCatBillingFromEnv } from '@/features/entitlements/revenueCatBilling';
 import { SubscriptionSync } from '@/features/entitlements/subscriptionSync';
 import { expoNotificationAdapter } from '@/features/habits/expoNotifications';
+import { ReminderActionsHost } from '@/features/habits/ReminderActionsHost';
 import { setNotificationAdapter } from '@/features/habits/reminders';
 import { registerAvailableNativeHealthBridges } from '@/features/health/nativeHealthBridges';
 import { expoEncryptedPhotoStorageAdapter } from '@/features/photos/encryptedPhotoStorage';
@@ -134,6 +135,7 @@ export default function RootLayout() {
             ))}
           </Stack>
         </AppLockGate>
+        <ReminderActionsHost />
       </DatabaseGate>
       <StatusBar style={theme.scheme === 'dark' ? 'light' : 'dark'} />
     </ThemeProvider>

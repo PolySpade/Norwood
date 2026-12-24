@@ -1026,5 +1026,12 @@
       "off": "Paalalahanan ako minsan sa isang araw",
       "notification": "Handa na ang mga misyon mo ngayong araw kapag handa ka na"
     }
+  },
+  "reminderActions": {
+    "taken": "Nagamit na",
+    "done": "Tapos na",
+    "snooze": "Ulitin sa {{minutes}} min",
+    "snoozed": "Ipaaalala muli pagkalipas ng {{minutes}} minuto",
+    "snoozeFailed": "Hindi na-snooze ang paalala"
   }
 }
