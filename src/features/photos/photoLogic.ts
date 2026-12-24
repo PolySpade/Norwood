@@ -37,6 +37,8 @@ export interface PhotoStorageAdapter {
   saveEncryptedPhoto(sessionId: string, viewId: string, sourceUri: string): Promise<string>;
   /** Read and decrypt a stored private photo as a base64 data URI, or null if unavailable. */
   readDecryptedPhotoDataUri(encryptedFilePath: string): Promise<string | null>;
+  /** Delete a single stored encrypted photo file, if supported. */
+  deletePhotoFile?(encryptedFilePath: string): Promise<void>;
   /** Delete all stored encrypted photo files (for in-app data deletion). */
   deleteAllPhotos(): Promise<void>;
 }
@@ -52,6 +54,7 @@ export const localPhotoStorageAdapter: PhotoStorageAdapter = {
   async readDecryptedPhotoDataUri() {
     return null;
   },
+  async deletePhotoFile() {},
   async deleteAllPhotos() {},
 };
 
@@ -134,4 +137,41 @@ export function buildComparisonPair(
     earlierPhoto: photos.find((p) => p.sessionId === earlier.id && p.viewId === viewId) ?? null,
     laterPhoto: photos.find((p) => p.sessionId === later.id && p.viewId === viewId) ?? null,
   };
+}
+
+/** Clamp comparison slider split percentage to the visible 10..90 range. */
+export function clampSliderPercent(percent: number): number {
+  if (!Number.isFinite(percent)) return 50;
+  return Math.max(10, Math.min(90, Math.round(percent)));
+}
+
+/**
+ * Resolve two distinct sessions for comparison, falling back cleanly to the
+ * oldest and newest visible sessions when stored IDs are unset, equal, or stale.
+ */
+export function resolveComparisonPairSelection(
+  sessions: readonly PhotoSessionRecord[],
+  selectedEarlierId: string | null,
+  selectedLaterId: string | null
+): { earlierSession: PhotoSessionRecord; laterSession: PhotoSessionRecord } | null {
+  if (sessions.length < 2) return null;
+
+  const byId = new Map(sessions.map((s) => [s.id, s]));
+  const fallbackEarlier = sessions[sessions.length - 1]!;
+  const fallbackLater = sessions[0]!;
+
+  let earlier = (selectedEarlierId ? byId.get(selectedEarlierId) : undefined) ?? fallbackEarlier;
+  let later = (selectedLaterId ? byId.get(selectedLaterId) : undefined) ?? fallbackLater;
+
+  if (earlier.id === later.id) {
+    const alternative = sessions.find((s) => s.id !== earlier.id);
+    if (!alternative) return null;
+    if (selectedEarlierId && byId.has(selectedEarlierId)) {
+      later = alternative;
+    } else {
+      earlier = alternative;
+    }
+  }
+
+  return { earlierSession: earlier, laterSession: later };
 }

@@ -14,6 +14,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import {
   Badge,
   CautionCard,
+  Chip,
   NotMedicalAdviceFooter,
   PillButton,
   PillButtonPair,
@@ -24,19 +25,39 @@ import {
 } from '@/ui/components';
 import { Camera, Check, RotateCcw } from '@/ui/icons';
 import { useTheme } from '@/ui/theme';
-import { HairlinePatternSvg, NorwoodStageSvg } from './HairlineDiagramSvg';
 import {
+  AssessmentStageSvg,
+  HairlinePatternSvg,
+  LudwigGradeSvg,
+  NorwoodStageSvg,
+  SinclairGradeSvg,
+} from './HairlineDiagramSvg';
+import {
+  ASSESSMENT_SCALES,
   CROWN_DENSITIES,
   HAIRLINE_PATTERNS,
+  LUDWIG_GRADES,
   NORWOOD_STAGES,
+  SINCLAIR_GRADES,
   TEMPLE_DEPTHS,
   defaultDetailsForPattern,
+  deriveLudwigFromSinclair,
+  deriveSinclairFromLudwig,
+  deriveSinclairGrade,
   evaluateNorwoodAssessment,
+  formatAssessmentStageLabel,
+  formatLudwigCode,
   formatNorwoodCode,
+  formatPatternCode,
+  formatSinclairCode,
+  type AssessmentScaleId,
   type CrownDensityId,
   type HairlinePatternId,
+  type LudwigGradeId,
   type NorwoodAssessmentResult,
+  type NorwoodHistoryEntry,
   type NorwoodStageId,
+  type SinclairGradeId,
   type TempleDepthId,
 } from './norwoodAssessment';
 
@@ -44,12 +65,14 @@ type AssessmentStep = 'pattern' | 'temples' | 'crown' | 'result';
 
 export interface NorwoodAssessmentViewProps {
   initialAssessment?: NorwoodAssessmentResult | null;
+  history?: readonly NorwoodHistoryEntry[];
   onSave: (result: NorwoodAssessmentResult) => void;
   onOpenPhotos?: () => void;
 }
 
 export function NorwoodAssessmentView({
   initialAssessment,
+  history = [],
   onSave,
   onOpenPhotos,
 }: NorwoodAssessmentViewProps) {
@@ -67,14 +90,28 @@ export function NorwoodAssessmentView({
   const [stageOverride, setStageOverride] = useState<NorwoodStageId | null>(
     initialAssessment?.norwoodStage ?? null
   );
+  const [scale, setScale] = useState<AssessmentScaleId>(initialAssessment?.scale ?? 'norwood');
+  const [sinclairOverride, setSinclairOverride] = useState<SinclairGradeId | null>(
+    initialAssessment?.sinclairGrade ?? null
+  );
+  const [ludwigOverride, setLudwigOverride] = useState<LudwigGradeId | null>(
+    initialAssessment?.ludwigGrade ?? null
+  );
   const [savedNotice, setSavedNotice] = useState(false);
 
   const computed = evaluateNorwoodAssessment({ pattern, templeDepth, crownDensity });
   const activeStage: NorwoodStageId = stageOverride ?? computed.norwoodStage;
+  const computedSinclair = deriveSinclairGrade({ pattern, templeDepth, crownDensity });
+  const activeSinclair: SinclairGradeId = sinclairOverride ?? computedSinclair;
+  const activeLudwig: LudwigGradeId =
+    ludwigOverride ?? deriveLudwigFromSinclair(activeSinclair);
   const currentResult: NorwoodAssessmentResult = {
     ...computed,
     norwoodStage: activeStage,
     manuallyAdjusted: stageOverride !== null && stageOverride !== computed.norwoodStage,
+    ...(scale !== 'norwood'
+      ? { scale, sinclairGrade: activeSinclair, ludwigGrade: activeLudwig }
+      : {}),
   };
 
   const patternTitle = (id: HairlinePatternId): string => {
@@ -213,12 +250,91 @@ export function NorwoodAssessmentView({
     }
   };
 
+  const sinclairTitle = (grade: SinclairGradeId): string => {
+    switch (grade) {
+      case '1':
+        return t('assessment.sinclairGrades.g1Title');
+      case '2':
+        return t('assessment.sinclairGrades.g2Title');
+      case '3':
+        return t('assessment.sinclairGrades.g3Title');
+      case '4':
+        return t('assessment.sinclairGrades.g4Title');
+      case '5':
+        return t('assessment.sinclairGrades.g5Title');
+    }
+  };
+
+  const sinclairDesc = (grade: SinclairGradeId): string => {
+    switch (grade) {
+      case '1':
+        return t('assessment.sinclairGrades.g1Desc');
+      case '2':
+        return t('assessment.sinclairGrades.g2Desc');
+      case '3':
+        return t('assessment.sinclairGrades.g3Desc');
+      case '4':
+        return t('assessment.sinclairGrades.g4Desc');
+      case '5':
+        return t('assessment.sinclairGrades.g5Desc');
+    }
+  };
+
+  const ludwigTitle = (grade: LudwigGradeId): string => {
+    switch (grade) {
+      case '1':
+        return t('assessment.ludwigGrades.g1Title');
+      case '2':
+        return t('assessment.ludwigGrades.g2Title');
+      case '3':
+        return t('assessment.ludwigGrades.g3Title');
+    }
+  };
+
+  const ludwigDesc = (grade: LudwigGradeId): string => {
+    switch (grade) {
+      case '1':
+        return t('assessment.ludwigGrades.g1Desc');
+      case '2':
+        return t('assessment.ludwigGrades.g2Desc');
+      case '3':
+        return t('assessment.ludwigGrades.g3Desc');
+    }
+  };
+
+  const scaleTabLabel = (id: AssessmentScaleId): string => {
+    switch (id) {
+      case 'norwood':
+        return t('assessment.scales.norwood');
+      case 'sinclair':
+        return t('assessment.scales.sinclair');
+      case 'ludwig':
+        return t('assessment.scales.ludwig');
+    }
+  };
+
+  const activeStageTitle =
+    scale === 'sinclair'
+      ? sinclairTitle(activeSinclair)
+      : scale === 'ludwig'
+        ? ludwigTitle(activeLudwig)
+        : stageTitle(activeStage);
+
+  const activeStageDesc =
+    scale === 'sinclair'
+      ? sinclairDesc(activeSinclair)
+      : scale === 'ludwig'
+        ? ludwigDesc(activeLudwig)
+        : stageDesc(activeStage);
+
   const handleSelectPattern = (next: HairlinePatternId) => {
     setPattern(next);
     const defaults = defaultDetailsForPattern(next);
     setTempleDepth(defaults.templeDepth);
     setCrownDensity(defaults.crownDensity);
     setStageOverride(null);
+    setSinclairOverride(null);
+    setLudwigOverride(null);
     setSavedNotice(false);
   };
 
@@ -229,6 +345,8 @@ export function NorwoodAssessmentView({
 
   const handleRetake = () => {
     setStageOverride(null);
+    setSinclairOverride(null);
+    setLudwigOverride(null);
     setSavedNotice(false);
     setStep('pattern');
   };
@@ -318,6 +436,8 @@ export function NorwoodAssessmentView({
                   onPress={() => {
                     setTempleDepth(id);
                     setStageOverride(null);
+                    setSinclairOverride(null);
+                    setLudwigOverride(null);
                     setSavedNotice(false);
                   }}
                   style={{
@@ -368,6 +488,8 @@ export function NorwoodAssessmentView({
                   onPress={() => {
                     setCrownDensity(id);
                     setStageOverride(null);
+                    setSinclairOverride(null);
+                    setLudwigOverride(null);
                     setSavedNotice(false);
                   }}
                   style={{
@@ -405,7 +527,16 @@ export function NorwoodAssessmentView({
         <>
           <SectionCard testID="assessment-result-card" title={t('assessment.resultTitle')}>
             <View style={styles.resultHero}>
-              <NorwoodStageSvg stage={activeStage} size={132} selected />
+              <AssessmentStageSvg
+                assessment={{
+                  scale,
+                  norwoodStage: activeStage,
+                  sinclairGrade: activeSinclair,
+                  ludwigGrade: activeLudwig,
+                }}
+                size={132}
+                selected
+              />
               <View style={styles.resultBadges}>
                 <Badge
                   testID="assessment-result-pattern-badge"
@@ -415,14 +546,14 @@ export function NorwoodAssessmentView({
                 <Badge
                   testID="assessment-result-norwood-badge"
                   tone="accent"
-                  label={stageTitle(activeStage)}
+                  label={activeStageTitle}
                 />
               </View>
               <Text variant="cardTitle" style={styles.centerText}>
-                {stageTitle(activeStage)}
+                {activeStageTitle}
               </Text>
               <Text tone="secondary" style={styles.centerText}>
-                {stageDesc(activeStage)}
+                {activeStageDesc}
               </Text>
             </View>
 
@@ -470,46 +601,202 @@ export function NorwoodAssessmentView({
             />
           </SectionCard>
 
-          {/* Interactive Norwood Scale (I – VII) Comparison & Fine-Tune */}
-          <SectionCard testID="assessment-scale-card" title={t('assessment.scaleTitle')}>
-            <Text variant="caption" tone="secondary">
-              {t('assessment.scaleSubtitle')}
+          {/* Interactive Scale Comparison & Fine-Tune (Norwood / Sinclair / Ludwig) */}
+          <SectionCard
+            testID="assessment-scale-card"
+            title={
+              scale === 'sinclair'
+                ? t('assessment.sinclairTitle')
+                : scale === 'ludwig'
+                  ? t('assessment.ludwigTitle')
+                  : t('assessment.scaleTitle')
+            }>
+            <Text variant="label" tone="secondary">
+              {t('assessment.scaleSwitcherLabel')}
             </Text>
-            <View style={styles.scaleGrid}>
-              {NORWOOD_STAGES.map((stageId) => {
-                const isSelected = activeStage === stageId;
-                return (
-                  <Pressable
-                    key={stageId}
-                    testID={`assessment-scale-${stageId}`}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected: isSelected }}
-                    onPress={() => {
-                      setStageOverride(stageId);
-                      setSavedNotice(false);
-                    }}
-                    style={[
-                      styles.scaleCard,
-                      {
-                        backgroundColor: isSelected
-                          ? theme.colors.bgCardRaised
-                          : theme.colors.bgBase,
-                        borderColor: isSelected ? theme.colors.accent : theme.colors.outline,
-                        borderWidth: isSelected ? 2 : 1,
-                        borderRadius: theme.radius.inner,
-                        padding: theme.spacing.s8,
-                        minHeight: theme.minTouchTarget,
-                      },
-                    ]}>
-                    <NorwoodStageSvg stage={stageId} size={60} selected={isSelected} />
-                    <Text variant="label" style={styles.centerText}>
-                      {formatNorwoodCode(stageId)}
-                    </Text>
-                  </Pressable>
-                );
-              })}
+            <View style={styles.scaleSwitcher}>
+              {ASSESSMENT_SCALES.map((scaleId) => (
+                <Chip
+                  key={scaleId}
+                  testID={`assessment-scale-tab-${scaleId}`}
+                  label={scaleTabLabel(scaleId)}
+                  selected={scale === scaleId}
+                  onPress={() => {
+                    setScale(scaleId);
+                    setSavedNotice(false);
+                  }}
+                />
+              ))}
             </View>
+
+            <Text variant="caption" tone="secondary">
+              {scale === 'sinclair'
+                ? t('assessment.sinclairSubtitle')
+                : scale === 'ludwig'
+                  ? t('assessment.ludwigSubtitle')
+                  : t('assessment.scaleSubtitle')}
+            </Text>
+
+            {scale === 'norwood' ? (
+              <View style={styles.scaleGrid}>
+                {NORWOOD_STAGES.map((stageId) => {
+                  const isSelected = activeStage === stageId;
+                  return (
+                    <Pressable
+                      key={stageId}
+                      testID={`assessment-scale-${stageId}`}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: isSelected }}
+                      onPress={() => {
+                        setStageOverride(stageId);
+                        setSavedNotice(false);
+                      }}
+                      style={[
+                        styles.scaleCard,
+                        {
+                          backgroundColor: isSelected
+                            ? theme.colors.bgCardRaised
+                            : theme.colors.bgBase,
+                          borderColor: isSelected ? theme.colors.accent : theme.colors.outline,
+                          borderWidth: isSelected ? 2 : 1,
+                          borderRadius: theme.radius.inner,
+                          padding: theme.spacing.s8,
+                          minHeight: theme.minTouchTarget,
+                        },
+                      ]}>
+                      <NorwoodStageSvg stage={stageId} size={60} selected={isSelected} />
+                      <Text variant="label" style={styles.centerText}>
+                        {formatNorwoodCode(stageId)}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            ) : null}
+
+            {scale === 'sinclair' ? (
+              <View style={styles.scaleGrid}>
+                {SINCLAIR_GRADES.map((grade) => {
+                  const isSelected = activeSinclair === grade;
+                  return (
+                    <Pressable
+                      key={grade}
+                      testID={`assessment-sinclair-${grade}`}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: isSelected }}
+                      onPress={() => {
+                        setSinclairOverride(grade);
+                        setLudwigOverride(deriveLudwigFromSinclair(grade));
+                        setSavedNotice(false);
+                      }}
+                      style={[
+                        styles.sinclairCard,
+                        {
+                          backgroundColor: isSelected
+                            ? theme.colors.bgCardRaised
+                            : theme.colors.bgBase,
+                          borderColor: isSelected ? theme.colors.accent : theme.colors.outline,
+                          borderWidth: isSelected ? 2 : 1,
+                          borderRadius: theme.radius.inner,
+                          padding: theme.spacing.s8,
+                          minHeight: theme.minTouchTarget,
+                        },
+                      ]}>
+                      <SinclairGradeSvg grade={grade} size={60} selected={isSelected} />
+                      <Text variant="label" style={styles.centerText}>
+                        {formatSinclairCode(grade)}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            ) : null}
+
+            {scale === 'ludwig' ? (
+              <View style={styles.scaleGrid}>
+                {LUDWIG_GRADES.map((grade) => {
+                  const isSelected = activeLudwig === grade;
+                  return (
+                    <Pressable
+                      key={grade}
+                      testID={`assessment-ludwig-${grade}`}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: isSelected }}
+                      onPress={() => {
+                        setLudwigOverride(grade);
+                        setSinclairOverride(deriveSinclairFromLudwig(grade));
+                        setSavedNotice(false);
+                      }}
+                      style={[
+                        styles.ludwigCard,
+                        {
+                          backgroundColor: isSelected
+                            ? theme.colors.bgCardRaised
+                            : theme.colors.bgBase,
+                          borderColor: isSelected ? theme.colors.accent : theme.colors.outline,
+                          borderWidth: isSelected ? 2 : 1,
+                          borderRadius: theme.radius.inner,
+                          padding: theme.spacing.s8,
+                          minHeight: theme.minTouchTarget,
+                        },
+                      ]}>
+                      <LudwigGradeSvg grade={grade} size={68} selected={isSelected} />
+                      <Text variant="label" style={styles.centerText}>
+                        {formatLudwigCode(grade)}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            ) : null}
           </SectionCard>
+
+          {history.length > 0 ? (
+            <SectionCard testID="assessment-history-card" title={t('assessment.historyTitle')}>
+              <Text variant="caption" tone="secondary">
+                {t('assessment.historySubtitle')}
+              </Text>
+              <View style={{ gap: theme.spacing.s8 }}>
+                {history.map((entry) => {
+                  const stageLabel = formatAssessmentStageLabel(entry);
+                  const entryBadge =
+                    entry.scale === 'sinclair' || entry.scale === 'ludwig'
+                      ? stageLabel
+                      : formatNorwoodCode(entry.norwoodStage);
+                  return (
+                    <View
+                      key={entry.assessedAt}
+                      testID={`assessment-history-${entry.assessedAt}`}
+                      style={{
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: theme.spacing.s8,
+                        paddingVertical: theme.spacing.s8,
+                        borderBottomWidth: StyleSheet.hairlineWidth,
+                        borderBottomColor: theme.colors.outline,
+                      }}>
+                      <View style={{ flex: 1, gap: 2 }}>
+                        <Text variant="bodyStrong">{entry.assessedAt}</Text>
+                        <Text variant="caption" tone="secondary">
+                          {t('assessment.cardSummaryWithScale', {
+                            pattern: formatPatternCode(entry.pattern),
+                            stageLabel,
+                          })}
+                        </Text>
+                      </View>
+                      <Badge
+                        tone="neutral"
+                        label={t('assessment.historyStageBadge', {
+                          stage: entryBadge,
+                        })}
+                      />
+                    </View>
+                  );
+                })}
+              </View>
+            </SectionCard>
+          ) : null}
         </>
       ) : null}
 
@@ -539,6 +826,11 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 8,
   },
+  scaleSwitcher: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
   scaleGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -546,6 +838,16 @@ const styles = StyleSheet.create({
   },
   scaleCard: {
     width: '23%',
+    alignItems: 'center',
+    gap: 4,
+  },
+  sinclairCard: {
+    width: '31%',
+    alignItems: 'center',
+    gap: 4,
+  },
+  ludwigCard: {
+    width: '31%',
     alignItems: 'center',
     gap: 4,
   },

@@ -1,6 +1,6 @@
 # Store Readiness & Compliance Checklist
 
-> Engineering guidance only — requires review by a Philippine privacy lawyer and a licensed dermatologist before public release.
+> Engineering guidance only — requires review by a Philippine privacy lawyer before public release. Health content is source-checked, not clinician-reviewed (decision 17); do not claim otherwise in the app or store listing.
 
 ## 1. Local-Only Storage Architecture
 
@@ -17,13 +17,13 @@ All user data is stored **strictly locally on-device** with no cloud backend:
 - [x] No dose fields or dosing instructions anywhere (`__tests__/db/schema.test.ts` + `copy-lint`).
 - [x] Persistent "Not medical advice" disclaimer on Learn, Treatments, Care, Photos, Progress, Onboarding, and Profile.
 - [x] No advertising SDKs; health data never shared for marketing/data mining.
-- [ ] Exclude local SQLite DB & private photo folder from iCloud backup (`NSURLIsExcludedFromBackupKey`) in native dev build.
-- [ ] Add `NSHealthShareUsageDescription`, `NSCameraUsageDescription` strings in `app.json` before EAS production build.
+- [x] Exclude local SQLite DB & private photo folder from iCloud backup (`NSURLIsExcludedFromBackupKey`) and disable Android Auto Backup (`android:allowBackup="false"`) via `plugins/withPrivacyBackupExclusion.js` and `app.json`.
+- [x] Add `NSHealthShareUsageDescription` and `NSCameraUsageDescription` strings in `app.json` (and via `expo-camera` / `plugins/withPrivacyBackupExclusion.js`).
 
 ## 3. Google Play Checklist
 
 - [ ] Complete the **Health apps declaration** in Play Console (Wellness & habit tracking + Health Connect read-only categories).
-- [x] In-app privacy & consent management screen with per-purpose withdrawal, JSON export, and full data deletion (`src/app/profile.tsx`).
+- [x] In-app privacy & consent management screen with per-purpose withdrawal, JSON export, encrypted full backup with photos, and full data deletion (`src/app/profile.tsx`).
 - [x] No legacy Fitbit Web API usage (shut down 2 Nov 2026); uses Health Connect (Android) and Apple HealthKit (iOS) first, with Google Health API (`health.googleapis.com/v4`) as optional cloud fallback.
 
 ## 4. Accessibility & Localization Readiness

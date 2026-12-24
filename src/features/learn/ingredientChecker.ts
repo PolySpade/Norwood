@@ -22,10 +22,9 @@ export interface IngredientTerm {
 }
 
 /**
- * Terms derived directly from `shampoo_guide.profiles` (`sensitive.ingredients_to_check`
- * and `dandruff_flaky.look_for`) in `data/evidence-database.json`.
- * TODO(content): migrate this matchable alias list into `data/evidence-database.json`
- * once owner review (decision 6) clears it.
+ * Fallback ingredient term list when a content document does not supply
+ * `shampoo_guide.ingredient_checker_terms`. The bundled
+ * `data/evidence-database.json` is the primary source of truth.
  */
 export const CHECKER_TERMS: readonly IngredientTerm[] = [
   // From `sensitive.ingredients_to_check`
@@ -102,6 +101,12 @@ export const CHECKER_TERMS: readonly IngredientTerm[] = [
     aliases: ['selenium sulfide', 'selenium sulphide'],
     category: 'anti_dandruff_active',
   },
+  {
+    id: 'piroctone_olamine',
+    label: 'Piroctone olamine',
+    aliases: ['piroctone olamine', 'octopirox'],
+    category: 'anti_dandruff_active',
+  },
 ];
 
 /**
@@ -139,17 +144,20 @@ export interface IngredientCheckResult {
 
 export function checkIngredients(
   ingredientListText: string,
-  _doc: ContentDocument = getContent()
+  doc: ContentDocument = getContent()
 ): IngredientCheckResult {
   const normalized = normalizeIngredientText(ingredientListText);
   if (!normalized) {
     return { sensitiveMatches: [], antiDandruffMatches: [], hasInput: false };
   }
 
+  const terms: readonly IngredientTerm[] =
+    doc.shampoo_guide.ingredient_checker_terms ?? CHECKER_TERMS;
+
   const sensitiveMatches: IngredientTerm[] = [];
   const antiDandruffMatches: IngredientTerm[] = [];
 
-  for (const term of CHECKER_TERMS) {
+  for (const term of terms) {
     const matched = term.aliases.some((alias) =>
       containsWholePhrase(normalized, normalizeIngredientText(alias))
     );

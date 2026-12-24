@@ -14,14 +14,26 @@ import '@/i18n';
 import AssessmentScreen from '@/app/assessment/index';
 import { initialAppSnapshot, useAppStore } from '@/data/appStore';
 import {
+  ANSWER_KEY_HISTORY,
+  ANSWER_KEY_LUDWIG,
   ANSWER_KEY_NORWOOD,
   ANSWER_KEY_PATTERN,
+  ANSWER_KEY_SCALE,
+  ANSWER_KEY_SINCLAIR,
+  deriveLudwigFromSinclair,
+  deriveSinclairFromLudwig,
+  deriveSinclairGrade,
   evaluateNorwoodAssessment,
+  formatAssessmentStageLabel,
+  formatLudwigCode,
   formatNorwoodCode,
   formatPatternCode,
+  formatSinclairCode,
+  readAssessmentHistory,
   readSavedAssessment,
   writeAssessmentToAnswers,
 } from '@/features/assessment/norwoodAssessment';
+import { buildDoctorExport } from '@/features/insights/doctorExport';
 import { findDoseLikeNumbers } from '../../scripts/copy-lint/dose';
 
 jest.mock('expo-router', () => ({
@@ -143,6 +155,42 @@ describe('evaluateNorwoodAssessment logic', () => {
     });
     expect(formatPatternCode(restored!.pattern)).toBe('M + O');
     expect(formatNorwoodCode(restored!.norwoodStage)).toBe('IV');
+    expect(Array.isArray(merged[ANSWER_KEY_HISTORY])).toBe(true);
+  });
+
+  it('tracks multi-date assessment history newest-first and upserts same-day entries', () => {
+    const first = evaluateNorwoodAssessment({
+      pattern: 'm_shape',
+      templeDepth: 'slight',
+      crownDensity: 'full',
+    });
+    const second = evaluateNorwoodAssessment({
+      pattern: 'm_shape',
+      templeDepth: 'moderate',
+      crownDensity: 'full',
+    });
+    const thirdSameDay = evaluateNorwoodAssessment({
+      pattern: 'm_and_o',
+      templeDepth: 'moderate',
+      crownDensity: 'clear_with_bridge',
+    });
+
+    let answers = writeAssessmentToAnswers({}, first, '2026-10-01');
+    answers = writeAssessmentToAnswers(answers, second, '2026-12-01');
+    answers = writeAssessmentToAnswers(answers, thirdSameDay, '2026-12-01');
+
+    const history = readAssessmentHistory(answers);
+    expect(history).toHaveLength(2);
+    expect(history[0]).toMatchObject({
+      assessedAt: '2026-12-01',
+      pattern: 'm_and_o',
+      norwoodStage: '4',
+    });
+    expect(history[1]).toMatchObject({
+      assessedAt: '2026-10-01',
+      pattern: 'm_shape',
+      norwoodStage: '2',
+    });
   });
 });
 
@@ -176,6 +224,7 @@ describe('AssessmentScreen UI flow', () => {
 
     await fireEvent.press(screen.getByTestId('assessment-save-button'));
     expect(screen.getByTestId('assessment-saved-notice')).toBeTruthy();
+    expect(screen.getByTestId('assessment-history-card')).toBeTruthy();
 
     const saved = readSavedAssessment(useAppStore.getState().hairProfile.answers);
     expect(saved?.pattern).toBe('m_shape');
@@ -195,5 +244,113 @@ describe('AssessmentScreen UI flow', () => {
     await fireEvent.press(screen.getByText('See my Norwood level'));
 
     expect(screen.getByTestId('assessment-diffuse-note')).toBeTruthy();
+  });
+
+  it('derives, switches, saves, and exports Sinclair (1–5) and Ludwig (I–III) scales', async () => {
+    expect(
+      deriveSinclairGrade({ pattern: 'full', templeDepth: 'none', crownDensity: 'full' })
+    ).toBe('1');
+    expect(
+      deriveSinclairGrade({ pattern: 'diffuse', templeDepth: 'slight', crownDensity: 'mild' })
+    ).toBe('2');
+    expect(
+      deriveSinclairGrade({
+        pattern: 'o_shape',
+        templeDepth: 'slight',
+        crownDensity: 'clear_with_bridge',
+      })
+    ).toBe('3');
+    expect(
+      deriveSinclairGrade({
+        pattern: 'm_and_o',
+        templeDepth: 'deep',
+        crownDensity: 'narrow_bridge',
+      })
+    ).toBe('4');
+    expect(
+      deriveSinclairGrade({
+        pattern: 'u_shape',
+        templeDepth: 'deep',
+        crownDensity: 'merged',
+      })
+    ).toBe('5');
+
+    expect(deriveLudwigFromSinclair('1')).toBe('1');
+    expect(deriveLudwigFromSinclair('3')).toBe('2');
+    expect(deriveLudwigFromSinclair('5')).toBe('3');
+    expect(deriveSinclairFromLudwig('2')).toBe('3');
+    expect(formatSinclairCode('4')).toBe('4');
+    expect(formatLudwigCode('2')).toBe('II');
+
+    // Persistence round-trip for Sinclair
+    const base = evaluateNorwoodAssessment({
+      pattern: 'diffuse',
+      templeDepth: 'slight',
+      crownDensity: 'clear_with_bridge',
+    });
+    const savedAnswers = writeAssessmentToAnswers(
+      {},
+      { ...base, scale: 'sinclair', sinclairGrade: '3', ludwigGrade: '2' },
+      '2026-12-20'
+    );
+    expect(savedAnswers[ANSWER_KEY_SCALE]).toBe('sinclair');
+    expect(savedAnswers[ANSWER_KEY_SINCLAIR]).toBe('3');
+    expect(savedAnswers[ANSWER_KEY_LUDWIG]).toBe('2');
+
+    const restored = readSavedAssessment(savedAnswers);
+    expect(restored?.scale).toBe('sinclair');
+    expect(restored?.sinclairGrade).toBe('3');
+    expect(restored?.ludwigGrade).toBe('2');
+    expect(formatAssessmentStageLabel(restored!)).toBe('Sinclair 3');
+
+    // Switching back to Norwood clears alternate scale keys
+    const backToNorwood = writeAssessmentToAnswers(
+      savedAnswers,
+      { ...base, scale: 'norwood' },
+      '2026-12-21'
+    );
+    expect(backToNorwood[ANSWER_KEY_SCALE]).toBeUndefined();
+    expect(backToNorwood[ANSWER_KEY_SINCLAIR]).toBeUndefined();
+    expect(backToNorwood[ANSWER_KEY_LUDWIG]).toBeUndefined();
+
+    // Doctor export includes formatted alternate scale label
+    const doc = buildDoctorExport({
+      generatedDate: '2026-12-21',
+      hairProfile: { answers: savedAnswers, sex: null },
+      treatments: [],
+      routineAdherence: [],
+      supplements: [],
+      sideEffects: [],
+      lifeEvents: [],
+      photoSessions: [],
+    });
+    expect(doc.plainText).toContain('Sinclair 3');
+
+    // Interactive UI switch to Sinclair & Ludwig
+    await render(withSafeArea(<AssessmentScreen />));
+    await fireEvent.press(screen.getByTestId('assessment-pattern-diffuse'));
+    await fireEvent.press(screen.getByTestId('assessment-pattern-next'));
+    await fireEvent.press(screen.getByText('Continue'));
+    await fireEvent.press(screen.getByText('See my Norwood level'));
+
+    await fireEvent.press(screen.getByTestId('assessment-scale-tab-sinclair'));
+    expect(
+      screen.getAllByTestId('sinclair-grade-svg-2', { includeHiddenElements: true }).length
+    ).toBeGreaterThanOrEqual(1);
+    await fireEvent.press(screen.getByTestId('assessment-sinclair-4'));
+    expect(visibleText()).toContain('Sinclair 4');
+
+    await fireEvent.press(screen.getByTestId('assessment-scale-tab-ludwig'));
+    expect(
+      screen.getAllByTestId('ludwig-grade-svg-2', { includeHiddenElements: true }).length
+    ).toBeGreaterThanOrEqual(1);
+    await fireEvent.press(screen.getByTestId('assessment-ludwig-3'));
+    expect(visibleText()).toContain('Ludwig III');
+
+    await fireEvent.press(screen.getByTestId('assessment-save-button'));
+    const storeSaved = readSavedAssessment(useAppStore.getState().hairProfile.answers);
+    expect(storeSaved?.scale).toBe('ludwig');
+    expect(storeSaved?.ludwigGrade).toBe('3');
+    expect(formatAssessmentStageLabel(storeSaved!)).toBe('Ludwig III');
   });
 });

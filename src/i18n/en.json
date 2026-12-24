@@ -330,7 +330,21 @@
     "timerRunning": "Leave-on timer running",
     "timerDone": "Step timer complete",
     "startRoutine": "Start care routine",
-    "completeRoutine": "Complete routine"
+    "completeRoutine": "Complete routine",
+    "microneedling": {
+      "safetyGateTitle": "Scalp safety check first",
+      "safetyGateBody": "Do you have broken skin, sores, infection, active flaking flare, or sunburn on your scalp today? Confirm needle length and frequency with a dermatologist, and wait a full day before applying topical minoxidil afterward.",
+      "safetyGateClear": "No, scalp is clear — continue",
+      "safetyGateSkip": "Yes, skip today",
+      "techniqueTitle": "Compare technique",
+      "executionStepsTitle": "How to execute",
+      "prosTitle": "Strengths",
+      "watchOutsTitle": "Watch-outs",
+      "soothingTitle": "Soothing agents and aftercare",
+      "gentleOptionsTitle": "Gentle soothing options",
+      "skip24Title": "Skip for the next day",
+      "hygieneTitle": "Hygiene and safety checklist"
+    }
   },
   "treatments": {
     "title": "Treatments",
@@ -395,7 +409,12 @@
     "pendingTitle": "From your setup",
     "pendingBody": "You said you already use these. Set up a reminder for each one.",
     "savedNotice": "Saved {{name}}.",
-    "openList": "Open treatments"
+    "openList": "Open treatments",
+    "intervalTitle": "Repeat every how many days?",
+    "intervalOption": "{{days}} days",
+    "intervalHint": "Use the interval you were given. The first one is due today.",
+    "intervalError": "Enter a number of days from {{min}} to {{max}}.",
+    "intervalSummary": "Every {{days}} days. Next due: {{date}}."
   },
   "calm": {
     "title": "Calm",
@@ -485,7 +504,10 @@
       "needTwo": "Capture at least two dated sessions to compare side by side.",
       "earlier": "Earlier",
       "later": "Later",
-      "splitLabel": "Comparison split: {{percent}}%"
+      "splitLabel": "Comparison split: {{percent}}%",
+      "pickEarlierLabel": "Earlier date",
+      "pickLaterLabel": "Later date",
+      "dragHint": "Drag horizontally across the image to adjust the split."
     },
     "camera": {
       "openLiveCamera": "Open live camera",
@@ -501,7 +523,17 @@
       "storageNotice": "Photos stay encrypted inside app storage and out of your system gallery."
     },
     "freeLimitNotice": "Showing your latest sessions. Upgrade in Profile for unlimited photo history.",
-    "empty": "No photo sessions yet."
+    "empty": "No photo sessions yet.",
+    "detail": {
+      "photosTitle": "Captured views",
+      "noteTitle": "Journal note",
+      "saveNote": "Save note",
+      "noteSaved": "Journal note saved.",
+      "deleteSession": "Delete session",
+      "deleteConfirmTitle": "Delete this photo session?",
+      "deleteConfirmBody": "This permanently removes the session note and its encrypted photos from this device.",
+      "deleteConfirmAction": "Yes, delete session"
+    }
   },
   "learn": {
     "title": "Learn",
@@ -645,15 +677,27 @@
     "quietHours": "Quiet hours: {{start}} to {{end}}",
     "dailyDigest": "Single daily digest",
     "wearableTitle": "Wearable connection",
+    "wearableDisclosure": "Optional read-only access to daily summaries only (sleep, resting heart rate, HRV, and steps). Stored locally on this device, never sold or used for ads, and you can disconnect and delete imported data at any time.",
     "wearableConnected": "Connected: {{provider}}",
     "wearableDisconnected": "No wearable connected",
     "connectHealthKit": "Connect Apple Health (iOS)",
     "connectHealthConnect": "Connect Health Connect (Android)",
+    "syncWearableNow": "Sync recent summaries",
+    "wearableSynced": "Synced {{count}} daily summaries.",
+    "wearableRequiresDevBuild": "Native wearable access requires a custom development build (not Expo Go).",
+    "wearableDenied": "Permission was not granted. You can enable access in your device health settings.",
+    "wearableUnavailable": "This health service is not available on this device.",
     "disconnectWearable": "Disconnect and delete imported summaries",
     "planTitle": "Plan and features",
     "tierFree": "Current plan: Free",
     "tierPaid": "Current plan: Paid",
     "switchTierDemo": "Toggle plan preview",
+    "billingPurchaseButton": "{{title}} · {{price}}",
+    "billingRestore": "Restore purchases",
+    "billingUpdatedPaid": "Your paid access is active.",
+    "billingUpdatedFree": "No active paid subscription was found.",
+    "billingCancelled": "Purchase cancelled.",
+    "billingError": "Store billing could not finish that request. Please try again.",
     "privacyTitle": "Privacy and data controls",
     "consentsTitle": "Your permissions",
     "withdraw": "Withdraw",
@@ -700,7 +744,47 @@
       "contentVersion": "Bundled version: {{version}}"
     },
     "quietHoursStartLabel": "Quiet hours start",
-    "quietHoursEndLabel": "Quiet hours end"
+    "quietHoursEndLabel": "Quiet hours end",
+    "exportShared": "JSON backup shared ({{bytes}} bytes).",
+    "importData": "Restore from local backup (JSON)",
+    "importHint": "Choose a previously exported Norwood JSON backup file or paste its JSON below to restore on this device.",
+    "importPickFile": "Choose JSON file",
+    "importPastePlaceholder": "Paste backup JSON here",
+    "importRestorePaste": "Restore pasted JSON",
+    "importSuccess": "Local backup restored to this device.",
+    "importEmpty": "Paste backup JSON or choose a file first.",
+    "importInvalid": "That file or text is not a valid Norwood backup.",
+    "importUnavailable": "File picker is unavailable here. Paste your backup JSON instead.",
+    "deleteConfirmTitle": "Delete all local data?",
+    "deleteConfirmBody": "This permanently removes your local logs, habits, treatments, reminders, and encrypted progress photos from this device. If you want a copy, make a full backup and save its recovery code first.",
+    "deleteConfirmAction": "Yes, delete everything",
+    "billingUnavailable": "Upgrades are not available right now. Please try again later.",
+    "exportPhotosNote": "Progress photos are not included in this JSON file. Use the full backup to keep them.",
+    "fullBackup": {
+      "title": "Full backup with photos",
+      "body": "One encrypted file with all your data and progress photos. Use it to move to a new phone.",
+      "openCreate": "Make a full backup",
+      "openRestore": "Restore a full backup",
+      "codeLabel": "Recovery code",
+      "codeWarning": "Write this code down and keep it apart from the backup file. Without it, nobody can open the backup, including us.",
+      "codeSaved": "I saved this code",
+      "create": "Create and save backup",
+      "replaceTitle": "This replaces everything on this phone",
+      "replaceBody": "Your current data and photos in Norwood are deleted and replaced with the backup.",
+      "restore": "Choose file and replace my data",
+      "working": "Working. Keep the app open.",
+      "progress": "Photo {{current}} of {{total}}. Keep the app open.",
+      "created": "Backup made. Photos included: {{photos}}. Check that the file was saved where you chose.",
+      "restored": "Backup restored. Photos restored: {{photos}}. App lock and wearable settings on this phone were not changed.",
+      "missingPhotos": "Photos that could not be read: {{missing}}.",
+      "shareUnavailable": "This device cannot share files, so the backup was not saved.",
+      "invalidCode": "The recovery code has 25 letters and numbers. Check it and try again.",
+      "wrongCode": "The backup did not open. Check the recovery code. Nothing was changed.",
+      "notABackup": "That file is not a Norwood full backup, or it needs a newer app version. Nothing was changed.",
+      "damaged": "The backup file is damaged or incomplete. Nothing was changed.",
+      "createFailed": "The backup could not be made. Check your free storage and try again.",
+      "restoreFailed": "The backup could not be restored. Your current data was kept. Check your free storage and try again."
+    }
   },
   "lock": {
     "title": "App locked",
@@ -718,7 +802,8 @@
     }
   },
   "disclaimer": {
-    "notMedicalAdvice": "$t(app.name) is a wellness and habit-tracking app, not a medical device. It does not diagnose, treat or predict any condition, and nothing here is medical advice."
+    "notMedicalAdvice": "$t(app.name) is a wellness and habit-tracking app, not a medical device. It does not diagnose, treat or predict any condition, and nothing here is medical advice.",
+    "contentSource": "Compiled from published research. Not reviewed by a doctor."
   },
   "assessment": {
     "title": "Hairline & Norwood assessment",
@@ -746,7 +831,38 @@
     "updateAssessment": "Update hairline & Norwood assessment",
     "notAssessedYet": "Not assessed yet",
     "cardSummary": "Pattern: {{pattern}} · Norwood {{stage}}",
+    "cardSummaryWithScale": "Pattern: {{pattern}} · {{stageLabel}}",
     "assessedOn": "Last updated {{date}}",
+    "scaleSwitcherLabel": "Reference scale",
+    "scales": {
+      "norwood": "Norwood (I-VII)",
+      "sinclair": "Sinclair (1-5)",
+      "ludwig": "Ludwig (I-III)"
+    },
+    "sinclairTitle": "Compare Sinclair grades (1 to 5)",
+    "sinclairSubtitle": "Tracks central part-line widening with a preserved front hairline — helpful for diffuse thinning and longitudinal self-checks.",
+    "sinclairGrades": {
+      "g1Title": "Sinclair 1",
+      "g1Desc": "Normal midline density with a tight, narrow central part.",
+      "g2Title": "Sinclair 2",
+      "g2Desc": "Slight widening of the central part line.",
+      "g3Title": "Sinclair 3",
+      "g3Desc": "Noticeable widening along the central part with lighter density beside it.",
+      "g4Title": "Sinclair 4",
+      "g4Desc": "Marked widening across the top and crown with more scalp visible.",
+      "g5Title": "Sinclair 5",
+      "g5Desc": "Advanced thinning across the top midline with wide scalp visibility."
+    },
+    "ludwigTitle": "Compare Ludwig grades (I to III)",
+    "ludwigSubtitle": "Classic three-grade shorthand for diffuse crown thinning with a preserved front hairline.",
+    "ludwigGrades": {
+      "g1Title": "Ludwig I",
+      "g1Desc": "Mild thinning on the top of the scalp that is subtle and easy to cover.",
+      "g2Title": "Ludwig II",
+      "g2Desc": "Moderate widening of the central part and more noticeable crown visibility.",
+      "g3Title": "Ludwig III",
+      "g3Desc": "Extensive thinning across the crown with a largely preserved front hairline."
+    },
     "onboardingPatternTitle": "Hairline pattern (optional)",
     "onboardingPatternSubtitle": "Choose the visual pattern closest to your hairline and crown, then pick or adjust your Norwood level.",
     "onboardingNorwoodLabel": "Reference Norwood level",
@@ -805,7 +921,10 @@
       "s6Desc": "The hair bridge has thinned away so the front and crown areas merge into a single region.",
       "s7Title": "Norwood VII",
       "s7Desc": "Most advanced stage on the scale, leaving a narrower horseshoe band of hair around the sides and lower back."
-    }
+    },
+    "historyTitle": "Assessment history",
+    "historySubtitle": "Dated self-checks saved locally on this device so you can track changes alongside your photos.",
+    "historyStageBadge": "Stage {{stage}}"
   },
   "missions": {
     "title": "Missions",

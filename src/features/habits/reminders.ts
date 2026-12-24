@@ -6,6 +6,8 @@
  */
 import type { DayOfWeek } from '@/db/schema';
 
+import { parseLocalDate } from './streaks';
+
 export interface NotificationSettings {
   /** Local `HH:MM` when quiet hours begin (e.g. `22:00`). */
   quietHoursStart: string;
@@ -58,12 +60,16 @@ export interface ReminderInput {
   /** Local `HH:MM`, or null for anytime. */
   timeOfDay: string | null;
   reminderEnabled: boolean;
+  /** One-off local dates (`YYYY-MM-DD`), for schedules that do not repeat weekly. */
+  dates?: readonly string[];
 }
 
 export interface ScheduledReminder {
   id: string;
   title: string;
   daysOfWeek: readonly DayOfWeek[];
+  /** One-off local dates, in addition to `daysOfWeek`. */
+  dates?: readonly string[];
   /** Effective local `HH:MM` after quiet hours / digest rules. */
   timeOfDay: string;
   adjustedForQuietHours: boolean;
@@ -109,11 +115,17 @@ export function planReminders(
   inputs: readonly ReminderInput[],
   settings: NotificationSettings
 ): ScheduledReminder[] {
-  const active = inputs.filter((item) => item.reminderEnabled && item.daysOfWeek.length > 0);
+  const active = inputs.filter(
+    (item) => item.reminderEnabled && (item.daysOfWeek.length > 0 || (item.dates?.length ?? 0) > 0)
+  );
   if (active.length === 0) return [];
 
   if (settings.dailyDigestEnabled) {
     const allDays = Array.from(new Set(active.flatMap((i) => i.daysOfWeek))).sort((a, b) => a - b);
+    // One-off dates already covered by a weekly digest day need no second digest.
+    const extraDates = [...new Set(active.flatMap((i) => i.dates ?? []))]
+      .filter((date) => !allDays.some((day) => day === parseLocalDate(date).getDay()))
+      .sort();
     const inQuiet = isInQuietHours(
       settings.dailyDigestTime,
       settings.quietHoursStart,
@@ -124,6 +136,7 @@ export function planReminders(
         id: 'daily-digest',
         title: 'Daily routine summary',
         daysOfWeek: allDays,
+        ...(extraDates.length > 0 ? { dates: extraDates } : {}),
         timeOfDay: inQuiet ? settings.quietHoursEnd : settings.dailyDigestTime,
         adjustedForQuietHours: inQuiet,
         isDigest: true,
@@ -144,6 +157,7 @@ export function planReminders(
         id: item.id,
         title: item.title,
         daysOfWeek: [...item.daysOfWeek].sort((a, b) => a - b),
+        ...(item.dates && item.dates.length > 0 ? { dates: item.dates } : {}),
         timeOfDay: inQuiet ? settings.quietHoursEnd : item.timeOfDay,
         adjustedForQuietHours: inQuiet,
         isDigest: false,

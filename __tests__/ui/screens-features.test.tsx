@@ -1,7 +1,7 @@
 /**
  * Feature UI integration tests:
  * - Learn screen hides flagged entries (traction, oily_flat, dry_damaged, caffeine myth,
- *   saw_palmetto cautions, local_examples) and runs neutral ingredient checker.
+ *   saw_palmetto cautions, local_examples), shows them in the shipped content, and runs neutral ingredient checker.
  * - Onboarding age gate blocks under-18 and advances for 18+.
  * - No rendered screen outside label_facts / mix contains numeric dose instructions.
  */
@@ -15,10 +15,11 @@ import LearnScreen from '@/app/(tabs)/learn/index';
 import ProgressScreen from '@/app/(tabs)/progress/index';
 import PhotosScreen from '@/app/photos/index';
 import ProfileScreen from '@/app/profile';
-import { getContent } from '@/content';
+import { clearContentOverride, getContent, setContentOverride } from '@/content';
 import { initialAppSnapshot, useAppStore } from '@/data/appStore';
 import { OnboardingFlow } from '@/features/onboarding/OnboardingFlow';
 import { findDoseLikeNumbers } from '../../scripts/copy-lint/dose';
+import { flaggedDb } from '../../test-utils/flaggedContent';
 
 jest.mock('expo-router', () => ({
   useRouter: () => ({ push: jest.fn(), replace: jest.fn(), back: jest.fn(), canGoBack: () => true }),
@@ -44,12 +45,35 @@ function visibleText(): string {
     .join('\n');
 }
 
+afterEach(() => {
+  clearContentOverride();
+});
+
 beforeEach(() => {
   useAppStore.setState(initialAppSnapshot());
 });
 
 describe('Learn screen: review flags and ingredient checker', () => {
+  it('shows the shipped content, including saw palmetto cautions', async () => {
+    const content = getContent();
+    await render(withSafeArea(<LearnScreen />));
+    expect(screen.getByText('Traction alopecia')).toBeTruthy();
+    expect(screen.getByTestId('content-source-note').props.children).toBe(
+      'Compiled from published research. Not reviewed by a doctor.'
+    );
+
+    await fireEvent.press(screen.getByTestId('learn-tabs-shampoo'));
+    expect(screen.getByTestId('shampoo-profile-oily_flat')).toBeTruthy();
+    expect(screen.getByTestId('shampoo-profile-dry_damaged')).toBeTruthy();
+
+    await fireEvent.press(screen.getByTestId('learn-tabs-nutrition'));
+    const sawPalmetto = content.nutrition.supplements.find((s) => s.id === 'saw_palmetto')!;
+    expect(screen.getByText(sawPalmetto.cautions)).toBeTruthy();
+    expect(screen.getByTestId('nutrition-local-examples')).toBeTruthy();
+  });
+
   it('hides flagged content across Evidence, Shampoo, and Food tabs', async () => {
+    setContentOverride(flaggedDb());
     const content = getContent();
     await render(withSafeArea(<LearnScreen />));
 

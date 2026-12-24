@@ -113,15 +113,15 @@ describe('Routine detail: daily_4', () => {
 });
 
 describe.each(content.massage.routines.map((routine) => routine.id))('Routine detail: %s', (id) => {
-  it('renders without force numbers, brands, flagged or internal text', async () => {
+  it('renders without force numbers, brands or internal text, and shows when not to massage', async () => {
     mockParams = { id };
     await render(withSafeArea(<RoutineDetailScreen />));
     const text = visibleText();
 
     expect(text).toContain(routineById(id).name);
     expect(text).not.toMatch(/\brpm\b|panasonic|\blb\b|redness/i);
-    for (const hidden of content.massage.do_not_massage.draft_list) {
-      expect(text).not.toContain(hidden);
+    for (const warning of content.massage.do_not_massage.draft_list) {
+      expect(text).toContain(warning);
     }
     for (const study of content.massage.studies) {
       expect(text).not.toContain(study.what_was_done);

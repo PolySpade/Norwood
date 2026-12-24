@@ -5,7 +5,12 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import '@/i18n';
 import CareRoutinePlayerScreen from '@/app/care/[id]';
-import { getContent, setRemoteFlagOverrides } from '@/content';
+import {
+  clearContentOverride,
+  getContent,
+  setContentOverride,
+  setRemoteFlagOverrides,
+} from '@/content';
 import { initialAppSnapshot, useAppStore } from '@/data/appStore';
 import {
   buildRefillTriggerDate,
@@ -29,6 +34,8 @@ import {
   TechniqueIllustration,
   type TechniqueId,
 } from '@/features/routines/TechniqueIllustration';
+
+import { flaggedDb } from '../../test-utils/flaggedContent';
 
 import * as Notifications from 'expo-notifications';
 
@@ -94,6 +101,7 @@ const originalPlatformOs = Platform.OS;
 
 beforeEach(() => {
   jest.clearAllMocks();
+  clearContentOverride();
   setRemoteFlagOverrides({});
   setNotificationAdapter(noopNotificationAdapter);
   useAppStore.setState(initialAppSnapshot());
@@ -245,6 +253,75 @@ describe('expoNotificationAdapter', () => {
     });
   });
 
+  it('uses one DAILY request for an every-day reminder, to stay under the iOS limit', async () => {
+    await expoNotificationAdapter.scheduleReminders([
+      {
+        id: 'habit:h1',
+        title: 'Check in',
+        daysOfWeek: [0, 1, 2, 3, 4, 5, 6],
+        timeOfDay: '08:15',
+        adjustedForQuietHours: false,
+        isDigest: false,
+        itemCount: 1,
+      },
+    ]);
+    expect(mockScheduleNotificationAsync).toHaveBeenCalledTimes(1);
+    expect(mockScheduleNotificationAsync.mock.calls[0]?.[0]).toMatchObject({
+      trigger: { type: 'daily', hour: 8, minute: 15 },
+    });
+  });
+
+  it('schedules one-off dates and skips any already past', async () => {
+    await expoNotificationAdapter.scheduleReminders([
+      {
+        id: 'treatment:t1',
+        title: 'Procedure',
+        daysOfWeek: [],
+        dates: ['2020-01-01', '2099-05-10'],
+        timeOfDay: '20:00',
+        adjustedForQuietHours: false,
+        isDigest: false,
+        itemCount: 1,
+      },
+    ]);
+    expect(mockScheduleNotificationAsync).toHaveBeenCalledTimes(1);
+    const { trigger } = mockScheduleNotificationAsync.mock.calls[0]?.[0] as {
+      trigger: { type: string; date: Date };
+    };
+    expect(trigger.type).toBe('date');
+    expect(trigger.date).toEqual(new Date(2099, 4, 10, 20, 0));
+  });
+
+  it('runs overlapping syncs one after another so no duplicates are left', async () => {
+    const pending = new Map<string, unknown>();
+    let nextId = 0;
+    mockGetAllScheduledNotificationsAsync.mockImplementation(async () =>
+      [...pending].map(([identifier, content]) => ({ identifier, content }))
+    );
+    mockCancelScheduledNotificationAsync.mockImplementation(async (id: string) => {
+      pending.delete(id);
+    });
+    mockScheduleNotificationAsync.mockImplementation(async (r: { content: unknown }) => {
+      const id = String((nextId += 1));
+      pending.set(id, r.content);
+      return id;
+    });
+    const reminder = {
+      id: 'habit:h1',
+      title: 'Massage',
+      daysOfWeek: [1, 3] as const,
+      timeOfDay: '08:15',
+      adjustedForQuietHours: false,
+      isDigest: false,
+      itemCount: 1,
+    };
+    await Promise.all([
+      expoNotificationAdapter.scheduleReminders([reminder]),
+      expoNotificationAdapter.scheduleReminders([reminder]),
+    ]);
+    expect(pending.size).toBe(2);
+  });
+
   it('schedules TIME_INTERVAL countdown notifications', async () => {
     await expoNotificationAdapter.scheduleCountdownDone('step-0', 'Leave oil on', 1800);
     expect(mockScheduleNotificationAsync).toHaveBeenCalledWith({
@@ -338,6 +415,7 @@ describe('syncAppNotifications', () => {
           archived: true,
         },
       ],
+      treatmentLogs: [],
       treatments: [
         {
           id: 't1',
@@ -402,6 +480,8 @@ describe('syncAppNotifications', () => {
 
 describe('doNotMassage flag gating and TechniqueIllustration', () => {
   it('keeps doNotMassage null while flagged and reveals it when cleared via setRemoteFlagOverrides', async () => {
+    expect(getMassageRoutineDetail('daily_4')?.doNotMassage?.length).toBeGreaterThan(0);
+    setContentOverride(flaggedDb());
     const content = getContent();
     expect(getMassageRoutineDetail('daily_4')?.doNotMassage).toBeNull();
 
@@ -512,6 +592,7 @@ describe('MassagePlayerView and CareRoutinePlayerScreen feedback & adapters', ()
   });
 
   it('uses getNotificationAdapter, keep-awake, completion haptic, and other_cautions flag in care/[id]', async () => {
+    setContentOverride(flaggedDb());
     const customAdapter: NotificationAdapter = {
       scheduleReminders: jest.fn(async () => {}),
       scheduleCountdownDone: jest.fn(async () => {}),

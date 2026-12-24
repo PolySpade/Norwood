@@ -15,6 +15,10 @@ import {
 import { useAppStore } from '@/data/appStore';
 import { now, toLocalDate } from '@/db/helpers';
 import {
+  MicroneedlingGuidePanel,
+  type MicroneedlingTechniqueId,
+} from '@/features/careRoutines/MicroneedlingGuidePanel';
+import {
   buildMixCard,
   CUSTOM_ROUTINE_LABEL,
   evaluatePatchTestGate,
@@ -107,6 +111,10 @@ export default function CareRoutinePlayerScreen() {
 
   const latestScalp = scalpCheckins.length > 0 ? scalpCheckins[scalpCheckins.length - 1]! : null;
   const isScalpOilRoutine = rawId === 'rosemary_coconut_scalp';
+  const isMicroneedlingRoutine = rawId === 'microneedling_session';
+  const microneedlingGuide = isMicroneedlingRoutine
+    ? content.care_routines.microneedling_guide ?? null
+    : null;
   const scalpGate = useMemo(
     () =>
       evaluateScalpOilGate(
@@ -168,6 +176,11 @@ export default function CareRoutinePlayerScreen() {
   const [countdown, setCountdown] = useState<number | null>(null);
   const [showStopRules, setShowStopRules] = useState(false);
   const [lengthsOnlyAccepted, setLengthsOnlyAccepted] = useState(false);
+  const [microneedlingCheckState, setMicroneedlingCheckState] = useState<
+    'pending' | 'cleared' | 'skipped'
+  >('pending');
+  const [microneedlingTechnique, setMicroneedlingTechnique] =
+    useState<MicroneedlingTechniqueId>('dermaroller');
   const [completed, setCompleted] = useState(false);
   const [startedAt] = useState(() => now());
   const countdownRef = useRef<number | null>(null);
@@ -230,6 +243,8 @@ export default function CareRoutinePlayerScreen() {
 
   const blockedByPatch = isScalpOilRoutine && !patchEval.canRunRoutine;
   const blockedByScalpGate = isScalpOilRoutine && scalpGate.blocked && !lengthsOnlyAccepted;
+  const blockedByMicroneedlingGate =
+    isMicroneedlingRoutine && microneedlingCheckState !== 'cleared';
 
   return (
     <Screen testID="care-player-screen" edges={['top', 'left', 'right', 'bottom']}>
@@ -367,7 +382,40 @@ export default function CareRoutinePlayerScreen() {
         </SectionCard>
       ) : null}
 
-      {!blockedByPatch && !blockedByScalpGate && !completed && currentStep ? (
+      {isMicroneedlingRoutine && microneedlingCheckState === 'pending' ? (
+        <SectionCard
+          testID="microneedling-safety-gate"
+          title={t('care.microneedling.safetyGateTitle')}>
+          <Text>{t('care.microneedling.safetyGateBody')}</Text>
+          <PillButton
+            testID="microneedling-check-no"
+            label={t('care.microneedling.safetyGateClear')}
+            onPress={() => setMicroneedlingCheckState('cleared')}
+          />
+          <PillButton
+            testID="microneedling-check-yes"
+            variant="secondary"
+            label={t('care.microneedling.safetyGateSkip')}
+            onPress={() => setMicroneedlingCheckState('skipped')}
+          />
+        </SectionCard>
+      ) : null}
+
+      {isMicroneedlingRoutine && microneedlingCheckState === 'skipped' ? (
+        <CautionCard
+          testID="microneedling-skipped-dermatologist"
+          title={t('dermatologist.title')}
+          body={t('dermatologist.body')}
+          actionLabel={t('common.back')}
+          onAction={() => goBackOr(router, '/care')}
+        />
+      ) : null}
+
+      {!blockedByPatch &&
+      !blockedByScalpGate &&
+      !blockedByMicroneedlingGate &&
+      !completed &&
+      currentStep ? (
         <SectionCard
           testID={`care-step-${stepIndex}`}
           title={t('routine.stepNumber', { number: stepIndex + 1 })}>
@@ -453,6 +501,14 @@ export default function CareRoutinePlayerScreen() {
             {t('dermatologist.title')}: {t('dermatologist.body')}
           </Text>
         </CautionCard>
+      ) : null}
+
+      {microneedlingGuide && microneedlingCheckState !== 'skipped' ? (
+        <MicroneedlingGuidePanel
+          guide={microneedlingGuide}
+          selectedTechnique={microneedlingTechnique}
+          onSelectTechnique={setMicroneedlingTechnique}
+        />
       ) : null}
 
       {showOtherCautions ? (

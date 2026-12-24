@@ -10,6 +10,12 @@
  * - Never includes diagnostic language or dose recommendations.
  */
 import type { HairProfileAnswers, IntakeSchedule, LifeEventType, Sex } from '@/db/schema';
+import {
+  ASSESSMENT_ANSWER_KEYS,
+  formatAssessmentStageLabel,
+  formatPatternCode,
+  readAssessmentHistory,
+} from '@/features/assessment/norwoodAssessment';
 import type { AdherenceEntry } from './insightsLogic';
 
 export interface DoctorExportInput {
@@ -90,8 +96,23 @@ export function buildDoctorExport(input: DoctorExportInput): DoctorExportDocumen
   if (!input.hairProfile || Object.keys(input.hairProfile.answers).length === 0) {
     lines.push('Not recorded.');
   } else {
-    for (const [k, v] of Object.entries(input.hairProfile.answers)) {
+    const profileEntries = Object.entries(input.hairProfile.answers).filter(
+      ([k]) => !ASSESSMENT_ANSWER_KEYS.has(k)
+    );
+    for (const [k, v] of profileEntries) {
       lines.push(`- ${k}: ${Array.isArray(v) ? v.join(', ') : v}`);
+    }
+    const assessmentHistory = readAssessmentHistory(input.hairProfile.answers);
+    if (assessmentHistory.length > 0) {
+      const formatted = assessmentHistory
+        .map(
+          (entry) =>
+            `${entry.assessedAt} (Pattern ${formatPatternCode(entry.pattern)}, ${formatAssessmentStageLabel(entry)})`
+        )
+        .join('; ');
+      lines.push(`- Hairline self-check history: ${formatted}`);
+    } else if (profileEntries.length === 0) {
+      lines.push('Not recorded.');
     }
   }
   lines.push('');

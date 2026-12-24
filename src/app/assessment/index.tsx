@@ -5,6 +5,7 @@ import { useAppStore } from '@/data/appStore';
 import { toLocalDate } from '@/db/helpers';
 import { NorwoodAssessmentView } from '@/features/assessment/NorwoodAssessmentView';
 import {
+  readAssessmentHistory,
   readSavedAssessment,
   writeAssessmentToAnswers,
 } from '@/features/assessment/norwoodAssessment';
@@ -16,10 +17,15 @@ export default function AssessmentScreen() {
   const setHairProfile = useAppStore((s) => s.setHairProfile);
 
   const saved = useMemo(() => readSavedAssessment(hairProfile.answers), [hairProfile.answers]);
+  const history = useMemo(
+    () => readAssessmentHistory(hairProfile.answers),
+    [hairProfile.answers]
+  );
 
   return (
     <NorwoodAssessmentView
       initialAssessment={saved}
+      history={history}
       onSave={(result) => {
         const nextAnswers = writeAssessmentToAnswers(
           hairProfile.answers,

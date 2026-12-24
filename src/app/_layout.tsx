@@ -10,8 +10,11 @@ import { Platform } from 'react-native';
 
 import { useAppStore } from '@/data/appStore';
 import { DatabaseGate } from '@/db/DatabaseGate';
+import { configureRevenueCatBillingFromEnv } from '@/features/entitlements/revenueCatBilling';
+import { SubscriptionSync } from '@/features/entitlements/subscriptionSync';
 import { expoNotificationAdapter } from '@/features/habits/expoNotifications';
 import { setNotificationAdapter } from '@/features/habits/reminders';
+import { registerAvailableNativeHealthBridges } from '@/features/health/nativeHealthBridges';
 import { expoEncryptedPhotoStorageAdapter } from '@/features/photos/encryptedPhotoStorage';
 import { setPhotoStorageAdapter } from '@/features/photos/photoLogic';
 import { AppLockGate } from '@/features/privacy/AppLockGate';
@@ -22,6 +25,8 @@ import { toNavigationTheme, useLoadBrandFont, useTheme } from '@/ui/theme';
 // Register native hardware adapters once at app startup.
 setNotificationAdapter(expoNotificationAdapter);
 setPhotoStorageAdapter(expoEncryptedPhotoStorageAdapter);
+registerAvailableNativeHealthBridges();
+configureRevenueCatBillingFromEnv();
 
 // Keep the native splash up until the database and the fonts have settled.
 SplashScreen.preventAutoHideAsync();
@@ -99,6 +104,7 @@ export default function RootLayout() {
   return (
     <ThemeProvider value={toNavigationTheme(theme)}>
       <DatabaseGate onSettled={onDatabaseSettled} renderError={() => <DatabaseErrorScreen />}>
+        <SubscriptionSync />
         <AppLockGate>
           <OnboardingGuard />
           <Stack screenOptions={{ headerShown: false }}>

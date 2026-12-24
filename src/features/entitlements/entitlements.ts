@@ -73,7 +73,8 @@ export interface BillingAdapter {
   getProducts(): Promise<BillingProduct[]>;
   purchase(productId: string): Promise<BillingPurchaseResult>;
   restorePurchases(): Promise<BillingPurchaseResult>;
-  getCurrentTier(): Promise<SubscriptionTier>;
+  /** The store's current answer, or null when it could not give one. */
+  getCurrentTier(): Promise<SubscriptionTier | null>;
 }
 
 /** Safe default adapter when store IAP native modules are not linked. */

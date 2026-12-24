@@ -5,6 +5,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import '@/i18n';
 import TodayScreen from '@/app/(tabs)/today/index';
 import { getContent } from '@/content';
+import { initialAppSnapshot, useAppStore } from '@/data/appStore';
 import { listMassageRoutines } from '@/features/routines/massageRoutineDetail';
 import { TodayView } from '@/features/today/TodayView';
 import { EMPTY_TODAY_INPUT, summarizeToday } from '@/features/today/todaySummary';
@@ -40,6 +41,7 @@ const POPULATED = summarizeToday({
 });
 
 beforeEach(() => {
+  useAppStore.setState(initialAppSnapshot());
   mockPush.mockClear();
 });
 
@@ -83,6 +85,26 @@ describe('Today screen (real, empty data)', () => {
     }
     fireEvent.press(screen.getByTestId('today-massage-daily_4'));
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/routine/[id]', params: { id: 'daily_4' } });
+  });
+});
+
+describe('Today screen: twice-daily treatment', () => {
+  it('shows both times, and one log leaves the other open', async () => {
+    const store = useAppStore.getState();
+    const { treatment } = store.addTreatment({
+      presetId: 'generic_twice_daily_topical',
+      name: 'My topical',
+      schedule: { kind: 'daily', times: ['08:00', '20:00'] },
+      gateConfirmed: true,
+    });
+    await render(withSafeArea(<TodayScreen />));
+    const rows = () => screen.queryAllByTestId(/^today-up-next-treatment:/);
+    expect(rows()).toHaveLength(2);
+
+    await fireEvent.press(rows()[0]!);
+    expect(rows()).toHaveLength(1);
+    expect(screen.getAllByTestId(/^today-done-treatment:.*:\d$/)).toHaveLength(1);
+    expect(useAppStore.getState().treatmentLogs[0]?.treatmentId).toBe(treatment?.id);
   });
 });
 

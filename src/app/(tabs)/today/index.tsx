@@ -4,10 +4,10 @@ import { useTranslation } from 'react-i18next';
 import { Modal, TextInput, View } from 'react-native';
 
 import { useAppStore } from '@/data/appStore';
-import { toLocalDate } from '@/db/helpers';
+import { now, toLocalDate } from '@/db/helpers';
 import type { DayOfWeek } from '@/db/schema';
 import {
-  formatNorwoodCode,
+  formatAssessmentStageLabel,
   formatPatternCode,
   readSavedAssessment,
 } from '@/features/assessment/norwoodAssessment';
@@ -30,6 +30,8 @@ import {
   type TimelineItemInput,
   type TimelineKind,
 } from '@/features/today/todaySummary';
+import { isMinoxidilSpacingTooClose } from '@/features/treatments/treatmentLogic';
+import { isTreatmentOnToday, treatmentSlotsForDay } from '@/features/treatments/treatmentSchedule';
 import {
   Badge,
   Chip,
@@ -75,11 +77,12 @@ export default function TodayScreen() {
     void syncAppNotifications({
       habits,
       treatments,
+      treatmentLogs,
       refillReminders,
       notificationSettings,
       missionNudgeTitle,
     });
-  }, [habits, treatments, refillReminders, notificationSettings, missionNudgeTitle]);
+  }, [habits, treatments, treatmentLogs, refillReminders, notificationSettings, missionNudgeTitle]);
 
   const [addHabitOpen, setAddHabitOpen] = useState(false);
   const [toast, setToast] = useState<ActionToastContent | null>(null);
@@ -113,8 +116,7 @@ export default function TodayScreen() {
 
   const activeTreatmentsToday = treatments.filter((tr) => {
     if (tr.endedAt !== null || tr.paused) return false;
-    if (tr.schedule.kind === 'weekdays') return tr.schedule.days.includes(dow);
-    return true;
+    return isTreatmentOnToday(tr, treatmentLogs, today, dow);
   });
 
   const hasKetoconazoleToday = activeTreatmentsToday.some(
@@ -145,17 +147,18 @@ export default function TodayScreen() {
   }
 
   for (const tr of activeTreatmentsToday) {
-    const done = treatmentLogs.some((l) => l.treatmentId === tr.id && l.localDate === today);
-    const firstTime =
-      tr.schedule.kind !== 'as_directed' && tr.schedule.times.length > 0
-        ? parseMinutes(tr.schedule.times[0]!)
-        : 20 * 60;
-    timeline.push({
-      id: `treatment:${tr.id}`,
-      title: tr.name,
-      kind: 'treatment',
-      minutesOfDay: firstTime,
-      done,
+    const takenToday = treatmentLogs
+      .filter((l) => l.treatmentId === tr.id && l.localDate === today)
+      .map((l) => l.takenAt);
+    const slots = treatmentSlotsForDay(tr.schedule, takenToday);
+    slots.forEach((slot, index) => {
+      timeline.push({
+        id: slots.length > 1 ? `treatment:${tr.id}:${index}` : `treatment:${tr.id}`,
+        title: tr.name,
+        kind: 'treatment',
+        minutesOfDay: slot.minutesOfDay,
+        done: slot.done,
+      });
     });
   }
 
@@ -227,13 +230,26 @@ export default function TodayScreen() {
       return;
     }
     if (timelineId.startsWith('treatment:')) {
-      const trId = timelineId.slice('treatment:'.length);
+      const trId = timelineId.split(':')[1] ?? '';
       const treatment = treatments.find((tr) => tr.id === trId);
-      logTreatmentTaken(trId);
+      const takenAt = now();
+      const tooClose =
+        treatment?.presetId === 'minoxidil_topical' &&
+        treatment.schedule.kind === 'daily' &&
+        treatment.schedule.times.length >= 2 &&
+        isMinoxidilSpacingTooClose(
+          treatmentLogs.filter((l) => l.treatmentId === trId).map((l) => l.takenAt),
+          takenAt
+        );
+      logTreatmentTaken(trId, takenAt);
       if (treatment) {
         void triggerPulseHaptic(true);
         // Medicines are logged, never scored.
-        showToast({ message: t('today.toast.treatmentLogged', { name: treatment.name }), points: 0 });
+        const logged = t('today.toast.treatmentLogged', { name: treatment.name });
+        showToast({
+          message: tooClose ? `${logged}. ${t('treatments.minoxidilSpacingNotice')}` : logged,
+          points: 0,
+        });
       }
     }
   };
@@ -357,9 +373,9 @@ export default function TodayScreen() {
                 title={t('assessment.title')}
                 caption={
                   savedAssessment
-                    ? t('assessment.cardSummary', {
+                    ? t('assessment.cardSummaryWithScale', {
                         pattern: formatPatternCode(savedAssessment.pattern),
-                        stage: formatNorwoodCode(savedAssessment.norwoodStage),
+                        stageLabel: formatAssessmentStageLabel(savedAssessment),
                       })
                     : t('assessment.startAssessment')
                 }

@@ -3,7 +3,7 @@ import { createElement, type ReactElement } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import '@/i18n';
-import rawDb from '../../data/evidence-database.json';
+import { flaggedDb } from '../../test-utils/flaggedContent';
 import CalmScreen from '@/app/(tabs)/calm/index';
 import LearnScreen from '@/app/(tabs)/learn/index';
 import {
@@ -51,7 +51,7 @@ function withSafeArea(element: ReactElement) {
 }
 
 function cloneDb(): Record<string, unknown> {
-  return structuredClone(rawDb) as unknown as Record<string, unknown>;
+  return flaggedDb() as unknown as Record<string, unknown>;
 }
 
 afterEach(() => {
@@ -154,8 +154,18 @@ describe('Content-gated Learn explainers', () => {
 });
 
 describe('Content-gated breathing presets & CalmScreen feedback', () => {
-  it('returns [] on bundled DB and keeps presets hidden until paced_breathing flag clears', () => {
+  it('shows the bundled breathing presets, and hides them while paced_breathing is flagged', () => {
+    expect(listVisibleBreathingPresets(getContent())).toHaveLength(3);
+    setContentOverride(flaggedDb());
     expect(listVisibleBreathingPresets(getContent())).toEqual([]);
+
+    setRemoteFlagOverrides({ 'stress_and_recovery_tools:paced_breathing:needs_source': 'cleared' });
+    expect(listVisibleBreathingPresets(getContent()).map((p) => p.id)).toEqual([
+      'gentle_4_0_6',
+      'calm_4_2_6',
+      'steady_4_4_4',
+    ]);
+    setRemoteFlagOverrides({});
 
     const updated = cloneDb();
     (updated.meta as Record<string, unknown>).version = '99.0.0';

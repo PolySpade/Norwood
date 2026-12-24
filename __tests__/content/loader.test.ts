@@ -112,17 +112,17 @@ describe('setContentOverride', () => {
   });
 
   it('a rejected document does not replace an accepted override', () => {
-    setContentOverride(cloneDb('1.2.0'));
+    setContentOverride(cloneDb('1.99.0'));
     setContentOverride(cloneDb('0.1.0'));
-    expect(getContentVersion()).toBe('1.2.0');
+    expect(getContentVersion()).toBe('1.99.0');
   });
 });
 
 describe('refreshContentFrom', () => {
   it('applies what a ContentSource returns', async () => {
-    const source: ContentSource = { name: 'test', fetchLatest: async () => cloneDb('1.3.0') };
-    await expect(refreshContentFrom(source)).resolves.toEqual({ accepted: true, version: '1.3.0' });
-    expect(getContentVersion()).toBe('1.3.0');
+    const source: ContentSource = { name: 'test', fetchLatest: async () => cloneDb('1.99.0') };
+    await expect(refreshContentFrom(source)).resolves.toEqual({ accepted: true, version: '1.99.0' });
+    expect(getContentVersion()).toBe('1.99.0');
   });
 
   it('does nothing when the source has no document', async () => {

@@ -50,7 +50,13 @@ export interface MonthlyReviewInput {
   today: string;
   habits: readonly { id: string; name: string; scheduledDaysPerWeek: number }[];
   habitLogs: readonly { habitId: string; localDate: string; status: 'done' | 'skipped' }[];
-  treatments: readonly { id: string; name: string; scheduledDaysPerWeek: number }[];
+  treatments: readonly {
+    id: string;
+    name: string;
+    scheduledDaysPerWeek: number;
+    /** Scheduled times per day; a day counts in full only when each is logged. */
+    timesPerDay?: number;
+  }[];
   treatmentLogs: readonly { treatmentId: string; localDate: string }[];
   morningCheckins: readonly { localDate: string; sleepQuality: number }[];
   eveningCheckins: readonly { localDate: string; stress: number }[];
@@ -123,21 +129,21 @@ export function buildMonthlyReview(input: MonthlyReviewInput): MonthlyReviewResu
   }
 
   for (const t of input.treatments) {
-    const doneDates = new Set(
-      input.treatmentLogs
-        .filter(
-          (l) => l.treatmentId === t.id && l.localDate >= windowStart && l.localDate <= windowEnd
-        )
-        .map((l) => l.localDate)
-    );
+    const logsByDate = new Map<string, number>();
+    for (const l of input.treatmentLogs) {
+      if (l.treatmentId !== t.id || l.localDate < windowStart || l.localDate > windowEnd) continue;
+      logsByDate.set(l.localDate, (logsByDate.get(l.localDate) ?? 0) + 1);
+    }
+    const timesPerDay = Math.max(1, t.timesPerDay ?? 1);
+    const logged = [...logsByDate.values()].reduce((sum, n) => sum + Math.min(n, timesPerDay), 0);
     const expected = Math.max(1, Math.round((t.scheduledDaysPerWeek / 7) * MONTHLY_WINDOW_DAYS));
     adherence.push({
       id: t.id,
       name: t.name,
       kind: 'treatment',
-      completedDays: doneDates.size,
+      completedDays: logsByDate.size,
       scheduledDays: expected,
-      percent: Math.min(100, Math.round((doneDates.size / expected) * 100)),
+      percent: Math.min(100, Math.round((logged / (expected * timesPerDay)) * 100)),
     });
   }
 

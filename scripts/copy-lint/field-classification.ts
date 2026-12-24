@@ -179,6 +179,7 @@ export const FIELD_CLASSIFICATION: readonly FieldRule[] = [
     note: 'Spec 5.2: shown before the first session; also carries an instruction to the app.',
   },
   { pattern: 'massage.do_not_massage.draft_list[]', kind: 'user' },
+  { pattern: 'massage.region_rotation_order[]', kind: 'structural', note: 'Zone ids for region rotation order.' },
   { pattern: 'massage.tracking.**', kind: 'internal', note: 'What to log and show; wording lives in i18n.' },
   { pattern: 'massage.content_needed[]', kind: 'internal' },
 
@@ -212,6 +213,14 @@ export const FIELD_CLASSIFICATION: readonly FieldRule[] = [
     kind: 'internal',
     note: 'Routine ids and build notes; the Today timeline wording lives in i18n.',
   },
+  { pattern: 'care_routines.microneedling_guide.techniques[].name', kind: 'user' },
+  { pattern: 'care_routines.microneedling_guide.techniques[].summary', kind: 'user' },
+  { pattern: 'care_routines.microneedling_guide.techniques[].steps[]', kind: 'user' },
+  { pattern: 'care_routines.microneedling_guide.techniques[].pros[]', kind: 'user' },
+  { pattern: 'care_routines.microneedling_guide.techniques[].watch_outs[]', kind: 'user' },
+  { pattern: 'care_routines.microneedling_guide.soothing_agents.gentle_options[]', kind: 'user' },
+  { pattern: 'care_routines.microneedling_guide.soothing_agents.skip_for_24h[]', kind: 'user' },
+  { pattern: 'care_routines.microneedling_guide.hygiene_and_safety[]', kind: 'user' },
   {
     pattern: 'care_routines.scalp_oil_gate.why',
     kind: 'mixed',
@@ -252,6 +261,9 @@ export const FIELD_CLASSIFICATION: readonly FieldRule[] = [
   { pattern: 'shampoo_guide.profiles[].evidence_note', kind: 'user', note: 'Spec 7.2: always visible.' },
   { pattern: 'shampoo_guide.myths[].claim', kind: 'user' },
   { pattern: 'shampoo_guide.myths[].fact', kind: 'user' },
+  { pattern: 'shampoo_guide.ingredient_checker_terms[].label', kind: 'user' },
+  { pattern: 'shampoo_guide.ingredient_checker_terms[].aliases[]', kind: 'structural' },
+  { pattern: 'shampoo_guide.ingredient_checker_terms[].category', kind: 'structural' },
 
   // --- nutrition --------------------------------------------------------
   { pattern: 'nutrition.honest_summary', kind: 'user' },
@@ -275,6 +287,7 @@ export const FIELD_CLASSIFICATION: readonly FieldRule[] = [
 
   // --- stress_and_recovery_tools, system_habits, routine_templates ------
   { pattern: 'stress_and_recovery_tools[].name', kind: 'user' },
+  { pattern: 'stress_and_recovery_tools[].presets[].label', kind: 'user' },
   {
     pattern: 'stress_and_recovery_tools[].rationale',
     kind: 'mixed',

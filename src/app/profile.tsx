@@ -1,7 +1,7 @@
 import { useRouter } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Platform, View } from 'react-native';
+import { Platform, TextInput, View } from 'react-native';
 import { useStore } from 'zustand';
 
 import {
@@ -16,28 +16,44 @@ import { useAppStore, type ConsentPurpose, type LanguagePreference } from '@/dat
 import { getDatabaseEncryptionStatus } from '@/db/encryption';
 import { toLocalDate } from '@/db/helpers';
 import { galleryStrings } from '@/dev/gallery-strings';
-import { NorwoodStageSvg } from '@/features/assessment/HairlineDiagramSvg';
+import { AssessmentStageSvg } from '@/features/assessment/HairlineDiagramSvg';
 import {
-  formatNorwoodCode,
+  ASSESSMENT_ANSWER_KEYS,
+  formatAssessmentStageLabel,
   formatPatternCode,
   readSavedAssessment,
 } from '@/features/assessment/norwoodAssessment';
+import {
+  getBillingAdapter,
+  type BillingProduct,
+} from '@/features/entitlements/entitlements';
+import { syncSubscriptionTier } from '@/features/entitlements/subscriptionSync';
 import {
   ensureNotificationPermissions,
   syncAppNotifications,
 } from '@/features/habits/expoNotifications';
 import { getNotificationAdapter } from '@/features/habits/reminders';
+import { addDays } from '@/features/habits/streaks';
 import { evaluateHairProfileEffects } from '@/features/hairProfile/hairProfileEffects';
 import {
   appleHealthKitProvider,
   buildSampleHealthSummaries,
+  getHealthProvider,
   healthConnectProvider,
+  type HealthDataProvider,
 } from '@/features/health/providers';
 import { getPhotoStorageAdapter } from '@/features/photos/photoLogic';
 import {
   authenticateWithBiometrics,
   checkBiometricSupport,
 } from '@/features/privacy/biometricLock';
+import { forgetRecoveryCode } from '@/features/privacy/fullBackup';
+import { FullBackupControls } from '@/features/privacy/FullBackupControls';
+import {
+  exportAndShareJsonBackup,
+  parseBackupSnapshotJson,
+  pickJsonBackupFileText,
+} from '@/features/privacy/localBackup';
 import { applyLanguagePreference } from '@/i18n';
 import {
   Badge,
@@ -102,6 +118,7 @@ export default function ProfileScreen() {
   const setHairProfile = useAppStore((s) => s.setHairProfile);
   const habits = useAppStore((s) => s.habits);
   const treatments = useAppStore((s) => s.treatments);
+  const treatmentLogs = useAppStore((s) => s.treatmentLogs);
   const refillReminders = useAppStore((s) => s.refillReminders);
   const notificationSettings = useAppStore((s) => s.notificationSettings);
   const updateNotificationSettings = useAppStore((s) => s.updateNotificationSettings);
@@ -119,6 +136,7 @@ export default function ProfileScreen() {
   const recordConsent = useAppStore((s) => s.recordConsent);
   const withdrawConsent = useAppStore((s) => s.withdrawConsent);
   const exportAllDataJson = useAppStore((s) => s.exportAllDataJson);
+  const restoreSnapshot = useAppStore((s) => s.restoreSnapshot);
   const deleteAllUserData = useAppStore((s) => s.deleteAllUserData);
 
   const flagOverrides = useStore(reviewFlagStore, (s) => s.overrides);
@@ -126,11 +144,113 @@ export default function ProfileScreen() {
   const encryptionStatus = getDatabaseEncryptionStatus();
 
   const [editingHair, setEditingHair] = useState(false);
-  const [exportBytes, setExportBytes] = useState<number | null>(null);
+  const [exportStatus, setExportStatus] = useState<{ bytes: number; shared: boolean } | null>(null);
+  const [importOpen, setImportOpen] = useState(false);
+  const [importPasteText, setImportPasteText] = useState('');
+  const [importStatus, setImportStatus] = useState<{ kind: 'success' | 'error'; message: string } | null>(null);
+  const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
   const [deletedNotice, setDeletedNotice] = useState(false);
   const [biometricMessage, setBiometricMessage] = useState<string | null>(null);
   const [notificationNotice, setNotificationNotice] = useState<string | null>(null);
   const [sampleLoadedNotice, setSampleLoadedNotice] = useState(false);
+  const [wearableNotice, setWearableNotice] = useState<string | null>(null);
+  const [billingAvailable, setBillingAvailable] = useState(false);
+  const [billingProducts, setBillingProducts] = useState<BillingProduct[]>([]);
+  const [billingNotice, setBillingNotice] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    const adapter = getBillingAdapter();
+    void adapter
+      .isAvailable()
+      .then(async (available) => {
+        if (!available || cancelled) return;
+        void syncSubscriptionTier();
+        const products = await adapter.getProducts();
+        if (cancelled) return;
+        setBillingAvailable(true);
+        setBillingProducts(products);
+      })
+      .catch(() => {
+        // Billing stays marked unavailable when the store is unreachable.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const handleConnectWearable = async (provider: HealthDataProvider) => {
+    setWearableNotice(null);
+    const status = await provider.requestReadPermissions();
+    if (!status.ok) {
+      if (status.reason === 'requires_dev_build') {
+        setWearableNotice(t('profile.wearableRequiresDevBuild'));
+      } else if (status.reason === 'denied') {
+        setWearableNotice(t('profile.wearableDenied'));
+      } else {
+        setWearableNotice(t('profile.wearableUnavailable'));
+      }
+      return;
+    }
+    recordConsent('wearable_sync', true);
+    setConnectedHealthProvider(provider.id);
+    const today = toLocalDate(new Date());
+    const summaries = await provider.fetchDailySummaries(addDays(today, -13), today);
+    if (summaries.length > 0) {
+      upsertHealthSummaries(summaries);
+    }
+    setWearableNotice(t('profile.wearableSynced', { count: summaries.length }));
+  };
+
+  const handleSyncWearable = async () => {
+    if (!connectedHealthProvider) return;
+    setWearableNotice(null);
+    const provider = getHealthProvider(connectedHealthProvider);
+    const today = toLocalDate(new Date());
+    const summaries = await provider.fetchDailySummaries(addDays(today, -13), today);
+    if (summaries.length > 0) {
+      upsertHealthSummaries(summaries);
+    }
+    setWearableNotice(t('profile.wearableSynced', { count: summaries.length }));
+  };
+
+  const handleDisconnectWearable = async () => {
+    setWearableNotice(null);
+    if (connectedHealthProvider) {
+      await getHealthProvider(connectedHealthProvider).disconnect();
+    }
+    disconnectAndDeleteHealthData();
+  };
+
+  const handlePurchaseProduct = async (productId: string) => {
+    setBillingNotice(null);
+    const res = await getBillingAdapter().purchase(productId);
+    if (res.ok) {
+      setSubscriptionTier(res.tier);
+      setBillingNotice(
+        res.tier === 'paid' ? t('profile.billingUpdatedPaid') : t('profile.billingUpdatedFree')
+      );
+      return;
+    }
+    if (res.reason === 'cancelled') {
+      setBillingNotice(t('profile.billingCancelled'));
+      return;
+    }
+    setBillingNotice(t('profile.billingError'));
+  };
+
+  const handleRestorePurchases = async () => {
+    setBillingNotice(null);
+    const res = await getBillingAdapter().restorePurchases();
+    if (res.ok) {
+      setSubscriptionTier(res.tier);
+      setBillingNotice(
+        res.tier === 'paid' ? t('profile.billingUpdatedPaid') : t('profile.billingUpdatedFree')
+      );
+      return;
+    }
+    setBillingNotice(t('profile.billingError'));
+  };
 
   const profileEffects = useMemo(
     () => evaluateHairProfileEffects(hairProfile.answers),
@@ -191,11 +311,63 @@ export default function ProfileScreen() {
     const count = await syncAppNotifications({
       habits,
       treatments,
+      treatmentLogs,
       refillReminders,
       notificationSettings,
       missionNudgeTitle: t('missions.reminder.notification'),
     });
     setNotificationNotice(t('profile.notifications.syncedNotice', { count }));
+  };
+
+  const visibleHairAnswerEntries = useMemo(
+    () =>
+      Object.entries(hairProfile.answers).filter(
+        ([k]) => !ASSESSMENT_ANSWER_KEYS.has(k)
+      ),
+    [hairProfile.answers]
+  );
+
+  const handleExportJson = async () => {
+    const res = await exportAndShareJsonBackup(
+      exportAllDataJson(),
+      toLocalDate(new Date()),
+      t('profile.exportData')
+    );
+    if (res.ok) {
+      setExportStatus({ bytes: res.bytes, shared: res.shared });
+    }
+  };
+
+  const applyImportedJson = (rawText: string) => {
+    const parsed = parseBackupSnapshotJson(rawText);
+    if (!parsed.ok) {
+      setImportStatus({
+        kind: 'error',
+        message:
+          parsed.reason === 'empty'
+            ? t('profile.importEmpty')
+            : t('profile.importInvalid'),
+      });
+      return;
+    }
+    // The plan belongs to the store account, so a backup never changes it.
+    restoreSnapshot({ ...parsed.snapshot, subscriptionTier });
+    setImportPasteText('');
+    setImportStatus({ kind: 'success', message: t('profile.importSuccess') });
+  };
+
+  const handlePickImportFile = async () => {
+    setImportStatus(null);
+    const picked = await pickJsonBackupFileText();
+    if (!picked.ok) {
+      if (picked.reason === 'canceled') return;
+      setImportStatus({
+        kind: 'error',
+        message: t('profile.importUnavailable'),
+      });
+      return;
+    }
+    applyImportedJson(picked.text);
   };
 
   return (
@@ -206,12 +378,12 @@ export default function ProfileScreen() {
       <SectionCard testID="profile-assessment" title={t('assessment.title')}>
         {savedAssessment ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.s12 }}>
-            <NorwoodStageSvg stage={savedAssessment.norwoodStage} size={68} selected />
+            <AssessmentStageSvg assessment={savedAssessment} size={68} selected />
             <View style={{ flex: 1, gap: theme.spacing.s4 }}>
               <Text variant="bodyStrong">
-                {t('assessment.cardSummary', {
+                {t('assessment.cardSummaryWithScale', {
                   pattern: formatPatternCode(savedAssessment.pattern),
-                  stage: formatNorwoodCode(savedAssessment.norwoodStage),
+                  stageLabel: formatAssessmentStageLabel(savedAssessment),
                 })}
               </Text>
               {savedAssessment.assessedAt ? (
@@ -237,11 +409,11 @@ export default function ProfileScreen() {
 
       {/* My Hair Profile (4.1) */}
       <SectionCard testID="profile-my-hair" title={t('profile.myHairTitle')}>
-        {Object.keys(hairProfile.answers).length === 0 ? (
+        {visibleHairAnswerEntries.length === 0 ? (
           <Text tone="secondary">{t('profile.myHairEmpty')}</Text>
         ) : (
           <View style={{ gap: theme.spacing.s4 }}>
-            {Object.entries(hairProfile.answers).map(([k, v]) => (
+            {visibleHairAnswerEntries.map(([k, v]) => (
               <Text key={k} variant="caption">
                 {k}: {Array.isArray(v) ? v.join(', ') : v}
               </Text>
@@ -426,37 +598,50 @@ export default function ProfileScreen() {
 
       {/* Wearable Connection (Section 8) */}
       <SectionCard testID="profile-wearable" title={t('profile.wearableTitle')}>
+        <Text variant="caption" tone="secondary">
+          {t('profile.wearableDisclosure')}
+        </Text>
         <Text tone="secondary">
           {connectedHealthProvider
             ? t('profile.wearableConnected', { provider: connectedHealthProvider })
             : t('profile.wearableDisconnected')}
         </Text>
         <PillButton
+          testID="profile-connect-healthkit"
           variant="secondary"
           leadingIcon={HeartPulse}
           label={t('profile.connectHealthKit')}
-          onPress={async () => {
-            await appleHealthKitProvider.requestReadPermissions();
-            setConnectedHealthProvider('apple_healthkit');
-          }}
+          onPress={() => void handleConnectWearable(appleHealthKitProvider)}
         />
         <PillButton
+          testID="profile-connect-healthconnect"
           variant="secondary"
           leadingIcon={HeartPulse}
           label={t('profile.connectHealthConnect')}
-          onPress={async () => {
-            await healthConnectProvider.requestReadPermissions();
-            setConnectedHealthProvider('health_connect');
-          }}
+          onPress={() => void handleConnectWearable(healthConnectProvider)}
         />
         {connectedHealthProvider ? (
-          <PillButton
-            testID="profile-disconnect-wearable"
-            variant="secondary"
-            leadingIcon={Trash2}
-            label={t('profile.disconnectWearable')}
-            onPress={disconnectAndDeleteHealthData}
-          />
+          <>
+            <PillButton
+              testID="profile-sync-wearable"
+              variant="secondary"
+              leadingIcon={HeartPulse}
+              label={t('profile.syncWearableNow')}
+              onPress={() => void handleSyncWearable()}
+            />
+            <PillButton
+              testID="profile-disconnect-wearable"
+              variant="secondary"
+              leadingIcon={Trash2}
+              label={t('profile.disconnectWearable')}
+              onPress={() => void handleDisconnectWearable()}
+            />
+          </>
+        ) : null}
+        {wearableNotice ? (
+          <Text testID="profile-wearable-notice" variant="caption" tone="secondary">
+            {wearableNotice}
+          </Text>
         ) : null}
       </SectionCard>
 
@@ -476,12 +661,44 @@ export default function ProfileScreen() {
         <Text variant="bodyStrong">
           {subscriptionTier === 'paid' ? t('profile.tierPaid') : t('profile.tierFree')}
         </Text>
-        <PillButton
-          testID="profile-toggle-tier"
-          variant="secondary"
-          label={t('profile.switchTierDemo')}
-          onPress={() => setSubscriptionTier(subscriptionTier === 'paid' ? 'free' : 'paid')}
-        />
+        {billingAvailable ? (
+          <>
+            {billingProducts.map((product) => (
+              <PillButton
+                key={product.id}
+                testID={`profile-buy-${product.id}`}
+                variant="secondary"
+                label={t('profile.billingPurchaseButton', {
+                  title: product.title,
+                  price: product.localizedPrice,
+                })}
+                onPress={() => void handlePurchaseProduct(product.id)}
+              />
+            ))}
+            <PillButton
+              testID="profile-restore-purchases"
+              variant="secondary"
+              label={t('profile.billingRestore')}
+              onPress={() => void handleRestorePurchases()}
+            />
+          </>
+        ) : __DEV__ ? (
+          <PillButton
+            testID="profile-toggle-tier"
+            variant="secondary"
+            label={t('profile.switchTierDemo')}
+            onPress={() => setSubscriptionTier(subscriptionTier === 'paid' ? 'free' : 'paid')}
+          />
+        ) : (
+          <Text testID="profile-billing-unavailable" variant="caption" tone="secondary">
+            {t('profile.billingUnavailable')}
+          </Text>
+        )}
+        {billingNotice ? (
+          <Text testID="profile-billing-notice" variant="caption" tone="secondary">
+            {billingNotice}
+          </Text>
+        ) : null}
       </SectionCard>
 
       {/* Privacy & Data Controls — Philippine DPA RA 10173 (Section 9) */}
@@ -504,20 +721,83 @@ export default function ProfileScreen() {
           );
         })}
 
+        <FullBackupControls />
+
         <PillButton
           testID="profile-export-json"
           variant="secondary"
           leadingIcon={Download}
           label={t('profile.exportData')}
+          onPress={() => void handleExportJson()}
+        />
+        <Text testID="profile-export-photos-note" variant="caption" tone="secondary">
+          {t('profile.exportPhotosNote')}
+        </Text>
+        {exportStatus !== null ? (
+          <Text variant="caption" tone="accent">
+            {exportStatus.shared
+              ? t('profile.exportShared', { bytes: exportStatus.bytes })
+              : t('profile.exportDone', { bytes: exportStatus.bytes })}
+          </Text>
+        ) : null}
+
+        <PillButton
+          testID="profile-import-json"
+          variant="secondary"
+          leadingIcon={Download}
+          label={t('profile.importData')}
           onPress={() => {
-            const json = exportAllDataJson();
-            setExportBytes(json.length);
+            setImportOpen((open) => !open);
+            setImportStatus(null);
           }}
         />
-        {exportBytes !== null ? (
-          <Text variant="caption" tone="accent">
-            {t('profile.exportDone', { bytes: exportBytes })}
-          </Text>
+        {importOpen ? (
+          <View
+            testID="profile-import-panel"
+            style={{
+              gap: theme.spacing.s8,
+              padding: theme.spacing.s12,
+              borderRadius: theme.radius.inner,
+              backgroundColor: theme.colors.bgCardRaised,
+            }}>
+            <Text variant="caption" tone="secondary">
+              {t('profile.importHint')}
+            </Text>
+            <PillButton
+              testID="profile-import-pick-file"
+              variant="secondary"
+              label={t('profile.importPickFile')}
+              onPress={() => void handlePickImportFile()}
+            />
+            <TextInput
+              testID="profile-import-paste-input"
+              value={importPasteText}
+              onChangeText={setImportPasteText}
+              multiline
+              placeholder={t('profile.importPastePlaceholder')}
+              placeholderTextColor={theme.colors.textSecondary}
+              style={{
+                backgroundColor: theme.colors.bgBase,
+                color: theme.colors.textPrimary,
+                padding: theme.spacing.s12,
+                borderRadius: theme.radius.inner,
+                minHeight: 84,
+              }}
+            />
+            <PillButton
+              testID="profile-import-paste-apply"
+              label={t('profile.importRestorePaste')}
+              onPress={() => applyImportedJson(importPasteText)}
+            />
+            {importStatus ? (
+              <Text
+                testID="profile-import-status"
+                variant="caption"
+                tone={importStatus.kind === 'success' ? 'accent' : 'caution'}>
+                {importStatus.message}
+              </Text>
+            ) : null}
+          </View>
         ) : null}
 
         <PillButton
@@ -526,14 +806,40 @@ export default function ProfileScreen() {
           leadingIcon={Trash2}
           label={t('profile.deleteAll')}
           onPress={() => {
-            deleteAllUserData();
-            void getPhotoStorageAdapter().deleteAllPhotos();
-            void getNotificationAdapter().cancelAll();
-            setDeletedNotice(true);
+            setConfirmDeleteOpen(true);
+            setDeletedNotice(false);
           }}
         />
+        {confirmDeleteOpen ? (
+          <CautionCard
+            testID="profile-delete-confirm-card"
+            title={t('profile.deleteConfirmTitle')}
+            body={t('profile.deleteConfirmBody')}>
+            <View style={{ gap: theme.spacing.s8 }}>
+              <PillButton
+                testID="profile-delete-confirm"
+                label={t('profile.deleteConfirmAction')}
+                onPress={() => {
+                  deleteAllUserData();
+                  void getPhotoStorageAdapter().deleteAllPhotos();
+                  void forgetRecoveryCode();
+                  void getNotificationAdapter().cancelAll();
+                  setConfirmDeleteOpen(false);
+                  setDeletedNotice(true);
+                }}
+              />
+              <PillButton
+                testID="profile-delete-cancel"
+                variant="secondary"
+                label={t('common.cancel')}
+                onPress={() => setConfirmDeleteOpen(false)}
+              />
+            </View>
+          </CautionCard>
+        ) : null}
         {deletedNotice ? (
           <CautionCard
+            testID="profile-delete-done-card"
             title={t('profile.privacyTitle')}
             body={t('profile.deleteConfirm')}
           />

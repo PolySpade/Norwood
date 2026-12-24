@@ -20,6 +20,7 @@ import {
   readReviewFlags,
   runCopyLint,
 } from '../../scripts/copy-lint/index';
+import { flaggedDb } from '../../test-utils/flaggedContent';
 
 const ROOT = path.resolve(__dirname, '..', '..');
 const realDatabase = (): unknown => loadDatabase(path.join(ROOT, DEFAULT_DATABASE_PATH));
@@ -103,11 +104,11 @@ describe('the real repo', () => {
   });
 
   it('marks content behind review flags, including field-scoped flags and prose markers', () => {
-    const db = realDatabase();
+    const db = flaggedDb();
     const strings = collectDatabaseStrings(db, readReviewFlags(db));
     const flagged = (pattern: string) =>
       strings.filter((s) => matchesPattern(pattern, s.tokens)).map((s) => s.flagged);
-    expect(flagged('massage.do_not_massage.draft_list[]')).toEqual([true, true, true]);
+    expect(flagged('massage.do_not_massage.draft_list[]')).toEqual([true, true, true, true]);
     expect(flagged('nutrition.local_examples.protein[]').every(Boolean)).toBe(true);
     expect(flagged('care_routines.routines[].mix.dilution')).toEqual([true]);
     expect(flagged('care_routines.patch_test.flow')).toEqual([true]);

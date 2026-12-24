@@ -44,6 +44,70 @@ function sanitizeSegment(segment: string): string {
   return segment.replace(/[^a-zA-Z0-9_-]/g, '_');
 }
 
+/** Placeholder paths stand for a view marked as captured without an image. */
+export function isStoredPhotoPath(path: string): boolean {
+  return path !== '' && !path.startsWith('app-private://');
+}
+
+/**
+ * Finds a stored photo by file name. The saved path cannot be trusted as a
+ * whole: iOS can move the app's folder when the app is updated.
+ */
+function storedPhotoFile(path: string): File {
+  const name = path.split('/').pop() ?? '';
+  return new File(new Directory(Paths.document, PRIVATE_PHOTOS_DIR), name);
+}
+
+/** Encrypts and stores photo bytes, returning the file's path. */
+export async function writePhotoBytes(name: string, plainBytes: Uint8Array): Promise<string> {
+  const key = await getOrCreatePhotoKey();
+  const sealed = await aesEncryptAsync(plainBytes, key);
+  const combinedBytes = await sealed.combined();
+
+  const dir = new Directory(Paths.document, PRIVATE_PHOTOS_DIR);
+  dir.create({ idempotent: true, intermediates: true });
+
+  const destFile = new File(dir, `${sanitizeSegment(name)}.enc`);
+  destFile.create({ overwrite: true });
+  await destFile.write(combinedBytes);
+  return destFile.uri;
+}
+
+/** Decrypted photo bytes, or null when the file or its key is missing. */
+export async function readPhotoBytes(path: string): Promise<Uint8Array | null> {
+  try {
+    const file = storedPhotoFile(path);
+    const key = file.exists ? await getExistingPhotoKey() : null;
+    if (!key) return null;
+    return await aesDecryptAsync(AESSealedData.fromCombined(await file.bytes()), key);
+  } catch {
+    return null;
+  }
+}
+
+export function deleteStoredPhoto(path: string): void {
+  try {
+    const file = storedPhotoFile(path);
+    if (file.exists) file.delete();
+  } catch {
+    // Ignore when filesystem is unavailable or file is already removed.
+  }
+}
+
+/** Deletes every stored photo that is not in `keepPaths`. */
+export function deletePhotosExcept(keepPaths: readonly string[]): void {
+  try {
+    const keep = new Set(keepPaths.map((path) => path.split('/').pop()));
+    const dir = new Directory(Paths.document, PRIVATE_PHOTOS_DIR);
+    if (!dir.exists) return;
+    for (const entry of dir.list()) {
+      if (entry instanceof File && !keep.has(entry.uri.split('/').pop())) entry.delete();
+    }
+  } catch {
+    // Leftover files stay encrypted and are removed by "delete all".
+  }
+}
+
 export const expoEncryptedPhotoStorageAdapter: PhotoStorageAdapter = {
   async saveEncryptedPhoto(sessionId: string, viewId: string, sourceUri: string): Promise<string> {
     if (sourceUri.startsWith('camera://')) {
@@ -53,17 +117,7 @@ export const expoEncryptedPhotoStorageAdapter: PhotoStorageAdapter = {
     try {
       const sourceFile = new File(sourceUri);
       const plainBytes = await sourceFile.bytes();
-      const key = await getOrCreatePhotoKey();
-      const sealed = await aesEncryptAsync(plainBytes, key);
-      const combinedBytes = await sealed.combined();
-
-      const dir = new Directory(Paths.document, PRIVATE_PHOTOS_DIR);
-      dir.create({ idempotent: true, intermediates: true });
-
-      const fileName = `${sanitizeSegment(sessionId)}_${sanitizeSegment(viewId)}.enc`;
-      const destFile = new File(dir, fileName);
-      destFile.create({ overwrite: true });
-      await destFile.write(combinedBytes);
+      const storedUri = await writePhotoBytes(`${sessionId}_${viewId}`, plainBytes);
 
       try {
         if (sourceFile.exists) {
@@ -73,19 +127,19 @@ export const expoEncryptedPhotoStorageAdapter: PhotoStorageAdapter = {
         // Best-effort cleanup of unencrypted temporary capture file.
       }
 
-      return destFile.uri;
+      return storedUri;
     } catch {
       return localPhotoStorageAdapter.saveEncryptedPhoto(sessionId, viewId, sourceUri);
     }
   },
 
   async readDecryptedPhotoDataUri(encryptedFilePath: string): Promise<string | null> {
-    if (!encryptedFilePath || encryptedFilePath.startsWith('app-private://')) {
+    if (!isStoredPhotoPath(encryptedFilePath)) {
       return null;
     }
 
     try {
-      const file = new File(encryptedFilePath);
+      const file = storedPhotoFile(encryptedFilePath);
       if (!file.exists) {
         return null;
       }
@@ -106,6 +160,10 @@ export const expoEncryptedPhotoStorageAdapter: PhotoStorageAdapter = {
     } catch {
       return null;
     }
+  },
+
+  async deletePhotoFile(encryptedFilePath: string): Promise<void> {
+    if (isStoredPhotoPath(encryptedFilePath)) deleteStoredPhoto(encryptedFilePath);
   },
 
   async deleteAllPhotos(): Promise<void> {

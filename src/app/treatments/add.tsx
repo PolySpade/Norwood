@@ -36,6 +36,10 @@ const WEEKDAYS: { day: DayOfWeek; label: string }[] = [
   { day: 6, label: 'Sat' },
 ];
 
+const MIN_INTERVAL_DAYS = 2;
+const MAX_INTERVAL_DAYS = 180;
+const INTERVAL_OPTIONS = [7, 10, 14, 28] as const;
+
 export default function AddTreatmentScreen() {
   const router = useRouter();
   const theme = useTheme();
@@ -72,6 +76,7 @@ export default function AddTreatmentScreen() {
   const [minoxFreq, setMinoxFreq] = useState<'once' | 'twice'>('twice');
   const [ketoStrength, setKetoStrength] = useState<'1_otc' | '2_rx'>('1_otc');
   const [ketoDays, setKetoDays] = useState<DayOfWeek[]>([1, 4]); // Mon & Thu (3-4 day gap)
+  const [intervalText, setIntervalText] = useState('7');
   const [customName, setCustomName] = useState('');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -106,7 +111,7 @@ export default function AddTreatmentScreen() {
       return { kind: 'weekdays', days: [1, 4], times: ['20:00'] };
     }
     if (selectedPresetId === 'generic_every_n_days') {
-      return { kind: 'every_n_days', intervalDays: 7, times: ['20:00'] };
+      return { kind: 'every_n_days', intervalDays: Number(intervalText), times: ['20:00'] };
     }
     if (selectedPresetId === 'generic_twice_daily_topical') {
       return { kind: 'daily', times: ['08:00', '20:00'] };
@@ -117,6 +122,15 @@ export default function AddTreatmentScreen() {
   const handleCreate = () => {
     if (!selectedPresetId) return;
     setErrorMsg(null);
+    if (selectedPresetId === 'generic_every_n_days') {
+      const days = Number(intervalText);
+      if (!Number.isInteger(days) || days < MIN_INTERVAL_DAYS || days > MAX_INTERVAL_DAYS) {
+        setErrorMsg(
+          t('treatments.intervalError', { min: MIN_INTERVAL_DAYS, max: MAX_INTERVAL_DAYS })
+        );
+        return;
+      }
+    }
     const { result, treatment } = addTreatment({
       presetId: selectedPresetId,
       name: customName.trim() || undefined,
@@ -328,6 +342,49 @@ export default function AddTreatmentScreen() {
                   {t('treatments.ketoRxHint')}
                 </Text>
               )}
+            </>
+          ) : null}
+
+          {selectedPresetId === 'generic_every_n_days' ? (
+            <>
+              <Text variant="label" tone="secondary">
+                {t('treatments.intervalTitle')}
+              </Text>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.s8 }}>
+                {INTERVAL_OPTIONS.map((days) => (
+                  <Chip
+                    key={days}
+                    testID={`interval-days-${days}`}
+                    label={t('treatments.intervalOption', { days })}
+                    selected={intervalText === String(days)}
+                    onPress={() => {
+                      setIntervalText(String(days));
+                      setErrorMsg(null);
+                    }}
+                  />
+                ))}
+              </View>
+              <TextInput
+                testID="interval-days-input"
+                value={intervalText}
+                onChangeText={(text) => {
+                  setIntervalText(text.replace(/[^0-9]/g, ''));
+                  setErrorMsg(null);
+                }}
+                keyboardType="number-pad"
+                maxLength={3}
+                accessibilityLabel={t('treatments.intervalTitle')}
+                style={{
+                  backgroundColor: theme.colors.bgCardRaised,
+                  color: theme.colors.textPrimary,
+                  padding: theme.spacing.s12,
+                  borderRadius: theme.radius.inner,
+                  minHeight: theme.minTouchTarget,
+                }}
+              />
+              <Text variant="caption" tone="secondary">
+                {t('treatments.intervalHint')}
+              </Text>
             </>
           ) : null}
 

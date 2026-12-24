@@ -12,6 +12,9 @@
       "icon": "./assets/expo.icon",
       "config": {
         "usesNonExemptEncryption": false
+      },
+      "infoPlist": {
+        "NSHealthShareUsageDescription": "Allow $(PRODUCT_NAME) to read daily sleep, resting heart rate, HRV, and step summaries for your personal wellness trends."
       }
     },
     "android": {
@@ -57,7 +60,7 @@
       [
         "expo-secure-store",
         {
-          "configureAndroidBackup": true,
+          "configureAndroidBackup": false,
           "faceIDPermission": "Allow $(PRODUCT_NAME) to unlock your private logs with Face ID."
         }
       ],
@@ -73,7 +76,27 @@
           "enableRemoteNotifications": false
         }
       ],
-      "expo-sharing"
+      "expo-sharing",
+      "./plugins/withPrivacyBackupExclusion",
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "minSdkVersion": 26,
+            "compileSdkVersion": 36,
+            "targetSdkVersion": 36
+          }
+        }
+      ],
+      [
+        "@kingstinct/react-native-healthkit",
+        {
+          "NSHealthShareUsageDescription": "Allow $(PRODUCT_NAME) to read daily sleep, resting heart rate, HRV, and step summaries for your personal wellness trends.",
+          "NSHealthUpdateUsageDescription": false,
+          "background": false
+        }
+      ],
+      "react-native-health-connect"
     ],
     "experiments": {
       "typedRoutes": true,

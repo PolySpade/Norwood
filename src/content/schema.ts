@@ -213,6 +213,7 @@ export const massageSchema = entry({
   pre_session_check: entry({ question: str, if_yes: str }),
   shedding_notice: str,
   do_not_massage: draftListSchema,
+  region_rotation_order: strList.optional(),
   tracking: entry({ log: strList, show: str, copy_rule: str }),
   allowed_claims: strList,
   content_needed: strList,
@@ -259,10 +260,29 @@ export const careRoutineSchema = entry({
   expectation_note: str.optional(),
 });
 
+export const microneedlingTechniqueSchema = entry({
+  id: z.enum(['dermaroller', 'dermastamp']),
+  name: str,
+  summary: str,
+  steps: strList,
+  pros: strList,
+  watch_outs: strList,
+});
+
+export const microneedlingGuideSchema = entry({
+  techniques: z.array(microneedlingTechniqueSchema),
+  soothing_agents: entry({
+    gentle_options: strList,
+    skip_for_24h: strList,
+  }),
+  hygiene_and_safety: strList,
+});
+
 export const careRoutinesSchema = entry({
   status: str,
   honest_summary: str,
   routines: z.array(careRoutineSchema),
+  microneedling_guide: microneedlingGuideSchema.optional(),
   scalp_oil_gate: entry({
     why: str,
     block_scalp_oil_when: strList,
@@ -300,6 +320,13 @@ export const shampooMythSchema = entry({
   fact: str,
 });
 
+export const ingredientCheckerTermSchema = entry({
+  id: str,
+  label: str,
+  aliases: strList,
+  category: z.enum(['sensitive_check', 'anti_dandruff_active']),
+});
+
 export const shampooGuideSchema = entry({
   status: str,
   honest_summary: str,
@@ -313,6 +340,7 @@ export const shampooGuideSchema = entry({
   profiles: z.array(shampooProfileSchema),
   myths: z.array(shampooMythSchema),
   allowed_claims: strList,
+  ingredient_checker_terms: z.array(ingredientCheckerTermSchema).optional(),
 });
 
 // ------------------------------------------------------------ nutrition
@@ -367,6 +395,15 @@ export const nutritionSchema = entry({
 
 // ------------------------------------------- stress_and_recovery_tools
 
+export const breathingPresetSchema = entry({
+  id: str,
+  label: str,
+  inhale_seconds: z.number(),
+  hold_seconds: z.number(),
+  exhale_seconds: z.number(),
+  duration_minutes: z.number(),
+});
+
 export const stressToolSchema = entry({
   id: str,
   name: str,
@@ -375,6 +412,7 @@ export const stressToolSchema = entry({
   hair_claim_allowed: z.boolean(),
   rationale: str.optional(),
   sources: strList.optional(),
+  presets: z.array(breathingPresetSchema).optional(),
 });
 
 // ------------------------------------------- habits, templates, photos
@@ -500,9 +538,13 @@ export type CareRoutines = z.infer<typeof careRoutinesSchema>;
 export type CareRoutine = z.infer<typeof careRoutineSchema>;
 export type CareRoutineStep = z.infer<typeof careRoutineStepSchema>;
 export type CareRoutineMix = z.infer<typeof careRoutineMixSchema>;
+export type MicroneedlingTechnique = z.infer<typeof microneedlingTechniqueSchema>;
+export type MicroneedlingGuide = z.infer<typeof microneedlingGuideSchema>;
 export type ShampooGuide = z.infer<typeof shampooGuideSchema>;
 export type ShampooProfile = z.infer<typeof shampooProfileSchema>;
 export type ShampooMyth = z.infer<typeof shampooMythSchema>;
+export type IngredientCheckerTerm = z.infer<typeof ingredientCheckerTermSchema>;
+export type BreathingPresetContent = z.infer<typeof breathingPresetSchema>;
 export type Nutrition = z.infer<typeof nutritionSchema>;
 export type Supplement = z.infer<typeof supplementSchema>;
 export type FoodTip = z.infer<typeof foodTipSchema>;

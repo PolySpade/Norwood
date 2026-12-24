@@ -3,9 +3,10 @@
  * ketoconazole 3-4 day weekday gap & 8-week course pause, minoxidil spacing,
  * and checkpoints.
  */
-import { getContent } from '@/content';
+import { clearContentOverride, getContent, setContentOverride } from '@/content';
 import { initialAppSnapshot, useAppStore } from '@/data/appStore';
 import type { IntakeSchedule } from '@/db/schema';
+import { flaggedDb } from '../../test-utils/flaggedContent';
 import {
   evaluateKetoconazoleCourse,
   evaluateTreatmentCheckpoints,
@@ -20,6 +21,10 @@ import {
   shouldShowMinoxidilScreenerCard,
   validateTreatmentCreation,
 } from '@/features/treatments/treatmentLogic';
+
+afterEach(() => {
+  clearContentOverride();
+});
 
 beforeEach(() => {
   useAppStore.setState(initialAppSnapshot());
@@ -137,7 +142,16 @@ describe('Finasteride eligibility and prescription gate', () => {
     expect(denied.result.error).toBe('under_age_or_ineligible');
   });
 
+  it('shows the finasteride warnings, including mood changes and allergic reactions', () => {
+    const fin = getContent().treatment_presets.presets.find((p) => p.id === 'finasteride')!;
+    const warnings = getVisibleStopAndSeeDoctor(fin).join('\n');
+    expect(warnings).toMatch(/suicide/i);
+    expect(warnings).toMatch(/swelling of the lips/i);
+    expect(warnings).toMatch(/breast changes/i);
+  });
+
   it('hides finasteride stop_and_see_doctor while stop_and_see_doctor_needs_review is active', () => {
+    setContentOverride(flaggedDb());
     const fin = getContent().treatment_presets.presets.find((p) => p.id === 'finasteride')!;
     expect(getVisibleStopAndSeeDoctor(fin)).toEqual([]);
   });

@@ -6,7 +6,12 @@
  * - Doctor export includes required sections, flags biotin, and contains no doses.
  * - Privacy controls: per-purpose consent withdrawal, JSON export, full deletion.
  */
+import { getContent } from '@/content';
 import { initialAppSnapshot, useAppStore } from '@/data/appStore';
+import {
+  evaluateNorwoodAssessment,
+  writeAssessmentToAnswers,
+} from '@/features/assessment/norwoodAssessment';
 import { evaluatePersistentScalpTriggers } from '@/features/calm/calmLogic';
 import { createEntitlements } from '@/features/entitlements/entitlements';
 import { addDays } from '@/features/habits/streaks';
@@ -43,6 +48,26 @@ describe('Ingredient checker', () => {
     expect(benign.hasInput).toBe(true);
     expect(benign.sensitiveMatches).toEqual([]);
     expect(benign.antiDandruffMatches).toEqual([]);
+  });
+
+  it('reads ingredient_checker_terms from the bundled evidence database including piroctone_olamine', () => {
+    const terms = getContent().shampoo_guide.ingredient_checker_terms;
+    expect(terms).toBeDefined();
+    expect(terms?.length).toBe(13);
+    const bundledRes = checkIngredients('Aqua, Piroctone-Olamine');
+    expect(bundledRes.antiDandruffMatches.map((m) => m.id)).toEqual(['piroctone_olamine']);
+    const customDoc = structuredClone(getContent());
+    customDoc.shampoo_guide.ingredient_checker_terms = [
+      {
+        id: 'custom_active',
+        label: 'Custom active',
+        aliases: ['custom active'],
+        category: 'anti_dandruff_active',
+      },
+    ];
+    const res = checkIngredients('Aqua, Custom-Active', customDoc);
+    expect(res.antiDandruffMatches.map((m) => m.id)).toEqual(['custom_active']);
+    expect(res.sensitiveMatches).toEqual([]);
   });
 });
 
@@ -203,6 +228,38 @@ describe('Monthly review observations and Doctor export', () => {
     // No numeric dose instructions (filter out adherence % figures which are not doses)
     const nonPercentDoses = findDoseLikeNumbers(doc.plainText).filter((m) => m.unit !== '%');
     expect(nonPercentDoses).toEqual([]);
+  });
+
+  it('formats hairline assessment history cleanly in doctor export without raw JSON', () => {
+    let answers = writeAssessmentToAnswers(
+      { scalp: ['oily'] },
+      evaluateNorwoodAssessment({ pattern: 'm_shape', templeDepth: 'slight', crownDensity: 'full' }),
+      '2026-10-01'
+    );
+    answers = writeAssessmentToAnswers(
+      answers,
+      evaluateNorwoodAssessment({
+        pattern: 'm_shape',
+        templeDepth: 'moderate',
+        crownDensity: 'full',
+      }),
+      '2026-12-01'
+    );
+    const doc = buildDoctorExport({
+      generatedDate: '2026-12-20',
+      hairProfile: { answers, sex: 'male' },
+      treatments: [],
+      routineAdherence: [],
+      supplements: [],
+      sideEffects: [],
+      lifeEvents: [],
+      photoSessions: [],
+    });
+    expect(doc.plainText).toContain('2026-12-01 (Pattern M, Norwood III)');
+    expect(doc.plainText).toContain('2026-10-01 (Pattern M, Norwood II)');
+    expect(doc.plainText).not.toContain('hairline_assessment_history');
+    expect(doc.plainText).not.toContain('norwood_level');
+    expect(findDoseLikeNumbers(doc.plainText).filter((m) => m.unit !== '%')).toEqual([]);
   });
 });
 

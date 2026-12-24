@@ -15,20 +15,34 @@ import { getContent, isEntryHidden, type ContentDocument } from '@/content';
 import { calculateForgivingStreak, weekStartKey } from '@/features/habits/streaks';
 
 /**
- * The three scalp regions rotated by press-pinch-stretch routines.
- * TODO(content): order is inferred from `massage.zones` (excluding neck_shoulders)
- * until an explicit rotation list is added to `data/evidence-database.json` (decision 7).
+ * Default three scalp regions rotated by press-pinch-stretch routines.
+ * Overridden by `massage.region_rotation_order` in `data/evidence-database.json` when present.
  */
 export const ROTATION_REGIONS = ['frontal_temporal', 'vertex', 'sides_back'] as const;
 export type RotationRegionId = (typeof ROTATION_REGIONS)[number];
 
+const VALID_ROTATION_REGIONS = new Set<string>(ROTATION_REGIONS);
+
+export function resolveRotationOrder(doc: ContentDocument = getContent()): readonly RotationRegionId[] {
+  const configured = doc.massage.region_rotation_order;
+  if (!configured || configured.length === 0) return ROTATION_REGIONS;
+  const filtered = configured.filter((id): id is RotationRegionId =>
+    VALID_ROTATION_REGIONS.has(id)
+  );
+  return filtered.length > 0 ? filtered : ROTATION_REGIONS;
+}
+
 /**
  * Pick the region of the day based on the count of completed press-pinch-stretch
- * sessions (or explicit last region id). Cycles deterministically through all three.
+ * sessions. Cycles deterministically through the configured rotation order.
  */
-export function nextRotationRegion(completedRotationRunsCount: number): RotationRegionId {
+export function nextRotationRegion(
+  completedRotationRunsCount: number,
+  order: readonly RotationRegionId[] = ROTATION_REGIONS
+): RotationRegionId {
+  const activeOrder = order.length > 0 ? order : ROTATION_REGIONS;
   const safeCount = Math.max(0, Math.floor(completedRotationRunsCount));
-  return ROTATION_REGIONS[safeCount % ROTATION_REGIONS.length]!;
+  return activeOrder[safeCount % activeOrder.length]!;
 }
 
 /**
@@ -100,7 +114,9 @@ export function buildMassageSession(
   const zoneLabels = new Map(doc.massage.zones.map((z) => [z.id, z.label]));
   const techniqueHow = new Map(doc.massage.techniques.map((t) => [t.id, t.how]));
   const usesRotation = routine.steps.some((s) => s.zone === 'region_of_the_day');
-  const regionOfTheDay = usesRotation ? nextRotationRegion(completedRotationRunsCount) : null;
+  const regionOfTheDay = usesRotation
+    ? nextRotationRegion(completedRotationRunsCount, resolveRotationOrder(doc))
+    : null;
 
   // Device mode for `daily_4`: a single plain 4-minute timer (master prompt 5.2).
   if (options.deviceMode && routine.id === 'daily_4') {

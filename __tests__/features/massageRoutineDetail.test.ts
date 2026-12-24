@@ -83,11 +83,13 @@ describe('getMassageRoutineDetail', () => {
         routine.region_rotation,
       ]),
       ...content.massage.techniques.flatMap((technique) => [technique.how, technique.from]),
-      ...strings(content.massage.do_not_massage),
       ...strings(content.massage.tracking),
       ...strings(content.massage.content_needed),
       ...strings(content.massage.pre_session_check),
     ].filter((text): text is string => typeof text === 'string' && text.length > 0);
+
+    // Safety text, so it must be shown.
+    expect(output).toEqual(expect.arrayContaining(content.massage.do_not_massage.draft_list));
 
     expect(forbidden.length).toBeGreaterThan(10);
     for (const text of forbidden) {

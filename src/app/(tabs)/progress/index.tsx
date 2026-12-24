@@ -6,9 +6,9 @@ import Svg, { Circle, Line, Polyline } from 'react-native-svg';
 
 import { useAppStore } from '@/data/appStore';
 import { toLocalDate } from '@/db/helpers';
-import { NorwoodStageSvg } from '@/features/assessment/HairlineDiagramSvg';
+import { AssessmentStageSvg } from '@/features/assessment/HairlineDiagramSvg';
 import {
-  formatNorwoodCode,
+  formatAssessmentStageLabel,
   formatPatternCode,
   readSavedAssessment,
 } from '@/features/assessment/norwoodAssessment';
@@ -96,8 +96,10 @@ export default function ProgressScreen() {
             tr.schedule.kind === 'weekdays'
               ? Math.max(1, tr.schedule.days.length)
               : tr.schedule.kind === 'every_n_days'
-                ? Math.max(1, Math.round(7 / Math.max(1, tr.schedule.intervalDays)))
+                ? 7 / Math.max(1, tr.schedule.intervalDays)
                 : 7,
+          timesPerDay:
+            tr.schedule.kind === 'as_directed' ? 1 : Math.max(1, tr.schedule.times.length),
         })),
         treatmentLogs,
         morningCheckins,
@@ -254,12 +256,12 @@ export default function ProgressScreen() {
       <SectionCard testID="progress-assessment-card" title={t('assessment.title')}>
         {savedAssessment ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.s12 }}>
-            <NorwoodStageSvg stage={savedAssessment.norwoodStage} size={72} selected />
+            <AssessmentStageSvg assessment={savedAssessment} size={72} selected />
             <View style={{ flex: 1, gap: theme.spacing.s4 }}>
               <Text variant="bodyStrong">
-                {t('assessment.cardSummary', {
+                {t('assessment.cardSummaryWithScale', {
                   pattern: formatPatternCode(savedAssessment.pattern),
-                  stage: formatNorwoodCode(savedAssessment.norwoodStage),
+                  stageLabel: formatAssessmentStageLabel(savedAssessment),
                 })}
               </Text>
               {savedAssessment.assessedAt ? (
@@ -280,7 +282,7 @@ export default function ProgressScreen() {
           }
           caption={
             savedAssessment
-              ? `Norwood ${formatNorwoodCode(savedAssessment.norwoodStage)}`
+              ? formatAssessmentStageLabel(savedAssessment)
               : t('assessment.notAssessedYet')
           }
           onPress={() => router.push('/assessment')}

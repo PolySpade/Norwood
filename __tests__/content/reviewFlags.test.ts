@@ -1,5 +1,6 @@
 /// <reference types="jest" />
-import rawDb from '../../data/evidence-database.json';
+import bundledDb from '../../data/evidence-database.json';
+import { flaggedDb } from '../../test-utils/flaggedContent';
 
 import {
   REVIEW_FLAGS,
@@ -18,6 +19,8 @@ import {
   visible,
   type ReviewFlagHit,
 } from '@/content';
+
+const rawDb = flaggedDb();
 
 type Json = Record<string, unknown>;
 type MutableDb = {
@@ -41,12 +44,24 @@ function summary(hits: ReviewFlagHit[]): string[] {
   return hits.map((h) => `${h.path} | ${h.flag} | ${h.scope}${h.field ? `:${h.field}` : ''}`).sort();
 }
 
+beforeEach(() => {
+  expect(setContentOverride(flaggedDb()).accepted).toBe(true);
+});
+
 afterEach(() => {
   setRemoteFlagOverrides({});
   clearContentOverride();
 });
 
-describe('scanReviewFlags on the bundled database', () => {
+describe('the shipped database', () => {
+  it('keeps only the homemade-mix strength flagged, which holds the pharmacist caution on screen', () => {
+    expect(summary(scanReviewFlags(bundledDb))).toEqual([
+      'care_routines.routines[1].mix.dilution_basis | needs_clinical_review | field:dilution_basis',
+    ]);
+  });
+});
+
+describe('scanReviewFlags on a flagged database', () => {
   const hits = scanReviewFlags(rawDb);
   const booleans = hits.filter((h) => h.source === 'boolean');
   const prose = hits.filter((h) => h.source === 'prose');

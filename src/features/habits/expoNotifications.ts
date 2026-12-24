@@ -24,6 +24,7 @@ import { isLocalDate, toLocalDate } from '@/db/helpers';
 import type { DayOfWeek, IntakeSchedule } from '@/db/schema';
 import { HOURS_24_MS, HOURS_48_MS } from '@/features/careRoutines/careLogic';
 import { formatLocalDate, parseLocalDate } from '@/features/habits/streaks';
+import { intervalReminderDates } from '@/features/treatments/treatmentSchedule';
 
 import {
   getNotificationAdapter,
@@ -33,6 +34,7 @@ import {
   type NotificationAdapter,
   type NotificationSettings,
   type ReminderInput,
+  type ScheduledReminder,
 } from './reminders';
 
 export const REMINDERS_CHANNEL_ID = 'reminders';
@@ -124,49 +126,87 @@ function androidChannelFields(): { channelId: string } | Record<string, never> {
   return Platform.OS === 'android' ? { channelId: REMINDERS_CHANNEL_ID } : {};
 }
 
+async function replaceReminders(reminders: readonly ScheduledReminder[]): Promise<void> {
+  const existing = await getAllScheduledNotificationsAsync();
+  for (const item of existing) {
+    if (item.content?.data?.kind === 'habit_reminder') {
+      await cancelScheduledNotificationAsync(item.identifier);
+    }
+  }
+
+  const nowMs = Date.now();
+  for (const reminder of reminders) {
+    const content = (when: { dayOfWeek?: DayOfWeek; localDate?: string }) => ({
+      title: reminder.title,
+      ...(reminder.isDigest
+        ? {
+            body: `${reminder.itemCount} ${
+              reminder.itemCount === 1 ? 'routine' : 'routines'
+            } scheduled today`,
+          }
+        : {}),
+      data: {
+        kind: 'habit_reminder',
+        reminderId: reminder.id,
+        ...when,
+        isDigest: reminder.isDigest,
+      },
+    });
+    const totalMinutes = parseMinutes(reminder.timeOfDay);
+    const hour = Math.floor(totalMinutes / 60);
+    const minute = totalMinutes % 60;
+
+    if (new Set(reminder.daysOfWeek).size === ALL_DAYS.length) {
+      // One repeating request instead of seven: iOS keeps only 64 pending.
+      await scheduleNotificationAsync({
+        content: content({}),
+        trigger: {
+          type: SchedulableTriggerInputTypes.DAILY,
+          hour,
+          minute,
+          ...androidChannelFields(),
+        },
+      });
+    } else {
+      for (const day of reminder.daysOfWeek) {
+        await scheduleNotificationAsync({
+          content: content({ dayOfWeek: day }),
+          trigger: {
+            type: SchedulableTriggerInputTypes.WEEKLY,
+            ...buildWeeklyTrigger(day, reminder.timeOfDay),
+            ...androidChannelFields(),
+          },
+        });
+      }
+    }
+
+    for (const localDate of reminder.dates ?? []) {
+      const date = parseLocalDate(localDate);
+      date.setHours(hour, minute, 0, 0);
+      if (date.getTime() <= nowMs) continue;
+      await scheduleNotificationAsync({
+        content: content({ localDate }),
+        trigger: {
+          type: SchedulableTriggerInputTypes.DATE,
+          date,
+          ...androidChannelFields(),
+        },
+      });
+    }
+  }
+}
+
+/** Runs replacements one at a time, so overlapping syncs cannot leave duplicates. */
+let reminderQueue: Promise<void> = Promise.resolve();
+
 export const expoNotificationAdapter: NotificationAdapter = {
   async scheduleReminders(reminders) {
-    try {
-      const existing = await getAllScheduledNotificationsAsync();
-      for (const item of existing) {
-        if (item.content?.data?.kind === 'habit_reminder') {
-          await cancelScheduledNotificationAsync(item.identifier);
-        }
-      }
-
-      for (const reminder of reminders) {
-        for (const day of reminder.daysOfWeek) {
-          const { weekday, hour, minute } = buildWeeklyTrigger(day, reminder.timeOfDay);
-          await scheduleNotificationAsync({
-            content: {
-              title: reminder.title,
-              ...(reminder.isDigest
-                ? {
-                    body: `${reminder.itemCount} ${
-                      reminder.itemCount === 1 ? 'routine' : 'routines'
-                    } scheduled today`,
-                  }
-                : {}),
-              data: {
-                kind: 'habit_reminder',
-                reminderId: reminder.id,
-                dayOfWeek: day,
-                isDigest: reminder.isDigest,
-              },
-            },
-            trigger: {
-              type: SchedulableTriggerInputTypes.WEEKLY,
-              weekday,
-              hour,
-              minute,
-              ...androidChannelFields(),
-            },
-          });
-        }
-      }
-    } catch {
-      // Non-fatal when native notifications are unavailable
-    }
+    reminderQueue = reminderQueue
+      .then(() => replaceReminders(reminders))
+      .catch(() => {
+        // Non-fatal when native notifications are unavailable
+      });
+    await reminderQueue;
   },
 
   async scheduleCountdownDone(id, title, delaySeconds) {
@@ -266,22 +306,11 @@ export const expoNotificationAdapter: NotificationAdapter = {
   },
 };
 
-function daysForInterval(intervalDays: number): readonly DayOfWeek[] {
-  const safe = Math.max(1, Math.round(intervalDays));
-  if (safe <= 1) return ALL_DAYS;
-  if (safe === 2) return [0, 2, 4, 6];
-  if (safe <= 4) return [1, 4];
-  return [0];
-}
-
-function treatmentToReminderInputs(treatment: {
-  id: string;
-  name: string;
-  schedule: IntakeSchedule;
-  reminderEnabled: boolean;
-  paused: boolean;
-  endedAt: number | null;
-}): ReminderInput[] {
+function treatmentToReminderInputs(
+  treatment: SyncAppNotificationsInput['treatments'][number],
+  treatmentLogs: SyncAppNotificationsInput['treatmentLogs'],
+  today: string
+): ReminderInput[] {
   if (treatment.paused || treatment.endedAt !== null || !treatment.reminderEnabled) {
     return [];
   }
@@ -295,9 +324,13 @@ function treatmentToReminderInputs(treatment: {
       ? ALL_DAYS
       : schedule.kind === 'weekdays'
         ? schedule.days
-        : daysForInterval(schedule.intervalDays);
+        : [];
+  const dates =
+    schedule.kind === 'every_n_days'
+      ? intervalReminderDates(treatment, schedule.intervalDays, treatmentLogs, today)
+      : [];
 
-  if (daysOfWeek.length === 0) return [];
+  if (daysOfWeek.length === 0 && dates.length === 0) return [];
 
   if (schedule.times.length === 0) {
     return [
@@ -305,6 +338,7 @@ function treatmentToReminderInputs(treatment: {
         id: `treatment:${treatment.id}`,
         title: treatment.name,
         daysOfWeek,
+        dates,
         timeOfDay: null,
         reminderEnabled: true,
       },
@@ -318,6 +352,7 @@ function treatmentToReminderInputs(treatment: {
         : `treatment:${treatment.id}`,
     title: treatment.name,
     daysOfWeek,
+    dates,
     timeOfDay,
     reminderEnabled: true,
   }));
@@ -336,10 +371,13 @@ export interface SyncAppNotificationsInput {
     id: string;
     name: string;
     schedule: IntakeSchedule;
+    courseStartDate?: string | null;
     reminderEnabled: boolean;
     paused: boolean;
     endedAt: number | null;
   }[];
+  /** Needed to work out when an every-N-days treatment is next due. */
+  treatmentLogs: readonly { treatmentId: string; localDate: string }[];
   refillReminders?: readonly {
     id: string;
     name: string;
@@ -360,6 +398,7 @@ export interface SyncAppNotificationsInput {
  */
 export async function syncAppNotifications(input: SyncAppNotificationsInput): Promise<number> {
   const adapter = input.adapter ?? getNotificationAdapter();
+  const today = input.today && isLocalDate(input.today) ? input.today : toLocalDate(new Date());
 
   const reminderInputs: ReminderInput[] = [];
   for (const habit of input.habits) {
@@ -374,7 +413,7 @@ export async function syncAppNotifications(input: SyncAppNotificationsInput): Pr
   }
 
   for (const treatment of input.treatments) {
-    reminderInputs.push(...treatmentToReminderInputs(treatment));
+    reminderInputs.push(...treatmentToReminderInputs(treatment, input.treatmentLogs, today));
   }
 
   const missionNudge = missionNudgeReminder(
@@ -386,7 +425,6 @@ export async function syncAppNotifications(input: SyncAppNotificationsInput): Pr
   const planned = planReminders(reminderInputs, input.notificationSettings);
   await adapter.scheduleReminders(planned);
 
-  const today = input.today && isLocalDate(input.today) ? input.today : toLocalDate(new Date());
   let scheduledRefills = 0;
 
   for (const refill of input.refillReminders ?? []) {

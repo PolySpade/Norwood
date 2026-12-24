@@ -330,7 +330,21 @@
     "timerRunning": "Tumatakbo ang leave-on timer",
     "timerDone": "Tapos na ang timer ng hakbang",
     "startRoutine": "Simulan ang care routine",
-    "completeRoutine": "Tapusin ang routine"
+    "completeRoutine": "Tapusin ang routine",
+    "microneedling": {
+      "safetyGateTitle": "Safety check ng anit muna",
+      "safetyGateBody": "May sugat, paltos, impeksyon, matinding pagbabalat, o sunburn ba sa iyong anit ngayon? Kumpirmahin ang haba ng karayom at dalas sa dermatologist, at maghintay ng isang buong araw bago maglagay ng topical minoxidil pagkatapos.",
+      "safetyGateClear": "Wala, maayos ang anit — magpatuloy",
+      "safetyGateSkip": "Oo, laktawan ngayon",
+      "techniqueTitle": "Ikumpara ang teknik",
+      "executionStepsTitle": "Paano gawin",
+      "prosTitle": "Mga kalakasan",
+      "watchOutsTitle": "Mga dapat bantayan",
+      "soothingTitle": "Soothing agents at pag-aalaga pagkatapos",
+      "gentleOptionsTitle": "Banayad na soothing options",
+      "skip24Title": "Laktawan sa susunod na araw",
+      "hygieneTitle": "Checklist sa kalinisan at kaligtasan"
+    }
   },
   "treatments": {
     "title": "Mga treatment",
@@ -395,7 +409,12 @@
     "pendingTitle": "Mula sa iyong setup",
     "pendingBody": "Sinabi mong ginagamit mo na ang mga ito. Mag-set up ng paalala para sa bawat isa.",
     "savedNotice": "Na-save ang {{name}}.",
-    "openList": "Buksan ang mga treatment"
+    "openList": "Buksan ang mga treatment",
+    "intervalTitle": "Ulitin tuwing ilang araw?",
+    "intervalOption": "{{days}} araw",
+    "intervalHint": "Gamitin ang pagitan na ibinigay sa iyo. Ngayong araw ang una.",
+    "intervalError": "Maglagay ng bilang ng araw mula {{min}} hanggang {{max}}.",
+    "intervalSummary": "Tuwing {{days}} araw. Susunod: {{date}}."
   },
   "calm": {
     "title": "Kalma",
@@ -485,7 +504,10 @@
       "needTwo": "Kumuha ng kahit dalawang session na may petsa upang maikumpara nang magkatabi.",
       "earlier": "Mas nauna",
       "later": "Mas huli",
-      "splitLabel": "Hati ng paghahambing: {{percent}}%"
+      "splitLabel": "Hati ng paghahambing: {{percent}}%",
+      "pickEarlierLabel": "Mas naunang petsa",
+      "pickLaterLabel": "Mas bagong petsa",
+      "dragHint": "I-drag pakaliwa o pakanan ang larawan upang ayusin ang hati."
     },
     "camera": {
       "openLiveCamera": "Buksan ang live camera",
@@ -501,7 +523,17 @@
       "storageNotice": "Nananatiling naka-encrypt ang mga larawan sa loob ng storage ng app at hindi mapupunta sa gallery ng iyong device."
     },
     "freeLimitNotice": "Ipinapakita ang iyong mga pinakabagong session. Mag-upgrade sa Profile para sa walang limitasyong kasaysayan ng larawan.",
-    "empty": "Wala pang mga photo session."
+    "empty": "Wala pang mga photo session.",
+    "detail": {
+      "photosTitle": "Mga nakuhang kuha",
+      "noteTitle": "Tala sa journal",
+      "saveNote": "I-save ang tala",
+      "noteSaved": "Na-save na ang tala sa journal.",
+      "deleteSession": "Burahin ang session",
+      "deleteConfirmTitle": "Burahin ang photo session na ito?",
+      "deleteConfirmBody": "Permanenteng buburahin nito ang tala ng session at ang mga naka-encrypt na larawan nito sa device na ito.",
+      "deleteConfirmAction": "Oo, burahin ang session"
+    }
   },
   "learn": {
     "title": "Matuto",
@@ -645,15 +677,27 @@
     "quietHours": "Mga tahimik na oras: {{start}} hanggang {{end}}",
     "dailyDigest": "Isahang pang-araw-araw na buod",
     "wearableTitle": "Koneksyon sa wearable",
+    "wearableDisclosure": "Opsyonal na read-only access sa pang-araw-araw na buod lamang (tulog, resting heart rate, HRV, at hakbang). Lokal na nakatago sa device na ito, hindi ibinebenta o ginagamit sa ads, at maaari kang mag-disconnect at magbura anumang oras.",
     "wearableConnected": "Nakakonekta: {{provider}}",
     "wearableDisconnected": "Walang nakakonektang wearable",
     "connectHealthKit": "Ikonekta ang Apple Health (iOS)",
     "connectHealthConnect": "Ikonekta ang Health Connect (Android)",
+    "syncWearableNow": "I-sync ang mga bagong buod",
+    "wearableSynced": "Na-sync ang {{count}} pang-araw-araw na buod.",
+    "wearableRequiresDevBuild": "Kailangan ng custom development build (hindi Expo Go) para sa native na access sa wearable.",
+    "wearableDenied": "Hindi ibinigay ang pahintulot. Maaari mo itong i-enable sa settings ng kalusugan ng iyong device.",
+    "wearableUnavailable": "Hindi available sa device na ito ang health service na ito.",
     "disconnectWearable": "I-disconnect at burahin ang mga na-import na buod",
     "planTitle": "Plano at mga feature",
     "tierFree": "Kasalukuyang plano: Libre",
     "tierPaid": "Kasalukuyang plano: May bayad",
     "switchTierDemo": "I-toggle ang preview ng plano",
+    "billingPurchaseButton": "{{title}} · {{price}}",
+    "billingRestore": "Ibalik ang mga binili",
+    "billingUpdatedPaid": "Aktibo na ang iyong may bayad na access.",
+    "billingUpdatedFree": "Walang nakitang aktibong may bayad na subscription.",
+    "billingCancelled": "Kinansela ang pagbili.",
+    "billingError": "Hindi nakumpleto ng store billing ang hiling. Pakisubukan muli.",
     "privacyTitle": "Privacy at mga kontrol sa data",
     "consentsTitle": "Iyong mga pahintulot",
     "withdraw": "Bawiin",
@@ -700,7 +744,47 @@
       "contentVersion": "Naka-bundle na bersyon: {{version}}"
     },
     "quietHoursStartLabel": "Simula ng quiet hours",
-    "quietHoursEndLabel": "Katapusan ng quiet hours"
+    "quietHoursEndLabel": "Katapusan ng quiet hours",
+    "exportShared": "Naibahagi ang JSON backup ({{bytes}} bytes).",
+    "importData": "Ibalik mula sa lokal na backup (JSON)",
+    "importHint": "Pumili ng na-export na Norwood JSON backup file o i-paste ang JSON nito sa ibaba upang maibalik sa device na ito.",
+    "importPickFile": "Pumili ng JSON file",
+    "importPastePlaceholder": "I-paste dito ang backup JSON",
+    "importRestorePaste": "Ibalik ang naka-paste na JSON",
+    "importSuccess": "Naibalik na ang lokal na backup sa device na ito.",
+    "importEmpty": "Mag-paste muna ng backup JSON o pumili ng file.",
+    "importInvalid": "Hindi valid na Norwood backup ang file o tekstong iyon.",
+    "importUnavailable": "Hindi magamit ang file picker dito. I-paste na lang ang iyong backup JSON.",
+    "deleteConfirmTitle": "Burahin ang lahat ng lokal na data?",
+    "deleteConfirmBody": "Permanenteng buburahin nito ang iyong mga lokal na log, gawi, treatment, paalala, at naka-encrypt na progress photo sa device na ito. Kung gusto mo ng kopya, gumawa muna ng buong backup at itago ang recovery code nito.",
+    "deleteConfirmAction": "Oo, burahin lahat",
+    "billingUnavailable": "Hindi available ang pag-upgrade sa ngayon. Pakisubukan muli mamaya.",
+    "exportPhotosNote": "Hindi kasama sa JSON file na ito ang mga progress photo. Gamitin ang buong backup para maitago ang mga iyon.",
+    "fullBackup": {
+      "title": "Buong backup kasama ang mga larawan",
+      "body": "Isang naka-encrypt na file na may lahat ng data at progress photo mo. Gamitin ito sa paglipat sa bagong telepono.",
+      "openCreate": "Gumawa ng buong backup",
+      "openRestore": "Ibalik ang buong backup",
+      "codeLabel": "Recovery code",
+      "codeWarning": "Isulat ang code na ito at itago nang hiwalay sa backup file. Kung wala ito, walang makakabukas ng backup, kahit kami.",
+      "codeSaved": "Naitago ko na ang code",
+      "create": "Gawin at i-save ang backup",
+      "replaceTitle": "Papalitan nito ang lahat sa teleponong ito",
+      "replaceBody": "Buburahin ang kasalukuyan mong data at mga larawan sa Norwood at papalitan ng nasa backup.",
+      "restore": "Pumili ng file at palitan ang data ko",
+      "working": "Ginagawa na. Panatilihing bukas ang app.",
+      "progress": "Larawan {{current}} ng {{total}}. Panatilihing bukas ang app.",
+      "created": "Nagawa na ang backup. Mga larawang kasama: {{photos}}. Tiyaking na-save ang file sa pinili mong lugar.",
+      "restored": "Naibalik na ang backup. Mga larawang naibalik: {{photos}}. Hindi binago ang app lock at wearable settings sa teleponong ito.",
+      "missingPhotos": "Mga larawang hindi nabasa: {{missing}}.",
+      "shareUnavailable": "Hindi makapagbahagi ng file ang device na ito, kaya hindi na-save ang backup.",
+      "invalidCode": "May 25 titik at numero ang recovery code. Suriin ito at subukan muli.",
+      "wrongCode": "Hindi nabuksan ang backup. Suriin ang recovery code. Walang binago.",
+      "notABackup": "Hindi buong backup ng Norwood ang file na iyon, o kailangan nito ng mas bagong bersyon ng app. Walang binago.",
+      "damaged": "Sira o kulang ang backup file. Walang binago.",
+      "createFailed": "Hindi nagawa ang backup. Suriin ang libreng storage at subukan muli.",
+      "restoreFailed": "Hindi naibalik ang backup. Nanatili ang kasalukuyan mong data. Suriin ang libreng storage at subukan muli."
+    }
   },
   "lock": {
     "title": "Naka-lock ang app",
@@ -718,7 +802,8 @@
     }
   },
   "disclaimer": {
-    "notMedicalAdvice": "Ang $t(app.name) ay isang app para sa wellness at pagsubaybay sa mga gawi, at hindi isang medical device. Hindi ito nagda-diagnose, nanggagamot o humuhula ng anumang kondisyon, at walang nilalaman dito ang maituturing na payong medikal."
+    "notMedicalAdvice": "Ang $t(app.name) ay isang app para sa wellness at pagsubaybay sa mga gawi, at hindi isang medical device. Hindi ito nagda-diagnose, nanggagamot o humuhula ng anumang kondisyon, at walang nilalaman dito ang maituturing na payong medikal.",
+    "contentSource": "Tinipon mula sa nailathalang pananaliksik. Hindi pa nasuri ng doktor."
   },
   "assessment": {
     "title": "Pagsusuri ng hairline at Norwood",
@@ -746,7 +831,38 @@
     "updateAssessment": "I-update ang pagsusuri ng hairline at Norwood",
     "notAssessedYet": "Hindi pa nasusuri",
     "cardSummary": "Pattern: {{pattern}} · Norwood {{stage}}",
+    "cardSummaryWithScale": "Pattern: {{pattern}} · {{stageLabel}}",
     "assessedOn": "Huling na-update noong {{date}}",
+    "scaleSwitcherLabel": "Reference na scale",
+    "scales": {
+      "norwood": "Norwood (I-VII)",
+      "sinclair": "Sinclair (1-5)",
+      "ludwig": "Ludwig (I-III)"
+    },
+    "sinclairTitle": "Ihambing ang mga antas ng Sinclair (1 hanggang 5)",
+    "sinclairSubtitle": "Sinusubaybayan ang paglapad ng hati sa gitna habang nananatili ang hairline sa harap — kapaki-pakinabang para sa diffuse na pagnipis at patuloy na pagsubaybay.",
+    "sinclairGrades": {
+      "g1Title": "Sinclair 1",
+      "g1Desc": "Karaniwang kapal sa gitna na may makitid at siksik na hati.",
+      "g2Title": "Sinclair 2",
+      "g2Desc": "Bahagyang paglapad ng linya ng hati sa gitna.",
+      "g3Title": "Sinclair 3",
+      "g3Desc": "Kapansin-pansing paglapad sa hati sa gitna na may mas manipis na kapal sa paligid nito.",
+      "g4Title": "Sinclair 4",
+      "g4Desc": "Malinaw na paglapad sa itaas at tuktok na may mas kitang anit.",
+      "g5Title": "Sinclair 5",
+      "g5Desc": "Malawak na pagnipis sa gitnang bahagi sa itaas na may malinaw na pagkakita ng anit."
+    },
+    "ludwigTitle": "Ihambing ang mga antas ng Ludwig (I hanggang III)",
+    "ludwigSubtitle": "Klasikong tatlong-antas na gabay para sa diffuse na pagnipis ng tuktok na nananatili ang hairline sa harap.",
+    "ludwigGrades": {
+      "g1Title": "Ludwig I",
+      "g1Desc": "Banayad na pagnipis sa itaas ng anit na hindi pa gaanong halata.",
+      "g2Title": "Ludwig II",
+      "g2Desc": "Katamtamang paglapad ng hati sa gitna at mas kitang tuktok.",
+      "g3Title": "Ludwig III",
+      "g3Desc": "Malawak na pagnipis sa tuktok habang nananatili pa rin ang malaking bahagi ng hairline sa harap."
+    },
     "onboardingPatternTitle": "Pattern ng hairline (opsyonal)",
     "onboardingPatternSubtitle": "Piliin ang biswal na pattern na pinakamalapit sa iyong hairline at tuktok, pagkatapos piliin o i-adjust ang iyong antas ng Norwood.",
     "onboardingNorwoodLabel": "Reference na antas ng Norwood",
@@ -805,7 +921,10 @@
       "s6Desc": "Numipis na ang tulay ng buhok kaya nagsanib ang harap at tuktok sa iisang bahagi.",
       "s7Title": "Norwood VII",
       "s7Desc": "Pinaka-advanced na yugto sa scale, na may natitirang mas makitid na hugis-horseshoe na hanay ng buhok sa mga gilid at ibabang likod."
-    }
+    },
+    "historyTitle": "Kasaysayan ng assessment",
+    "historySubtitle": "Mga may petsang self-check na lokal na naka-save sa device na ito para masubaybayan kasabay ng iyong mga larawan.",
+    "historyStageBadge": "Antas {{stage}}"
   },
   "missions": {
     "title": "Mga misyon",

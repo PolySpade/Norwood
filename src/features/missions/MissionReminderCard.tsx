@@ -20,6 +20,7 @@ export function MissionReminderCard() {
   const { t } = useTranslation();
   const habits = useAppStore((s) => s.habits);
   const treatments = useAppStore((s) => s.treatments);
+  const treatmentLogs = useAppStore((s) => s.treatmentLogs);
   const refillReminders = useAppStore((s) => s.refillReminders);
   const settings = useAppStore((s) => s.notificationSettings);
   const updateSettings = useAppStore((s) => s.updateNotificationSettings);
@@ -36,6 +37,7 @@ export function MissionReminderCard() {
     await syncAppNotifications({
       habits,
       treatments,
+      treatmentLogs,
       refillReminders,
       notificationSettings: next,
       missionNudgeTitle: t('missions.reminder.notification'),

@@ -1,9 +1,9 @@
 {
   "meta": {
     "title": "Hair, scalp and stress evidence database",
-    "version": "1.2.0",
-    "compiled": "2026-12-15",
-    "status": "DRAFT - must be reviewed by a licensed dermatologist before public release",
+    "version": "1.3.0",
+    "compiled": "2026-12-25",
+    "status": "Checked against published sources on 2026-12-25 (AI-assisted research, accepted by the owner). NOT reviewed by a clinician; never claim that it was.",
     "purpose": "Single source of truth for the in-app Evidence Guide, routine templates and safety prompts. The app must never show a health claim that is not in this file.",
     "grade_scale": {
       "A": "Supported by multiple randomized trials or meta-analyses",
@@ -232,11 +232,12 @@
     {
       "id": "traction",
       "name": "Traction alopecia",
-      "summary": "Hair loss from mechanical pulling on the hair.",
-      "typical_course": "Needs content",
-      "needs_source": true,
+      "summary": "Gradual hair loss caused by repeated, long-term pulling on hair follicles from tight styles (such as tight ponytails, buns, braids, cornrows, weaves, or heavy extensions) or headgear, often worse alongside chemical relaxers. Early signs include tenderness, small follicular bumps, broken hairs, and a thin spared fringe along the hairline edge.",
+      "typical_course": "Reversible early if pulling stops; can scar permanently if tension continues for years",
       "sources": [
-        "https://tressless.com/learn/traction-alopecia"
+        "https://pubmed.ncbi.nlm.nih.gov/29670386/",
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC5896661/",
+        "https://dermnetnz.org/topics/traction-alopecia"
       ]
     }
   ],
@@ -634,7 +635,7 @@
     }
   ],
   "treatment_presets": {
-    "status": "DRAFT. Steps paraphrase official product labels. The user's own product label or prescription always overrides. Needs pharmacist or dermatologist review.",
+    "status": "Steps paraphrase official product labels. The user's own product label or prescription always overrides. Checked against published sources; not reviewed by a clinician.",
     "global_rules": [
       "Every preset opens with: 'Follow your own product label or your doctor's instructions. This is a reminder tool.'",
       "The app never tells a user to start, stop, increase or combine a medicine.",
@@ -755,20 +756,22 @@
           "The label says it is not known whether it works for a receding hairline at the temples.",
           "The most common side effects on the label are a lower sex drive, trouble getting or keeping an erection, and less semen.",
           "The label also lists reports of depression, suicidal thoughts, and sexual side effects that continued after stopping.",
-          "If a pregnant woman touches a crushed or broken tablet, the label says to wash the area right away with soap and water."
+          "If a pregnant woman touches a crushed or broken tablet, the label says to wash the area right away with soap and water.",
+          "The UK medicines regulator (MHRA) announced a patient card for all finasteride packs, highlighting depression, suicidal thoughts, and sexual side effects that can continue after stopping."
         ],
         "stop_and_see_doctor": [
-          "Any side effect that worries you: log it and contact your prescriber",
-          "Breast changes such as lumps, pain or discharge",
-          "Low mood, depression or thoughts of suicide",
-          "Swelling of the lips, face, tongue or throat, hives or difficulty breathing"
+          "Low mood, depression or thoughts of suicide: the UK patient leaflet and medicines regulator say to stop taking finasteride for hair loss immediately and contact your doctor as soon as possible. If you feel at risk of harming yourself, get emergency help now",
+          "Swelling of the lips, face, tongue or throat, hives, or trouble breathing or swallowing: the patient leaflet says to stop taking it. Get emergency medical help",
+          "Breast changes such as lumps, pain, enlargement or nipple discharge: tell your doctor promptly",
+          "Sexual side effects, or any other side effect that worries you: log it and contact your prescriber"
         ],
-        "stop_and_see_doctor_needs_review": true,
         "tracking": "Daily taken/missed, side-effect log shortcut, a 3-month and 12-month photo checkpoint",
         "sources": [
           "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=291a2037-2b4f-a2fe-e063-6294a90a1e9a",
           "https://www.drugs.com/pro/propecia.html",
-          "https://www.medicines.org.uk/emc/product/2194/pil"
+          "https://www.medicines.org.uk/emc/product/2194/pil",
+          "https://www.ema.europa.eu/en/medicines/human/referrals/finasteride-dutasteride-containing-medicinal-products",
+          "https://www.gov.uk/drug-safety-update/finasteride-reminder-of-the-risk-psychiatric-side-effects-and-of-sexual-side-effects-which-may-persist-after-discontinuation-of-treatment"
         ]
       },
       {
@@ -931,7 +934,7 @@
     "combination_note": "Users can run several presets together. The app shows them on one daily timeline and never comments on the combination."
   },
   "massage": {
-    "status": "DRAFT. Built from the only three human studies found. Evidence grade C for hair, C for stress. Needs dermatologist review before release.",
+    "status": "Built from the only three human studies found. Evidence grade C for hair, C for stress. Checked against published sources; not reviewed by a clinician.",
     "honest_summary": "No massage pattern has been proven to regrow hair. These routines reproduce what was actually done in the studies, state how far each is from the original, and make no outcome claim.",
     "studies": [
       {
@@ -1182,13 +1185,18 @@
     },
     "shedding_notice": "Both hair studies saw temporary shedding or a dip in hair count, which the authors attribute to resting hairs being dislodged. Tell users this before their first session. If the weekly scalp check-in shows 'more shedding' for longer than the see_a_doctor_triggers threshold, show the dermatologist card.",
     "do_not_massage": {
-      "needs_clinical_review": true,
       "draft_list": [
         "Painful, infected, inflamed or broken scalp skin",
-        "Diagnosed or suspected scarring alopecia unless a doctor agrees",
-        "Soon after a hair transplant, microneedling or any scalp procedure"
+        "Known or suspected scarring alopecia unless a doctor agrees",
+        "After a hair transplant: do not massage the grafted area for at least the first 2 weeks, and not until your surgeon clears you",
+        "After scalp microneedling or another scalp procedure: wait at least 3 days, longer if the skin is still red or tender, or follow your clinician's aftercare"
       ]
     },
+    "region_rotation_order": [
+      "frontal_temporal",
+      "vertex",
+      "sides_back"
+    ],
     "tracking": {
       "log": [
         "routine id",
@@ -1205,12 +1213,11 @@
       "Evidence for hair benefit is limited and early"
     ],
     "content_needed": [
-      "Illustrations or short loops for each technique and zone",
-      "Dermatologist sign-off on pressure wording and the do-not-massage list"
+      "Illustrations or short loops for each technique and zone"
     ]
   },
   "care_routines": {
-    "status": "DRAFT. Home-care routines requested by the owner. Each states what is and is not backed by a study. Needs dermatologist review, especially dilution, contact times and frequency.",
+    "status": "Home-care routines requested by the owner. Each states what is and is not backed by a study. Checked against published sources; not reviewed by a clinician.",
     "honest_summary": "Coconut oil has lab evidence for protecting the hair strand during washing. Rosemary oil has one small trial for pattern hair loss. No study has tested the two mixed together, a 10-minute contact time, or these exact sequences.",
     "routines": [
       {
@@ -1255,7 +1262,7 @@
         "evidence": {
           "grade": "C",
           "supported": "Rosemary oil alone matched 2% minoxidil in one 6-month trial, with no change seen at 3 months.",
-          "not_studied": "The mix with coconut oil, this dilution, this contact time and wash-out use. The trial's own preparation is not given in its summary.",
+          "not_studied": "The trial used a standardized commercial rosemary lotion twice daily against 2% minoxidil with no placebo arm, not a homemade coconut-oil mix, this dilution, or a wash-out contact time.",
           "sources": [
             "https://pubmed.ncbi.nlm.nih.gov/25842469/",
             "https://pubmed.ncbi.nlm.nih.gov/12715094/"
@@ -1315,8 +1322,114 @@
           "gentle towel dry, no rubbing",
           "user's leave-on treatment if any, per its label"
         ]
+      },
+      {
+        "id": "microneedling_session",
+        "name": "Dermarolling and dermastamping",
+        "goal": "scalp_habit",
+        "total_minutes": 15,
+        "default_frequency": "Weekly or per dermatologist guidance",
+        "evidence": {
+          "grade": "B",
+          "supported": "Small randomized trials and a systematic review found higher hair counts when clinic microneedling was paired with topical minoxidil compared with minoxidil alone.",
+          "not_studied": "Home devices, individual needle lengths, and exact post-session soothing routines vary widely and lack large standardized trials. Confirm needle length and frequency with a dermatologist.",
+          "sources": [
+            "https://pubmed.ncbi.nlm.nih.gov/23960389/",
+            "https://pubmed.ncbi.nlm.nih.gov/34854067/",
+            "https://pmc.ncbi.nlm.nih.gov/articles/PMC6371730"
+          ]
+        },
+        "expectation_note": "Published trials waited at least 24 hours after a session before applying topical minoxidil.",
+        "steps": [
+          {
+            "label": "Sanitize the roller or stamp head with rubbing alcohol and let it air-dry completely on a clean surface",
+            "seconds": 300,
+            "timer": true,
+            "notify_when_done": true
+          },
+          {
+            "label": "Wash your hands, start with a clean dry scalp, and part your hair into clear sections",
+            "seconds": 90
+          },
+          {
+            "label": "Work gently section by section using your chosen technique (dermaroller or dermastamp). Lift between direction changes, use light even pressure, and stop at mild redness",
+            "seconds": 300,
+            "timer": true,
+            "notify_when_done": true
+          },
+          {
+            "label": "Optional soothing step: apply a gentle, fragrance-free soothing agent (such as plain hyaluronic acid serum, panthenol mist, or sterile saline). Skip minoxidil, alcohol tonics, and essential oils today",
+            "seconds": 60
+          },
+          {
+            "label": "Rinse and sanitize the tool again, let it air-dry before storing in a clean case, and wait at least 24 hours before resuming topical minoxidil or harsh scalp actives",
+            "seconds": 150
+          }
+        ]
       }
     ],
+    "microneedling_guide": {
+      "techniques": [
+        {
+          "id": "dermaroller",
+          "name": "Dermaroller",
+          "summary": "A cylindrical drum of fine needles rolled gently across parted scalp sections. Covers wider open zones quickly when lifted cleanly between passes.",
+          "steps": [
+            "Part hair into small sections so needles reach skin without tangling strands.",
+            "Roll lightly in one direction across the section, then lift the roller completely off the scalp before changing direction.",
+            "Make gentle vertical, horizontal, and diagonal passes with light even pressure, stopping at mild redness.",
+            "Never drag the drum sideways or press hard into tender bone areas."
+          ],
+          "pros": [
+            "Covers broader crown or sparse areas fairly quickly.",
+            "Widely available and simple to move over short or buzzed hair."
+          ],
+          "watch_outs": [
+            "Can catch or tug longer hair if rolled back and forth without lifting.",
+            "Angled entry and exit of a drum may create more lateral skin irritation than vertical stamping."
+          ]
+        },
+        {
+          "id": "dermastamp",
+          "name": "Dermastamp",
+          "summary": "A flat needle head pressed straight down and lifted straight up. Offers controlled vertical entry with minimal hair tangling.",
+          "steps": [
+            "Part hair clearly to expose each small target section.",
+            "Press the flat head straight down with light even pressure, then lift straight back up before moving to the next spot.",
+            "Step across the section with minimal overlap, stopping at mild redness.",
+            "Adjust pressure gently near the front hairline and temples."
+          ],
+          "pros": [
+            "Straight vertical entry helps minimize lateral dragging on sensitive skin.",
+            "Far less hair tangling around longer strands, temples, and part lines."
+          ],
+          "watch_outs": [
+            "Takes a bit longer than rolling across larger scalp areas.",
+            "Keep the head flat and perpendicular so needles enter evenly."
+          ]
+        }
+      ],
+      "soothing_agents": {
+        "gentle_options": [
+          "Pure, fragrance-free hyaluronic acid serum to support light hydration on a calm scalp",
+          "Fragrance-free panthenol (vitamin B5) mist or plain sterile saline spray",
+          "A clean, cool damp compress pressed gently for a few minutes if skin feels warm"
+        ],
+        "skip_for_24h": [
+          "Topical minoxidil (wait at least 24 hours, matching published trial protocols to reduce excessive absorption and irritation)",
+          "Alcohol-based scalp tonics, retinoids, exfoliating acids, or strong dandruff actives",
+          "Fragrances, essential oils, scrubs, or heavy waxes and occlusive oils (wait at least 3 days for oils)",
+          "Saunas, heavy sweating, swimming pools, or dirty hats and pillowcases right after a session"
+        ]
+      },
+      "hygiene_and_safety": [
+        "Sanitize the tool head before and after every session with rubbing alcohol and let it fully air-dry.",
+        "Never share a dermaroller or dermastamp, and replace the tool promptly if needles feel dull or bent.",
+        "Confirm appropriate needle length and session frequency with a licensed dermatologist or your device instructions.",
+        "Skip any session if your scalp has broken skin, sores, infection, active flaking flare, or sunburn.",
+        "Stop and check with a doctor if redness, swelling, warmth, pus, or discomfort persists past the next day."
+      ]
+    },
     "scalp_oil_gate": {
       "why": "Oils on the scalp may worsen dandruff and seborrheic dermatitis by feeding Malassezia yeast, according to a published dermatology letter; a separate study found coconut oil associated with healthier scalp bacteria. Until this is settled, be cautious.",
       "block_scalp_oil_when": [
@@ -1335,7 +1448,7 @@
         "rosemary_coconut_scalp"
       ],
       "flow": "Apply a little of the exact mix to the inner forearm. The app schedules reminders at 24 and 48 hours asking whether there is redness, itching or swelling. Any reaction blocks the routine and shows the dermatologist card.",
-      "basis": "Essential oils are a recognized cause of contact allergy; dermatologists quoted in consumer sources advise patch testing. Timing convention needs_clinical_review.",
+      "basis": "Essential oils are a recognized cause of contact allergy. A home forearm check is a precaution, not a diagnostic patch test, and the 24- and 48-hour timing is a practical convention. A clear result does not rule out a later reaction.",
       "sources": [
         "https://pubmed.ncbi.nlm.nih.gov/27427818/"
       ]
@@ -1345,12 +1458,12 @@
       "New or worse flaking after starting scalp oil: switch to lengths-only."
     ],
     "other_cautions": {
-      "needs_clinical_review": true,
       "draft_list": [
         "Pregnancy or breastfeeding: ask a doctor before using essential oils",
         "Keep away from eyes",
         "Do not apply oils right before or after a topical medicine unless its label or a doctor says so",
-        "Oil makes shower floors slippery"
+        "Oil makes shower floors slippery",
+        "After microneedling, wait at least 3 days before using oils or massaging, longer if the skin is still red or tender. After a hair transplant, wait until your surgeon clears you"
       ]
     },
     "allowed_claims": [
@@ -1361,7 +1474,7 @@
     "user_custom_routines": "Users can build their own multi-step routines with timers. Custom routines carry a fixed label: 'Your own routine - not reviewed'."
   },
   "shampoo_guide": {
-    "status": "DRAFT. Recommends by type and active ingredient, not by brand. Needs dermatologist review.",
+    "status": "Recommends by type and active ingredient, not by brand. Checked against published sources; not reviewed by a clinician.",
     "honest_summary": "No shampoo regrows hair, and no common shampoo ingredient has been shown to cause hair loss. Shampoo choice is about scalp comfort, dandruff control and how hair looks and feels.",
     "app_rules": [
       "No brand names, rankings or shop links.",
@@ -1391,10 +1504,11 @@
           "Co-washing or skipping shampoo for days"
         ],
         "wash": "Most days; 5-6 times a week matched the best scores in the study above",
-        "evidence_note": "Wash frequency is study-backed. The product-type advice is standard cosmetic practice, not trial evidence.",
-        "needs_source": true,
+        "evidence_note": "Wash frequency is study-backed. Cosmetic formulation reviews describe higher-detergency anionic surfactants and sulfosuccinates for oily scalps, while avoiding heavy oils on roots; these are formulation principles, not hair-loss trials.",
         "sources": [
-          "https://karger.com/sad/article/7/3/183/295193/The-Impact-of-Shampoo-Wash-Frequency-on-Scalp-and"
+          "https://karger.com/sad/article/7/3/183/295193/The-Impact-of-Shampoo-Wash-Frequency-on-Scalp-and",
+          "https://pubmed.ncbi.nlm.nih.gov/25878443/",
+          "https://pubmed.ncbi.nlm.nih.gov/26120149/"
         ]
       },
       {
@@ -1402,6 +1516,7 @@
         "for": "Flakes, with or without itch",
         "look_for": [
           "An anti-dandruff shampoo with one of: ketoconazole 1%, zinc pyrithione, selenium sulfide",
+          "Piroctone olamine (gentler anti-dandruff active available in specialty shampoos)",
           "Rotate with a gentle shampoo if it feels drying",
           "Follow the label's contact time and frequency"
         ],
@@ -1456,10 +1571,11 @@
           "High heat"
         ],
         "wash": "As needed",
-        "evidence_note": "Coconut oil pre-wash is lab-supported; the rest is standard practice.",
-        "needs_source": true,
+        "evidence_note": "Coconut oil before washing reduced protein loss from hair in lab tests run by a hair-oil company. Cosmetic formulation reviews describe milder amphoteric or non-ionic cleansers plus conditioning silicones (such as dimethicone or amodimethicone) to reduce friction on damaged cuticles; these are cosmetic reviews, not hair-loss trials.",
         "sources": [
-          "https://pubmed.ncbi.nlm.nih.gov/12715094/"
+          "https://pubmed.ncbi.nlm.nih.gov/12715094/",
+          "https://pubmed.ncbi.nlm.nih.gov/25878443/",
+          "https://pubmed.ncbi.nlm.nih.gov/26120149/"
         ]
       },
       {
@@ -1483,18 +1599,136 @@
       },
       {
         "claim": "Caffeine or 'anti-hair-loss' shampoos regrow hair",
-        "fact": "Content gap: not reviewed yet. Hide until sourced.",
-        "needs_source": true
+        "fact": "One open-label 6-month trial of a leave-on 0.2% caffeine liquid (no placebo arm, trichogram measure) reported non-inferiority to 5% minoxidil in men, but independent blinded trials of rinse-off caffeine shampoos are lacking. Evidence remains limited and inconclusive.",
+        "sources": [
+          "https://pubmed.ncbi.nlm.nih.gov/29055953/",
+          "https://pmc.ncbi.nlm.nih.gov/articles/PMC5804833/"
+        ]
       }
     ],
     "allowed_claims": [
       "May help control dandruff (labelled anti-dandruff actives)",
       "Matched to your scalp type",
       "Not shown to affect hair loss"
+    ],
+    "ingredient_checker_terms": [
+      {
+        "id": "fragrance",
+        "label": "Fragrance / parfum",
+        "aliases": [
+          "fragrance",
+          "parfum",
+          "aroma",
+          "perfume"
+        ],
+        "category": "sensitive_check"
+      },
+      {
+        "id": "cocamidopropyl_betaine",
+        "label": "Cocamidopropyl betaine",
+        "aliases": [
+          "cocamidopropyl betaine",
+          "cocamidopropylbetaine"
+        ],
+        "category": "sensitive_check"
+      },
+      {
+        "id": "methylisothiazolinone",
+        "label": "Methylisothiazolinone",
+        "aliases": [
+          "methylisothiazolinone"
+        ],
+        "category": "sensitive_check"
+      },
+      {
+        "id": "methylchloroisothiazolinone",
+        "label": "Methylchloroisothiazolinone",
+        "aliases": [
+          "methylchloroisothiazolinone"
+        ],
+        "category": "sensitive_check"
+      },
+      {
+        "id": "dmdm_hydantoin",
+        "label": "DMDM hydantoin",
+        "aliases": [
+          "dmdm hydantoin"
+        ],
+        "category": "sensitive_check"
+      },
+      {
+        "id": "quaternium_15",
+        "label": "Quaternium-15",
+        "aliases": [
+          "quaternium 15",
+          "quaternium15"
+        ],
+        "category": "sensitive_check"
+      },
+      {
+        "id": "imidazolidinyl_urea",
+        "label": "Imidazolidinyl urea",
+        "aliases": [
+          "imidazolidinyl urea"
+        ],
+        "category": "sensitive_check"
+      },
+      {
+        "id": "propylene_glycol",
+        "label": "Propylene glycol",
+        "aliases": [
+          "propylene glycol"
+        ],
+        "category": "sensitive_check"
+      },
+      {
+        "id": "sodium_lauryl_sulfate",
+        "label": "Sodium lauryl sulfate",
+        "aliases": [
+          "sodium lauryl sulfate",
+          "sodium lauryl sulphate"
+        ],
+        "category": "sensitive_check"
+      },
+      {
+        "id": "ketoconazole",
+        "label": "Ketoconazole",
+        "aliases": [
+          "ketoconazole"
+        ],
+        "category": "anti_dandruff_active"
+      },
+      {
+        "id": "zinc_pyrithione",
+        "label": "Zinc pyrithione",
+        "aliases": [
+          "zinc pyrithione",
+          "pyrithione zinc"
+        ],
+        "category": "anti_dandruff_active"
+      },
+      {
+        "id": "selenium_sulfide",
+        "label": "Selenium sulfide",
+        "aliases": [
+          "selenium sulfide",
+          "selenium sulphide"
+        ],
+        "category": "anti_dandruff_active"
+      },
+      {
+        "id": "piroctone_olamine",
+        "label": "Piroctone olamine",
+        "aliases": [
+          "piroctone olamine",
+          "octopirox"
+        ],
+        "category": "anti_dandruff_active"
+      }
     ]
   },
   "nutrition": {
-    "status": "DRAFT. Needs review by a dermatologist and a registered nutritionist-dietitian before release.",
+    "status": "Checked against published sources; not reviewed by a clinician.",
     "honest_summary": "No food or supplement has been shown to stop pattern hair loss. The strongest finding is that correcting a real deficiency helps, and that taking supplements without one can do nothing or cause harm. Diet findings are associations from observational studies.",
     "app_rules": [
       "No doses, brands or purchase links.",
@@ -1538,11 +1772,11 @@
         "grade": "C",
         "verdict": "Some positive small studies; weaker evidence than approved treatments",
         "what_studies_found": "A 2020 systematic review found five randomized trials and two cohort studies reporting benefits from oral or topical products containing saw palmetto, including a 27% improvement in total hair count in one and stabilized progression in 52% in another. It was well tolerated with no serious adverse events reported.",
-        "cautions": "Many studies used multi-ingredient products, so saw palmetto's own contribution is unclear, and the review authors call for larger trials and long-term safety data. It is thought to act on the same hormone pathway as finasteride, so it is not a 'side-effect-free' swap; ask a doctor, especially if pregnant, planning pregnancy or on hormone-related medicines.",
-        "cautions_needs_clinical_review": true,
+        "cautions": "Do not use it during pregnancy or while breastfeeding, when it may be unsafe. Many studies used multi-ingredient products, so saw palmetto's own contribution is unclear, and the review authors call for larger trials and long-term safety data. It is thought to act on the same hormone pathway as finasteride. Ask a doctor or pharmacist first if you take any medicine, especially hormone-related ones.",
         "app_tip": "If you want to try it, discuss it with a doctor or pharmacist first and track it like any other treatment.",
         "sources": [
-          "https://pubmed.ncbi.nlm.nih.gov/33313047/"
+          "https://pubmed.ncbi.nlm.nih.gov/33313047/",
+          "https://www.nccih.nih.gov/health/saw-palmetto"
         ]
       },
       {
@@ -1576,7 +1810,7 @@
         "grade": "D",
         "verdict": "More is not better",
         "what_studies_found": "Over-supplementing vitamin A, vitamin E and selenium has been linked to hair loss. Reviewers noted that best-selling hair supplements contained these very nutrients.",
-        "cautions": "Check the label of any 'hair, skin and nails' product for vitamin A, vitamin E and selenium, and avoid stacking several multi-ingredient products.",
+        "cautions": "Check the label of any 'hair, skin and nails' product for vitamin A, vitamin E and selenium, and limit stacking several multi-ingredient products.",
         "app_tip": "Log every supplement you take so you and your doctor can see the total.",
         "sources": [
           "https://pmc.ncbi.nlm.nih.gov/articles/PMC5315033",
@@ -1625,18 +1859,19 @@
       {
         "id": "nutrient_foods",
         "tip": "Cover iron, zinc and vitamin D from food where you can",
-        "evidence": "Deficiencies in these are linked to hair loss; food is the safer first source than high-dose pills.",
-        "strength": "Reasoning from deficiency evidence; food lists need review",
-        "needs_source": true,
+        "evidence": "Low levels of these have been linked to hair loss, but the research is mixed, and extra supplements have not been shown to help people without a deficiency. Few foods contain much vitamin D; oily fish and egg yolks are among them.",
+        "strength": "Reasoning from deficiency evidence",
         "sources": [
           "https://pmc.ncbi.nlm.nih.gov/articles/PMC5315033",
-          "https://pmc.ncbi.nlm.nih.gov/articles/PMC6380979"
+          "https://pmc.ncbi.nlm.nih.gov/articles/PMC6380979",
+          "https://www.nhs.uk/conditions/vitamins-and-minerals/iron/",
+          "https://www.nhs.uk/conditions/vitamins-and-minerals/vitamin-d/",
+          "https://www.nhs.uk/conditions/vitamins-and-minerals/others/"
         ]
       }
     ],
     "local_examples": {
-      "needs_nutritionist_review": true,
-      "note": "Philippine examples for launch market; confirm nutrient content before publishing.",
+      "note": "Philippine examples for launch market. Bangus, monggo, tofu, malunggay and mussels checked against USDA FoodData Central (2026-12-25); no USDA entry was checked for galunggong.",
       "protein": [
         "fish such as bangus and galunggong",
         "eggs",
@@ -1653,9 +1888,9 @@
       ],
       "iron_and_zinc": [
         "lean meat",
-        "shellfish",
+        "shellfish such as tahong",
         "monggo and other beans",
-        "dark leafy greens"
+        "malunggay (mainly iron)"
       ]
     },
     "foods_to_limit": [
@@ -1693,10 +1928,11 @@
     "not_enough_evidence": [
       "Any single 'superfood' for hair",
       "Cutting gluten or dairy for hair (a gluten-free diet helped only people with celiac disease and alopecia areata; lactose-free showed no effect)",
-      "Collagen, and other items not listed here: content gap"
+      "Hydrolyzed collagen alone (recent positive trials mostly tested multi-ingredient blends alongside vitamin C and micronutrients; independent hair-loss trials of pure collagen remain limited)"
     ],
     "not_enough_evidence_sources": [
-      "https://pmc.ncbi.nlm.nih.gov/articles/PMC7109385"
+      "https://pmc.ncbi.nlm.nih.gov/articles/PMC7109385",
+      "https://pmc.ncbi.nlm.nih.gov/articles/PMC11254459/"
     ],
     "optional_habits": [
       {
@@ -1736,7 +1972,37 @@
       "grade": "W",
       "in_app": "Guided timer with inhale and exhale pacing, 2 to 10 minutes",
       "hair_claim_allowed": false,
-      "needs_source": true
+      "rationale": "A meta-analysis of 12 randomized trials found breathwork was associated with lower self-reported stress than control groups. Most trials had a moderate risk of bias, and the exact timings offered here were not tested. A general wellbeing tool, not a hair outcome.",
+      "sources": [
+        "https://pubmed.ncbi.nlm.nih.gov/36624160/",
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC9828383/"
+      ],
+      "presets": [
+        {
+          "id": "gentle_4_0_6",
+          "label": "4-0-6 Gentle",
+          "inhale_seconds": 4,
+          "hold_seconds": 0,
+          "exhale_seconds": 6,
+          "duration_minutes": 3
+        },
+        {
+          "id": "calm_4_2_6",
+          "label": "4-2-6 Calm",
+          "inhale_seconds": 4,
+          "hold_seconds": 2,
+          "exhale_seconds": 6,
+          "duration_minutes": 4
+        },
+        {
+          "id": "steady_4_4_4",
+          "label": "4-4-4 Steady",
+          "inhale_seconds": 4,
+          "hold_seconds": 4,
+          "exhale_seconds": 4,
+          "duration_minutes": 5
+        }
+      ]
     },
     {
       "id": "sleep_checkin",
@@ -1744,7 +2010,11 @@
       "grade": "W",
       "in_app": "Morning 1-to-5 rating, auto-filled with wearable sleep duration when connected",
       "hair_claim_allowed": false,
-      "needs_source": true
+      "rationale": "Keeps a daily record of how rested you feel, an idea borrowed from standard sleep diaries. This 1-to-5 rating is a simple personal log, not a validated sleep measure.",
+      "sources": [
+        "https://pubmed.ncbi.nlm.nih.gov/22294820/",
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC3250369/"
+      ]
     },
     {
       "id": "stress_checkin",
@@ -1752,7 +2022,10 @@
       "grade": "W",
       "in_app": "Evening 1-to-5 rating with optional tags (work, sleep, health, family, money, other)",
       "hair_claim_allowed": false,
-      "needs_source": true
+      "rationale": "Gives you a daily record instead of relying on memory. In one study of trauma symptoms, people looking back over a week mostly recalled their worst day, not their average. This is a personal log, not a clinical measure.",
+      "sources": [
+        "https://pubmed.ncbi.nlm.nih.gov/31422682/"
+      ]
     },
     {
       "id": "life_event_log",
@@ -1939,14 +2212,14 @@
     },
     {
       "month": "2026-11",
-      "finding": "Once-daily 5% minoxidil foam produced regrowth in postmenopausal women regardless of hair-loss severity.",
+      "finding": "In a follow-up analysis of one trial, once-daily 5% minoxidil foam increased hair growth in postmenopausal women with both early and advanced hair loss.",
       "use_in_app": "Evidence guide, women",
       "pubmed": "https://pubmed.ncbi.nlm.nih.gov/43049345"
     },
     {
       "month": "2026-11",
-      "finding": "Follicular SULT1A1 testing reportedly predicts response to topical minoxidil.",
-      "use_in_app": "Explains why response varies; do not promote testing",
+      "finding": "A review calls the SULT1A1 enzyme the best-studied marker of who responds to topical minoxidil, but says larger multicenter studies are still needed.",
+      "use_in_app": "Explains why response varies; do not promote testing.",
       "pubmed": "https://pubmed.ncbi.nlm.nih.gov/42924877"
     },
     {
@@ -1956,7 +2229,7 @@
       "pubmed": "https://pubmed.ncbi.nlm.nih.gov/43033465"
     }
   ],
-  "research_updates_note": "Summaries taken from the tressless.com research index. Read each PubMed abstract before publishing the finding in the app.",
+  "research_updates_note": "Summaries taken from the tressless.com research index. All four PMIDs were checked directly on PubMed on 2026-12-25.",
   "community_guides": [
     {
       "id": "tressless_beginner_guide_2023",

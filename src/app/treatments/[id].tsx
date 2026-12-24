@@ -15,6 +15,7 @@ import {
   getVisibleStopAndSeeDoctor,
   isMinoxidilSpacingTooClose,
 } from '@/features/treatments/treatmentLogic';
+import { intervalReminderDates } from '@/features/treatments/treatmentSchedule';
 import {
   Badge,
   CautionCard,
@@ -200,6 +201,22 @@ export default function TreatmentDetailScreen() {
               title={t('treatments.scheduleTitle')}
               body={t('treatments.minoxidilSpacingNotice')}
             />
+          ) : null}
+
+          {treatment.schedule.kind === 'every_n_days' ? (
+            <SectionCard title={t('treatments.scheduleTitle')}>
+              <Text testID="treatment-interval-summary">
+                {t('treatments.intervalSummary', {
+                  days: treatment.schedule.intervalDays,
+                  date: intervalReminderDates(
+                    treatment,
+                    treatment.schedule.intervalDays,
+                    treatmentLogs,
+                    today
+                  )[0],
+                })}
+              </Text>
+            </SectionCard>
           ) : null}
 
           <SectionCard title={t('routine.stepsTitle')}>

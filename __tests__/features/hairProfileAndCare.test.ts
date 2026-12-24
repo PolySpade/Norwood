@@ -5,7 +5,7 @@
  * - Patch test blocks on reaction and requires 24h + 48h clear to pass.
  * - Custom routines carry fixed "Your own routine - not reviewed" label and no grade.
  */
-import { getContent } from '@/content';
+import { clearContentOverride, getContent, setContentOverride } from '@/content';
 import {
   buildMixCard,
   createCustomRoutineRecord,
@@ -18,9 +18,20 @@ import {
   type PatchTestRecord,
 } from '@/features/careRoutines/careLogic';
 import { evaluateHairProfileEffects } from '@/features/hairProfile/hairProfileEffects';
+import { flaggedDb } from '../../test-utils/flaggedContent';
+
+afterEach(() => {
+  clearContentOverride();
+});
 
 describe('Hair profile effects (apply and reversible)', () => {
+  it('matches an oily, flat profile to its own shampoo guidance', () => {
+    const { shampooProfile } = evaluateHairProfileEffects({ scalp: ['oily'], volume: 'flat_low' });
+    expect(shampooProfile).toMatchObject({ fellBack: false, profile: { id: 'oily_flat' } });
+  });
+
   it('applies oily + flat effects and falls back to balanced when oily_flat is flagged', () => {
+    setContentOverride(flaggedDb());
     const oilyFlat = evaluateHairProfileEffects({
       scalp: ['oily'],
       texture: 'straight',

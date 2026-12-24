@@ -23,9 +23,13 @@ export function NotMedicalAdviceFooter() {
           borderRadius: theme.radius.inner,
           paddingHorizontal: theme.spacing.s16,
           paddingVertical: theme.spacing.s12,
+          gap: theme.spacing.s4,
         }}>
         <Text variant="caption" tone="secondary">
           {t('disclaimer.notMedicalAdvice')}
+        </Text>
+        <Text testID="content-source-note" variant="caption" tone="secondary">
+          {t('disclaimer.contentSource')}
         </Text>
       </View>
     </View>

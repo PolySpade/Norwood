@@ -344,6 +344,7 @@ export interface AppStore extends AppDataSnapshot {
     localDate?: string
   ): PhotoSessionRecord;
   updatePhotoSessionNote(sessionId: string, note: string | null): void;
+  deletePhotoSession(sessionId: string): void;
 
   // Health wearable
   setConnectedHealthProvider(provider: HealthProvider | null): void;
@@ -355,7 +356,7 @@ export interface AppStore extends AppDataSnapshot {
   setBiometricLockEnabled(enabled: boolean): void;
   setLanguage(language: LanguagePreference): void;
   exportSnapshot(): AppDataSnapshot;
-  restoreSnapshot(snapshot: AppDataSnapshot): void;
+  restoreSnapshot(snapshot: Partial<AppDataSnapshot>): void;
   exportAllDataJson(): string;
   deleteAllUserData(): void;
 }
@@ -926,6 +927,13 @@ export const useAppStore = create<AppStore>((set, get) => ({
       photoSessions: s.photoSessions.map((ps) =>
         ps.id === sessionId ? { ...ps, journalNote: note && note.trim() ? note.trim() : null } : ps
       ),
+    }));
+  },
+
+  deletePhotoSession(sessionId) {
+    set((s) => ({
+      photoSessions: s.photoSessions.filter((ps) => ps.id !== sessionId),
+      photos: s.photos.filter((p) => p.sessionId !== sessionId),
     }));
   },
 
