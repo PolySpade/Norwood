@@ -2,7 +2,6 @@ import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
-import Svg, { Circle, Line, Polyline } from 'react-native-svg';
 
 import { useAppStore } from '@/data/appStore';
 import { toLocalDate } from '@/db/helpers';
@@ -17,13 +16,13 @@ import { buildDoctorExport, type DoctorExportInput } from '@/features/insights/d
 import { buildMonthlyReview } from '@/features/insights/insightsLogic';
 import { MonthlyCalendarCard } from '@/features/insights/MonthlyCalendarCard';
 import { shareDoctorExportPdf } from '@/features/insights/pdfShare';
+import { TrendsCard } from '@/features/insights/TrendsCard';
 import { VisitPrepCard } from '@/features/insights/VisitPrepCard';
 import { FirstWeekCard } from '@/features/missions/FirstWeekCard';
 import { openMission } from '@/features/missions/missionNavigation';
 import { useMissions } from '@/features/missions/useMissions';
 import { getPhotoStorageAdapter } from '@/features/photos/photoLogic';
 import {
-  Badge,
   CautionCard,
   Chip,
   ListRow,
@@ -125,25 +124,6 @@ export default function ProgressScreen() {
       photoSessions.length,
     ]
   );
-
-  // Simple 30-day SVG trend chart with life event markers
-  const chartWidth = 280;
-  const chartHeight = 90;
-  const stressPoints = review.trends
-    .map((pt, i) => {
-      if (pt.stress === null) return null;
-      const x = (i / Math.max(1, review.trends.length - 1)) * chartWidth;
-      const y = chartHeight - ((pt.stress - 1) / 4) * (chartHeight - 16) - 8;
-      return `${x.toFixed(1)},${y.toFixed(1)}`;
-    })
-    .filter((v): v is string => v !== null)
-    .join(' ');
-
-  const eventMarkerXs = review.trends
-    .map((pt, i) =>
-      pt.events.length > 0 ? (i / Math.max(1, review.trends.length - 1)) * chartWidth : null
-    )
-    .filter((v): v is number => v !== null);
 
   const canExportDoctor = entitlements.canUse('doctor_export');
 
@@ -328,40 +308,8 @@ export default function ProgressScreen() {
         )}
       </SectionCard>
 
-      {/* Trends with life event markers */}
-      <SectionCard testID="progress-trends-card" title={t('progress.trendsTitle')}>
-        <Text tone="secondary">{t('progress.trendsSubtitle')}</Text>
-        <Svg width="100%" height={chartHeight} viewBox={`0 0 ${chartWidth} ${chartHeight}`}>
-          <Line
-            x1={0}
-            y1={chartHeight - 8}
-            x2={chartWidth}
-            y2={chartHeight - 8}
-            stroke={theme.colors.outline}
-            strokeWidth={1}
-          />
-          {eventMarkerXs.map((x, idx) => (
-            <Circle
-              key={`${x}-${idx}`}
-              cx={x}
-              cy={10}
-              r={4}
-              fill={theme.colors.caution}
-            />
-          ))}
-          {stressPoints ? (
-            <Polyline
-              points={stressPoints}
-              fill="none"
-              stroke={theme.colors.accentStroke}
-              strokeWidth={2}
-            />
-          ) : null}
-        </Svg>
-        <Badge
-          label={t('progress.eventsLogged', { count: eventMarkerXs.length })}
-        />
-      </SectionCard>
+      {/* Trends, treatment timeline and life events on one time axis */}
+      <TrendsCard today={today} />
 
       {/* Personal observations (strictly >= 4 weeks + sample size) */}
       <SectionCard testID="progress-observations-card" title={t('progress.observationsTitle')}>
