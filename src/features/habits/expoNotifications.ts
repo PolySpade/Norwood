@@ -18,7 +18,7 @@ import {
   setNotificationChannelAsync,
   setNotificationHandler,
 } from 'expo-notifications';
-import { Platform } from 'react-native';
+import { Linking, Platform } from 'react-native';
 
 import { isLocalDate, toLocalDate } from '@/db/helpers';
 import type { DayOfWeek, IntakeSchedule } from '@/db/schema';
@@ -99,6 +99,40 @@ export function buildRefillTriggerDate(dueLocalDate: string, nowDate?: Date): Da
   return triggerDate;
 }
 
+type PermissionStatus = Awaited<ReturnType<typeof getPermissionsAsync>>;
+
+function isAllowed(status: PermissionStatus | null | undefined): boolean {
+  const provisional = IosAuthorizationStatus?.PROVISIONAL;
+  return Boolean(
+    status?.granted || (provisional !== undefined && status?.ios?.status === provisional)
+  );
+}
+
+/** True when the phone hides this app's notifications. False when that cannot be told. */
+export async function areNotificationsBlocked(): Promise<boolean> {
+  if (Platform.OS === 'web') return false;
+  try {
+    const status = await getPermissionsAsync();
+    return Boolean(status) && !isAllowed(status);
+  } catch {
+    return false;
+  }
+}
+
+/** Asks for permission, or opens the phone's settings once it no longer lets us ask. */
+export async function turnOnNotifications(): Promise<boolean> {
+  try {
+    const status = await getPermissionsAsync();
+    if (!isAllowed(status) && status?.canAskAgain === false) {
+      await Linking.openSettings();
+      return false;
+    }
+  } catch {
+    return false;
+  }
+  return ensureNotificationPermissions();
+}
+
 /**
  * Ensure the Android `'reminders'` channel exists and request local
  * notification permissions if not already granted.
@@ -108,18 +142,10 @@ export async function ensureNotificationPermissions(): Promise<boolean> {
     if (Platform.OS === 'android') {
       await setNotificationChannelAsync(REMINDERS_CHANNEL_ID, {
         name: 'Reminders',
-        importance: AndroidImportance.DEFAULT,
+        // High, so a reminder and its buttons appear over the current app.
+        importance: AndroidImportance.HIGH,
       });
     }
-
-    const provisionalStatus = IosAuthorizationStatus?.PROVISIONAL;
-    const isAllowed = (
-      status: Awaited<ReturnType<typeof getPermissionsAsync>> | null | undefined
-    ): boolean =>
-      Boolean(
-        status?.granted ||
-          (provisionalStatus !== undefined && status?.ios?.status === provisionalStatus)
-      );
 
     const current = await getPermissionsAsync();
     if (isAllowed(current)) return true;

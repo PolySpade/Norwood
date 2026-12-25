@@ -56,13 +56,6 @@ export function formatClock(time: string, language: string): string {
   });
 }
 
-/** Moves "HH:MM" by a number of minutes, wrapping at midnight. */
-export function shiftClock(time: string, deltaMinutes: number): string {
-  const [hours = 0, minutes = 0] = time.split(':').map(Number);
-  const total = (((hours * 60 + minutes + deltaMinutes) % 1440) + 1440) % 1440;
-  return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
-}
-
 const SITE_NAMES: Record<string, string> = {
   'pubmed.ncbi.nlm.nih.gov': 'PubMed',
   'pmc.ncbi.nlm.nih.gov': 'PubMed Central',

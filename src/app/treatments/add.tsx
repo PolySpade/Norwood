@@ -24,7 +24,7 @@ import {
   SwitchRow,
   Text,
   TextField,
-  TimeStepper,
+  TimePicker,
 } from '@/ui/components';
 import { useFormat } from '@/ui/format';
 import { Pill } from '@/ui/icons';
@@ -375,7 +375,7 @@ export default function AddTreatmentScreen() {
           ) : null}
 
           {times.map((time, index) => (
-            <TimeStepper
+            <TimePicker
               key={index}
               testID={`treatment-time-${index}`}
               label={

@@ -34,5 +34,5 @@ export { SuccessPanel, type SuccessPanelProps } from './SuccessPanel';
 export { SwitchRow, type SwitchRowProps } from './SwitchRow';
 export { Text, type TextProps, type TextTone } from './Text';
 export { TextField } from './TextField';
-export { TimeStepper, type TimeStepperProps } from './TimeStepper';
+export { TimePicker, type TimePickerProps } from './TimePicker';
 export { ToolbarRow } from './ToolbarRow';

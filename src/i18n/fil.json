@@ -23,10 +23,12 @@
     "editHairProfile": "I-edit ang hair profile",
     "somethingFeelsWrong": "May hindi magandang nararamdaman",
     "time": {
-      "minusHour": "−1 h",
-      "plusHour": "+1 h",
-      "minusQuarter": "−15 m",
-      "plusQuarter": "+15 m"
+      "hour": "Oras",
+      "minute": "Minuto",
+      "period": "AM o PM",
+      "am": "AM",
+      "pm": "PM",
+      "set": "Itakda ang oras"
     }
   },
   "dermatologist": {
@@ -220,6 +222,10 @@
     "doneToday": {
       "title": "Tapos na ngayong araw",
       "undoHint": "I-tap para i-undo"
+    },
+    "remindersOff": {
+      "title": "Naka-off ang mga paalala",
+      "body": "Hinaharang ng phone mo ang mga notification ng Norwood, kaya hindi lalabas ang mga paalala mo."
     }
   },
   "routine": {

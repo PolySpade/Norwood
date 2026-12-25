@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { createElement, type ReactElement } from 'react';
-import { Platform } from 'react-native';
+import { Linking, Platform } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import '@/i18n';
@@ -15,10 +15,12 @@ import { initialAppSnapshot, useAppStore } from '@/data/appStore';
 import {
   buildRefillTriggerDate,
   buildWeeklyTrigger,
+  areNotificationsBlocked,
   ensureNotificationPermissions,
   expoNotificationAdapter,
   setupForegroundNotificationHandler,
   syncAppNotifications,
+  turnOnNotifications,
 } from '@/features/habits/expoNotifications';
 import {
   DEFAULT_NOTIFICATION_SETTINGS,
@@ -50,7 +52,7 @@ jest.mock('expo-notifications', () => ({
     TIME_INTERVAL: 'timeInterval',
   },
   AndroidImportance: {
-    DEFAULT: 5,
+    HIGH: 6,
   },
   IosAuthorizationStatus: {
     PROVISIONAL: 3,
@@ -178,11 +180,27 @@ describe('ensureNotificationPermissions', () => {
     expect(granted).toBe(true);
     expect(mockSetNotificationChannelAsync).toHaveBeenCalledWith('reminders', {
       name: 'Reminders',
-      importance: 5,
+      importance: 6,
     });
     const channelOrder = mockSetNotificationChannelAsync.mock.invocationCallOrder[0]!;
     const requestOrder = mockRequestPermissionsAsync.mock.invocationCallOrder[0]!;
     expect(channelOrder).toBeLessThan(requestOrder);
+  });
+
+  it('tells when reminders are hidden, and opens settings once asking is no longer possible', async () => {
+    Object.defineProperty(Platform, 'OS', { value: 'android', configurable: true });
+    const openSettings = jest.spyOn(Linking, 'openSettings').mockResolvedValue();
+    expect(await areNotificationsBlocked()).toBe(false);
+
+    mockGetPermissionsAsync.mockResolvedValue({ granted: false, canAskAgain: true });
+    expect(await areNotificationsBlocked()).toBe(true);
+    expect(await turnOnNotifications()).toBe(true);
+    expect(openSettings).not.toHaveBeenCalled();
+
+    mockGetPermissionsAsync.mockResolvedValue({ granted: false, canAskAgain: false });
+    expect(await turnOnNotifications()).toBe(false);
+    expect(openSettings).toHaveBeenCalledTimes(1);
+    expect(mockRequestPermissionsAsync).toHaveBeenCalledTimes(1);
   });
 
   it('returns false when permissions fail or are denied', async () => {

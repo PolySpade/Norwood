@@ -50,6 +50,8 @@ export type TodayViewProps = {
   streakLabel?: string;
   /** Buttons at the end of the plan card. */
   planActions?: ReactNode;
+  /** Rendered above today's plan, for something that needs attention first. */
+  notice?: ReactNode;
   /** Rendered under today's plan. */
   topSection?: ReactNode;
   /** Additional sections rendered below the massage routines card. */
@@ -81,6 +83,7 @@ export function TodayView({
   dateLabel,
   streakLabel,
   planActions,
+  notice,
   topSection,
   extraSections,
 }: TodayViewProps) {
@@ -120,6 +123,8 @@ export function TodayView({
           onPress={onOpenProfile}
         />
       </View>
+
+      {notice}
 
       <SectionCard testID="today-up-next-card" title={t('today.progress.title')}>
         <ProgressBar

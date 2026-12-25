@@ -13,7 +13,7 @@ import {
   SectionCard,
   Text,
   TextField,
-  TimeStepper,
+  TimePicker,
 } from '@/ui/components';
 import { useFormat } from '@/ui/format';
 import { ListChecks, Plus, Trash2 } from '@/ui/icons';
@@ -84,7 +84,7 @@ function HabitsSheetContent({ onClose }: { onClose: () => void }) {
                 testID={`habit-edit-${habit.id}`}
                 title={habit.name}
                 caption={format.clock(habit.timeOfDay ?? DEFAULT_TIME)}>
-                <TimeStepper
+                <TimePicker
                   testID={`habit-time-${habit.id}`}
                   label={t('today.habits.timeLabel')}
                   value={habit.timeOfDay ?? DEFAULT_TIME}
@@ -113,7 +113,7 @@ function HabitsSheetContent({ onClose }: { onClose: () => void }) {
           onChangeText={setName}
           placeholder={t('today.habits.habitNamePlaceholder')}
         />
-        <TimeStepper
+        <TimePicker
           testID="custom-habit-time"
           label={t('today.habits.timeLabel')}
           value={time}

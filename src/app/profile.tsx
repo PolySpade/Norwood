@@ -29,8 +29,8 @@ import {
 } from '@/features/entitlements/entitlements';
 import { syncSubscriptionTier } from '@/features/entitlements/subscriptionSync';
 import {
-  ensureNotificationPermissions,
   syncAppNotifications,
+  turnOnNotifications,
 } from '@/features/habits/expoNotifications';
 import { getNotificationAdapter } from '@/features/habits/reminders';
 import { addDays } from '@/features/habits/streaks';
@@ -66,7 +66,7 @@ import {
   SwitchRow,
   Text,
   TextField,
-  TimeStepper,
+  TimePicker,
 } from '@/ui/components';
 import { useFormat } from '@/ui/format';
 import {
@@ -308,7 +308,7 @@ export default function ProfileScreen() {
 
   const handleSyncNotifications = async () => {
     setNotificationNotice(null);
-    const granted = await ensureNotificationPermissions();
+    const granted = await turnOnNotifications();
     if (!granted) {
       setNotificationNotice(t('profile.notifications.permissionDenied'));
       return;
@@ -494,13 +494,13 @@ export default function ProfileScreen() {
         <Text variant="label" tone="secondary">
           {t('profile.quietHoursHint')}
         </Text>
-        <TimeStepper
+        <TimePicker
           testID="profile-quiet-start"
           label={t('profile.quietHoursStartLabel')}
           value={notificationSettings.quietHoursStart}
           onChange={(time) => updateNotificationSettings({ quietHoursStart: time })}
         />
-        <TimeStepper
+        <TimePicker
           testID="profile-quiet-end"
           label={t('profile.quietHoursEndLabel')}
           value={notificationSettings.quietHoursEnd}

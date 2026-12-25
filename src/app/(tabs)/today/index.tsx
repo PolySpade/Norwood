@@ -13,6 +13,7 @@ import {
 } from '@/features/assessment/norwoodAssessment';
 import type { WashDaySlotId } from '@/features/habits/catalog';
 import { HabitsSheet } from '@/features/habits/HabitsSheet';
+import { RemindersOffCard } from '@/features/habits/RemindersOffCard';
 import { syncAppNotifications } from '@/features/habits/expoNotifications';
 import { parseMinutes } from '@/features/habits/reminders';
 import { habitLink } from '@/features/habits/linkedHabits';
@@ -287,6 +288,12 @@ export default function TodayScreen() {
           overallStreak.currentStreak > 1
             ? t('today.habits.streak', { count: overallStreak.currentStreak })
             : undefined
+        }
+        notice={
+          habits.some((h) => !h.archived && h.reminderEnabled) ||
+          treatments.some((tr) => tr.endedAt === null && !tr.paused && tr.reminderEnabled) ? (
+            <RemindersOffCard />
+          ) : null
         }
         planActions={
           <View style={{ gap: theme.spacing.s8 }}>

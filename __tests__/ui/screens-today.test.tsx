@@ -122,9 +122,23 @@ describe('Today screen: managing habits', () => {
     await fireEvent.press(screen.getByTestId('today-add-habit'));
     await fireEvent.press(screen.getByTestId(`habit-edit-${habit.id}`));
 
-    await fireEvent.press(screen.getByTestId(`habit-time-${habit.id}-plus-hour`));
-    await fireEvent.press(screen.getByTestId(`habit-time-${habit.id}-minus-quarter`));
-    expect(useAppStore.getState().habits[0]?.timeOfDay).toBe('09:45');
+    const wheel = `habit-time-${habit.id}`;
+    await fireEvent.press(screen.getByTestId(wheel));
+    await fireEvent.press(screen.getByTestId(`${wheel}-hour-12`));
+    await fireEvent.press(screen.getByTestId(`${wheel}-minute-45`));
+    await fireEvent.press(screen.getByTestId(`${wheel}-cancel`));
+    expect(useAppStore.getState().habits[0]?.timeOfDay).toBe('09:00');
+
+    await fireEvent.press(screen.getByTestId(wheel));
+    await fireEvent.press(screen.getByTestId(`${wheel}-hour-12`));
+    await fireEvent.press(screen.getByTestId(`${wheel}-minute-45`));
+    await fireEvent.press(screen.getByTestId(`${wheel}-save`));
+    expect(useAppStore.getState().habits[0]?.timeOfDay).toBe('00:45');
+
+    await fireEvent.press(screen.getByTestId(wheel));
+    await fireEvent.press(screen.getByTestId(`${wheel}-period-pm`));
+    await fireEvent.press(screen.getByTestId(`${wheel}-save`));
+    expect(useAppStore.getState().habits[0]?.timeOfDay).toBe('12:45');
 
     await fireEvent.press(screen.getByTestId(`habit-remove-${habit.id}`));
     expect(useAppStore.getState().habits[0]).toMatchObject({

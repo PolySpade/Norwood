@@ -32,7 +32,7 @@ jest.mock('expo-notifications', () => ({
     DATE: 'date',
     TIME_INTERVAL: 'timeInterval',
   },
-  AndroidImportance: { DEFAULT: 5 },
+  AndroidImportance: { HIGH: 6 },
   setNotificationHandler: jest.fn(),
   setNotificationCategoryAsync: jest.fn(async (id: string, actions: never) => {
     mockCategories.set(id, actions);

@@ -29,7 +29,7 @@ import {
   SegmentedTabs,
   SourceLinks,
   Text,
-  TimeStepper,
+  TimePicker,
 } from '@/ui/components';
 import { useFormat } from '@/ui/format';
 import { Check, FileText, TriangleAlert } from '@/ui/icons';
@@ -282,7 +282,7 @@ export default function TreatmentDetailScreen() {
             )}
             {treatment.schedule.kind !== 'as_directed'
               ? treatment.schedule.times.map((time, index, times) => (
-                  <TimeStepper
+                  <TimePicker
                     key={index}
                     testID={`treatment-time-${index}`}
                     label={

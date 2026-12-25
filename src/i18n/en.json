@@ -23,10 +23,12 @@
     "editHairProfile": "Edit hair profile",
     "somethingFeelsWrong": "Something feels wrong",
     "time": {
-      "minusHour": "−1 h",
-      "plusHour": "+1 h",
-      "minusQuarter": "−15 m",
-      "plusQuarter": "+15 m"
+      "hour": "Hour",
+      "minute": "Minute",
+      "period": "AM or PM",
+      "am": "AM",
+      "pm": "PM",
+      "set": "Set time"
     }
   },
   "dermatologist": {
@@ -220,6 +222,10 @@
     "doneToday": {
       "title": "Done today",
       "undoHint": "Tap to undo"
+    },
+    "remindersOff": {
+      "title": "Reminders are off",
+      "body": "Your phone is blocking notifications from Norwood, so your reminders will not appear."
     }
   },
   "routine": {
