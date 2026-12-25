@@ -47,6 +47,7 @@ import {
 import type { DailyHealthSummaryInput } from '@/features/health/providers';
 import type { PhotoRecord, PhotoSessionRecord } from '@/features/photos/photoLogic';
 import {
+  readableTreatmentName,
   validateTreatmentCreation,
   type ValidationResult,
 } from '@/features/treatments/treatmentLogic';
@@ -272,6 +273,10 @@ export interface AppStore extends AppDataSnapshot {
     timerSeconds?: number | null;
   }): HabitItem;
   removeHabit(id: string): void;
+  /** Changes when a habit is due. Its history stays. */
+  setHabitTime(id: string, timeOfDay: string): void;
+  /** Takes a habit off the plan, or puts it back. Its history stays either way. */
+  setHabitArchived(id: string, archived: boolean): void;
   toggleHabitDone(habitId: string, localDate?: string): void;
   incrementHabitCount(habitId: string, delta: number, localDate?: string): void;
   setWashDayEnabled(enabled: boolean): void;
@@ -302,6 +307,10 @@ export interface AppStore extends AppDataSnapshot {
     courseStartDate?: string | null;
   }): { result: ValidationResult; treatment?: TreatmentItem };
   logTreatmentTaken(treatmentId: string, takenAt?: number, localDate?: string): TreatmentLogEntry;
+  /** Takes back a log made by mistake. */
+  removeTreatmentLog(logId: string): void;
+  /** Changes the times of day of a scheduled treatment, not how often it is due. */
+  setTreatmentTimes(treatmentId: string, times: string[]): void;
   setTreatmentPaused(treatmentId: string, paused: boolean): void;
   setKetoconazoleWeek4Result(treatmentId: string, improved: boolean): void;
   stopTreatment(treatmentId: string): void;
@@ -336,6 +345,8 @@ export interface AppStore extends AppDataSnapshot {
   }): ScalpCheckinRecord;
   addLifeEvent(type: LifeEventType, note: string | null, localDate?: string): LifeEventEntry;
   logBreathingSession(input: Omit<BreathingSessionEntry, 'id'>): BreathingSessionEntry;
+  /** Adds the rating given after a session has already been saved. */
+  setBreathingStressAfter(sessionId: string, stressAfter: number): void;
 
   // Photos
   createPhotoSession(
@@ -603,6 +614,18 @@ export const useAppStore = create<AppStore>((set, get) => ({
     set((s) => ({ habits: s.habits.filter((h) => h.id !== id) }));
   },
 
+  setHabitTime(id, timeOfDay) {
+    set((s) => ({ habits: s.habits.map((h) => (h.id === id ? { ...h, timeOfDay } : h)) }));
+  },
+
+  setHabitArchived(id, archived) {
+    set((s) => ({
+      habits: s.habits.map((h) =>
+        h.id === id ? { ...h, archived, reminderEnabled: !archived } : h
+      ),
+    }));
+  },
+
   toggleHabitDone(habitId, localDate = toLocalDate(new Date())) {
     set((s) => {
       const existing = s.habitLogs.find(
@@ -745,7 +768,7 @@ export const useAppStore = create<AppStore>((set, get) => ({
 
     const doc = getContent();
     const preset = doc.treatment_presets.presets.find((p) => p.id === input.presetId);
-    const displayName = (input.name && input.name.trim()) || preset?.name || input.presetId;
+    const displayName = readableTreatmentName(input.name?.trim() || preset?.name, input.presetId);
 
     const item: TreatmentItem = {
       id: newId(),
@@ -775,6 +798,20 @@ export const useAppStore = create<AppStore>((set, get) => ({
     };
     set((s) => ({ treatmentLogs: [...s.treatmentLogs, entry] }));
     return entry;
+  },
+
+  removeTreatmentLog(logId) {
+    set((s) => ({ treatmentLogs: s.treatmentLogs.filter((l) => l.id !== logId) }));
+  },
+
+  setTreatmentTimes(treatmentId, times) {
+    set((s) => ({
+      treatments: s.treatments.map((t) =>
+        t.id === treatmentId && t.schedule.kind !== 'as_directed'
+          ? { ...t, schedule: { ...t.schedule, times: [...times].sort() } }
+          : t
+      ),
+    }));
   },
 
   setTreatmentPaused(treatmentId, paused) {
@@ -897,6 +934,14 @@ export const useAppStore = create<AppStore>((set, get) => ({
         : null),
     }));
     return entry;
+  },
+
+  setBreathingStressAfter(sessionId, stressAfter) {
+    set((s) => ({
+      breathingSessions: s.breathingSessions.map((b) =>
+        b.id === sessionId ? { ...b, stressAfter } : b
+      ),
+    }));
   },
 
   createPhotoSession(views, journalNote, localDate = toLocalDate(new Date())) {

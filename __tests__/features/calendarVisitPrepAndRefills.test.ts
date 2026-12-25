@@ -376,12 +376,12 @@ describe('MonthlyCalendarCard, VisitPrepCard, Treatments refills, and Progress P
       withSafeArea(createElement(MonthlyCalendarCard, { today: '2026-12-08' }))
     );
     expect(view.getByTestId('progress-calendar-card')).toBeTruthy();
-    expect(view.getByTestId('calendar-month-label').props.children).toBe('2026-12');
+    expect(view.getByTestId('calendar-month-label').props.children).toBe('December 2026');
     expect(view.getByTestId('calendar-dot-event-2026-12-04')).toBeTruthy();
     expect(view.getByTestId('calendar-dot-photo-2026-12-04')).toBeTruthy();
 
     await fireEvent.press(view.getByTestId('calendar-day-2026-12-04'));
-    expect(view.getByText('Selected day: 2026-12-04')).toBeTruthy();
+    expect(view.getByText('Friday, December 4')).toBeTruthy();
     expect(view.getByText('Life events: 1')).toBeTruthy();
     expect(view.getByText('Photo sessions: 1')).toBeTruthy();
     const treeJson = JSON.stringify(view.toJSON());
@@ -389,7 +389,7 @@ describe('MonthlyCalendarCard, VisitPrepCard, Treatments refills, and Progress P
     expect(treeJson).not.toContain(palettes.dark.danger);
 
     await fireEvent.press(view.getByTestId('calendar-prev-month'));
-    expect(view.getByTestId('calendar-month-label').props.children).toBe('2026-11');
+    expect(view.getByTestId('calendar-month-label').props.children).toBe('November 2026');
   });
 
   it('renders VisitPrepCard items from store state', async () => {
@@ -418,6 +418,7 @@ describe('MonthlyCalendarCard, VisitPrepCard, Treatments refills, and Progress P
 
     await render(withSafeArea(createElement(TreatmentsIndexScreen)));
 
+    await fireEvent.press(screen.getByTestId('refill-open-form'));
     await fireEvent.changeText(screen.getByTestId('refill-name-input'), 'Daily shampoo');
     await fireEvent.press(screen.getByTestId('refill-cadence-60'));
     await fireEvent.press(screen.getByTestId('refill-add-button'));

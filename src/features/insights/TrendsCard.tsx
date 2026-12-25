@@ -5,7 +5,8 @@ import { View } from 'react-native';
 import Svg, { Circle, Line, Polyline, Rect } from 'react-native-svg';
 
 import { useAppStore } from '@/data/appStore';
-import { Chip, SectionCard, Text } from '@/ui/components';
+import { SectionCard, SegmentedTabs, Text } from '@/ui/components';
+import { useFormat } from '@/ui/format';
 import { useTheme } from '@/ui/theme';
 
 import {
@@ -29,6 +30,7 @@ const toY = (y: number) => HEIGHT - PAD - y * (HEIGHT - 2 * PAD);
 export function TrendsCard({ today }: { today: string }) {
   const theme = useTheme();
   const { t } = useTranslation();
+  const format = useFormat();
   const morningCheckins = useAppStore((s) => s.morningCheckins);
   const eveningCheckins = useAppStore((s) => s.eveningCheckins);
   const scalpCheckins = useAppStore((s) => s.scalpCheckins);
@@ -91,34 +93,23 @@ export function TrendsCard({ today }: { today: string }) {
     new_medicine: t('calm.eventTypes.new_medicine'),
   };
   const countText = t('progress.trends.entries', { count: trends.entryCount });
-  const chipRow = { flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.s8 } as const;
 
   return (
     <SectionCard testID="progress-trends-card" title={t('progress.trendsTitle')}>
       <Text tone="secondary">{t('progress.trends.subtitle')}</Text>
 
-      <View style={chipRow}>
-        {TREND_METRICS.map((id) => (
-          <Chip
-            key={id}
-            testID={`trends-metric-${id}`}
-            label={metricLabel[id]}
-            selected={metric === id}
-            onPress={() => setMetric(id)}
-          />
-        ))}
-      </View>
-      <View style={chipRow}>
-        {TREND_RANGES.map((id) => (
-          <Chip
-            key={id}
-            testID={`trends-range-${id}`}
-            label={rangeLabel[id]}
-            selected={range === id}
-            onPress={() => setRange(id)}
-          />
-        ))}
-      </View>
+      <SegmentedTabs
+        testID="trends-metric"
+        value={metric}
+        onChange={setMetric}
+        items={TREND_METRICS.map((id) => ({ key: id, label: metricLabel[id] }))}
+      />
+      <SegmentedTabs
+        testID="trends-range"
+        value={String(range)}
+        onChange={(key) => setRange(Number(key) as TrendRange)}
+        items={TREND_RANGES.map((id) => ({ key: String(id), label: rangeLabel[id] }))}
+      />
 
       {trends.segments.length === 0 ? (
         <Text testID="trends-empty" tone="secondary">
@@ -190,7 +181,7 @@ export function TrendsCard({ today }: { today: string }) {
           </Text>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
             <Text variant="caption" tone="secondary">
-              {trends.startDate}
+              {format.day(trends.startDate)}
             </Text>
             <Text variant="caption" tone="secondary">
               {t('progress.trends.today')}
@@ -216,8 +207,11 @@ export function TrendsCard({ today }: { today: string }) {
           </Text>
           {trends.spans.map((span) => {
             const dates = span.endDate
-              ? t('progress.trends.spanEnded', { start: span.startDate, end: span.endDate })
-              : t('progress.trends.spanOngoing', { start: span.startDate });
+              ? t('progress.trends.spanEnded', {
+                  start: format.day(span.startDate),
+                  end: format.day(span.endDate),
+                })
+              : t('progress.trends.spanOngoing', { start: format.day(span.startDate) });
             const left = Math.min(toX(span.x1), WIDTH - PAD - MIN_BAR_WIDTH);
             return (
               <View
@@ -226,7 +220,14 @@ export function TrendsCard({ today }: { today: string }) {
                 accessible
                 accessibilityLabel={`${span.name}. ${dates}`}
                 style={{ gap: theme.spacing.s4 }}>
-                <Text variant="caption">{span.name}</Text>
+                <View style={{ flexDirection: 'row', gap: theme.spacing.s8 }}>
+                  <Text variant="label" style={{ flex: 1 }}>
+                    {span.name}
+                  </Text>
+                  <Text variant="caption" tone="secondary">
+                    {dates}
+                  </Text>
+                </View>
                 <Svg
                   width="100%"
                   height={BAR_HEIGHT}
@@ -241,9 +242,6 @@ export function TrendsCard({ today }: { today: string }) {
                     fill={span.endDate ? theme.colors.outline : theme.colors.accentStroke}
                   />
                 </Svg>
-                <Text variant="caption" tone="secondary">
-                  {dates}
-                </Text>
               </View>
             );
           })}
@@ -257,7 +255,7 @@ export function TrendsCard({ today }: { today: string }) {
           </Text>
           {trends.events.map((event) => (
             <Text key={event.id} variant="caption" tone="caution">
-              {event.localDate}: {eventLabel[event.type]}
+              {format.day(event.localDate)}: {eventLabel[event.type]}
             </Text>
           ))}
         </View>

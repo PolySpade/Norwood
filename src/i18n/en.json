@@ -21,7 +21,13 @@
     "none": "None",
     "basedOnHairProfile": "Based on your hair profile",
     "editHairProfile": "Edit hair profile",
-    "somethingFeelsWrong": "Something feels wrong"
+    "somethingFeelsWrong": "Something feels wrong",
+    "time": {
+      "minusHour": "−1 h",
+      "plusHour": "+1 h",
+      "minusQuarter": "−15 m",
+      "plusQuarter": "+15 m"
+    }
   },
   "dermatologist": {
     "title": "Worth seeing a dermatologist",
@@ -140,7 +146,8 @@
       "connectWearable": "Connect a wearable later in Profile",
       "schedulePhotos": "Schedule monthly photo reminder",
       "startApp": "Go to Today"
-    }
+    },
+    "welcome": "Track your hair, scalp and habits in one private place."
   },
   "today": {
     "greeting": {
@@ -150,42 +157,35 @@
     },
     "openProfile": "Open profile",
     "progress": {
-      "title": "Today's routines",
+      "title": "Today's plan",
       "count": "{{done}} of {{planned}} done",
       "percent": "{{percent}}%",
       "accessibilityLabel": "Routines completed today: {{done}} of {{planned}}",
-      "empty": "No routines set up yet."
-    },
-    "stats": {
-      "title": "Today",
-      "routines": "Routines done",
-      "massage": "Massage minutes",
-      "checkIns": "Check-ins",
-      "target": "/ {{planned}}",
-      "summary": "{{label}}: {{done}} of {{planned}}",
-      "summaryNoTarget": "{{label}}: {{done}}"
+      "empty": "Nothing planned yet. Add a habit or a treatment to start."
     },
     "upNext": {
       "title": "Up next",
-      "empty": "Nothing scheduled yet.",
       "rowAccessibilityLabel": "{{title}}, {{time}}",
-      "completed": "Done"
+      "completed": "Done",
+      "allDone": "All done for today."
     },
     "habits": {
       "title": "Today's habits",
       "addHabit": "Add habit",
       "streak": "{{count}} day streak",
-      "streakRule": "One missed day per week keeps your streak intact.",
       "customHabit": "Create your own habit",
       "habitNamePlaceholder": "Habit name",
-      "timePlaceholder": "Time (HH:MM)",
       "fromLibrary": "From routine library",
-      "empty": "Add a habit or choose a starter template in Profile."
+      "manage": "Add or edit habits",
+      "manageTitle": "Your habits",
+      "yours": "On your plan",
+      "timeLabel": "Time",
+      "removeFromPlan": "Remove from plan",
+      "removeHint": "What you already logged is kept."
     },
     "washDay": {
       "title": "Wash-day sequence",
       "subtitle": "A common sequence. Reorder steps to match what works for you.",
-      "toggleOn": "Wash day active",
       "toggleOff": "Mark today as a wash day",
       "slotMassageOrOil": "Massage or pre-shower oil routine",
       "slotShampoo": "Shampoo",
@@ -353,9 +353,9 @@
     "empty": "No treatments added yet.",
     "sideEffectLog": "Side-effect log",
     "sideEffectEmpty": "No side effects logged.",
-    "sideEffectPlaceholder": "Write what you noticed (stored neutrally for your doctor)",
+    "sideEffectPlaceholder": "Write what you noticed, in your own words",
     "sideEffectSave": "Save note",
-    "sideEffectNote": "This app records your notes neutrally and never interprets them.",
+    "sideEffectNote": "Your notes are saved as written. The app does not interpret them.",
     "tabs": {
       "routine": "Routine",
       "label": "What the label says",
@@ -383,18 +383,17 @@
     "ketoOffLabelNotice": "Labelled for dandruff. Use for hair loss is off-label with grade C evidence.",
     "psaTipTitle": "Before a blood test",
     "otherNamePlaceholder": "Treatment name",
-    "genericTitle": "Generic schedule presets",
+    "genericTitle": "Other schedules",
     "genericDailyTablet": "Daily tablet",
     "genericTwiceDailyTopical": "Twice-daily topical",
     "genericWeekdayShampoo": "Shampoo on set weekdays",
-    "genericEveryNDays": "Every-N-days procedure",
+    "genericEveryNDays": "Every few days",
     "stopAndSeeDoctorTitle": "When to contact a doctor",
     "pauseReminders": "Pause reminders",
     "resumeReminders": "Resume reminders",
     "stopTreatment": "Stop tracking",
     "refills": {
       "title": "Supply and refill reminders",
-      "subtitle": "Schedule restock reminders by day interval. No product brands or links.",
       "empty": "No supply reminders added yet.",
       "namePlaceholder": "Item name (for example, Daily shampoo)",
       "cadenceDaysLabel": "Remind every",
@@ -414,18 +413,32 @@
     "intervalOption": "{{days}} days",
     "intervalHint": "Use the interval you were given. The first one is due today.",
     "intervalError": "Enter a number of days from {{min}} to {{max}}.",
-    "intervalSummary": "Every {{days}} days. Next due: {{date}}."
+    "intervalSummary": "Every {{days}} days. Next due: {{date}}.",
+    "followLabel": "Follow your own product label or your doctor's instructions. This is a reminder tool.",
+    "confirmFirst": "Turn on the confirmation above before saving.",
+    "chooseOther": "Choose a different treatment",
+    "variantSolution": "Solution",
+    "variantFoam": "Foam",
+    "reminderTime": "Reminder time",
+    "reminderTimeNumber": "Reminder {{number}}",
+    "loggedToday": "Logged today: {{count}}. Last at {{time}}.",
+    "pausedLabel": "Reminders paused · {{schedule}}",
+    "sideEffectCount": "Notes saved: {{count}}",
+    "schedule": {
+      "daily": "Daily at {{times}}",
+      "weekdays": "{{days}} at {{times}}",
+      "everyDays": "Every {{days}} days at {{times}}",
+      "asDirected": "As directed"
+    }
   },
   "calm": {
     "title": "Calm",
     "morningTitle": "Morning sleep check-in",
-    "morningPrompt": "How rested did you feel? (1 low to 5 high)",
-    "morningSaved": "Morning check-in saved for today.",
+    "morningPrompt": "How rested did you feel?",
     "wearableContext": "Wearable today: Sleep {{sleep}} · Resting HR {{rhr}}",
     "eveningTitle": "Evening stress check-in",
-    "eveningPrompt": "How stressed did you feel today? (1 calm to 5 high)",
+    "eveningPrompt": "How stressed did you feel today?",
     "eveningTagsTitle": "Optional tags",
-    "eveningSaved": "Evening check-in saved for today.",
     "tags": {
       "work": "Work",
       "sleep": "Sleep",
@@ -435,7 +448,6 @@
       "other": "Other"
     },
     "scalpTitle": "Weekly scalp check-in",
-    "scalpScaleHint": "Rate each from 0 (none) to 3 (strong).",
     "scalpItch": "Itch",
     "scalpFlaking": "Flaking",
     "scalpOiliness": "Oiliness",
@@ -448,9 +460,8 @@
     "typeShedding": "Shedding (full strand)",
     "typeBreakage": "Breakage (shorter pieces)",
     "typeNotSure": "Not sure",
-    "scalpSaved": "Weekly scalp check-in saved.",
-    "eventsTitle": "Major event log",
-    "eventsSubtitle": "Shown as markers on trend charts so later changes can be viewed in context.",
+    "eventsTitle": "Life events",
+    "eventsSubtitle": "Log things like illness or a new medicine. They appear as markers on your charts.",
     "eventTypes": {
       "illness": "Illness",
       "major_stressor": "Major stressor",
@@ -461,7 +472,7 @@
     "addEvent": "Add event",
     "breathing": {
       "title": "Paced breathing",
-      "subtitle": "Custom inhale, hold and exhale timer (2 to 10 minutes). General stress tool.",
+      "subtitle": "A timer that guides your breathing. For general stress relief.",
       "inhale": "Inhale (sec)",
       "hold": "Hold (sec)",
       "exhale": "Exhale (sec)",
@@ -474,19 +485,37 @@
       "saved": "Breathing session saved.",
       "presetsTitle": "Presets",
       "customOnlyLabel": "Custom pacing active",
-      "hapticsOn": "Haptics on",
-      "hapticsOff": "Haptics off"
-    }
+      "customise": "Set your own pace",
+      "pattern": "In {{inhale}}, hold {{hold}}, out {{exhale}} · {{minutes}} min",
+      "haptics": "Vibrate on each change",
+      "less": "Less: {{label}}",
+      "more": "More: {{label}}"
+    },
+    "morningDone": "Saved for today: {{value}} out of 5.",
+    "eveningDone": "Saved for today: {{value}} out of 5.",
+    "changeAnswer": "Change answer",
+    "scale": {
+      "sleepLow": "Not rested",
+      "sleepHigh": "Fully rested",
+      "stressLow": "Calm",
+      "stressHigh": "Very stressed",
+      "scalpLow": "None",
+      "scalpHigh": "Strong"
+    },
+    "scalpIntro": "Six quick questions about itch, flaking and shedding. Once a week is enough.",
+    "scalpStart": "Start check-in",
+    "scalpAgain": "Check in again",
+    "scalpDone": "Last done {{date}}. Next one is due {{next}}."
   },
   "photos": {
     "title": "Photo progress",
-    "subtitle": "Matched monthly photos stored privately on this device. No automated scoring.",
+    "subtitle": "Encrypted on this device and kept out of your gallery. No automated scoring.",
     "startSession": "Start guided photo session",
     "compareSessions": "Compare two dates",
     "consistencyTitle": "Consistency tips",
-    "ghostOverlayOn": "Ghost overlay from previous photo on",
-    "ghostOverlayNone": "First capture for this view",
-    "lightingCheck": "I checked that room lighting and angle match my previous session",
+    "ghostOverlayOn": "Your last photo will show faintly so you can line this one up.",
+    "ghostOverlayNone": "First photo for this view.",
+    "lightingCheck": "Lighting and angle match last time",
     "captureView": "Save view",
     "captured": "Captured",
     "journalPlaceholder": "Private journal note for this session (optional)",
@@ -510,7 +539,7 @@
       "dragHint": "Drag horizontally across the image to adjust the split."
     },
     "camera": {
-      "openLiveCamera": "Open live camera",
+      "openLiveCamera": "Open camera",
       "capturePhoto": "Take photo",
       "flipCamera": "Flip camera",
       "permissionTitle": "Camera access needed",
@@ -518,9 +547,7 @@
       "grantPermission": "Allow camera",
       "ghostToggle": "Ghost overlay",
       "ghostOpacityLabel": "Previous photo overlay shown lightly",
-      "simulatorFallback": "Use camera unavailable fallback",
-      "encryptedBadge": "Saved in encrypted private storage",
-      "storageNotice": "Photos stay encrypted inside app storage and out of your system gallery."
+      "simulatorFallback": "Use camera unavailable fallback"
     },
     "freeLimitNotice": "Showing your latest sessions. Upgrade in Profile for unlimited photo history.",
     "empty": "No photo sessions yet.",
@@ -533,7 +560,14 @@
       "deleteConfirmTitle": "Delete this photo session?",
       "deleteConfirmBody": "This permanently removes the session note and its encrypted photos from this device.",
       "deleteConfirmAction": "Yes, delete session"
-    }
+    },
+    "tabs": {
+      "sessions": "Sessions",
+      "capture": "New photos",
+      "compare": "Compare"
+    },
+    "viewCount": "{{count}} of {{total}} views",
+    "retake": "Retake photo"
   },
   "learn": {
     "title": "Learn",
@@ -606,33 +640,33 @@
       "noMatch": "The research grade is {{grade}}.",
       "tally": "{{matched}} of {{answered}} matched so far",
       "next": "Next one"
-    }
+    },
+    "gradeLegendHint": "What A, B, C, D and W mean"
   },
   "progress": {
     "title": "Progress",
     "monthlyReviewTitle": "Monthly review (30 days)",
-    "adherenceTitle": "Routine and treatment adherence",
+    "adherenceTitle": "Kept up in the last 30 days",
     "adherenceEmpty": "Log habits or treatments to see 30-day adherence.",
     "trendsTitle": "Check-in trends",
     "observationsTitle": "Personal observations",
     "observationsNeedMore": "Observations appear after at least 4 weeks of check-ins ({{days}} of 28 days tracked).",
     "observationsDisclaimer": "Descriptive observations from your own logs only. They do not explain or predict hair changes.",
-    "observationBreathing": "On days with a breathing session (n = {{countA}}), average evening stress was {{valA}} compared with {{valB}} on other days (n = {{countB}}).",
-    "observationSleep": "On days with higher morning sleep ratings (n = {{countA}}), average evening stress was {{valA}} compared with {{valB}} on lower-rated days (n = {{countB}}).",
+    "observationBreathing": "On days with a breathing session ({{countA}} days), your average evening stress was {{valA}}. On other days ({{countB}} days) it was {{valB}}.",
+    "observationSleep": "After better sleep ({{countA}} days), your average evening stress was {{valA}}. After poorer sleep ({{countB}} days) it was {{valB}}.",
     "doctorExportTitle": "Doctor visit export",
     "doctorExportSubtitle": "Create a summary of your hair profile, treatments, adherence, supplements, side effects, events and photo dates.",
     "generateExport": "Generate summary",
     "exportReady": "Doctor summary ready",
-    "paidFeatureLock": "Available on the paid plan. Preview or unlock in Profile.",
+    "paidFeatureLock": "See your plan in Profile.",
     "calendar": {
-      "title": "Monthly adherence calendar",
-      "subtitle": "Calm overview of days you logged routines, events or photos.",
+      "title": "Your month",
+      "subtitle": "Tap a day to see what you logged.",
       "prevMonth": "Previous month",
       "nextMonth": "Next month",
       "legendDone": "Activity logged",
       "legendEvent": "Life event",
       "legendPhoto": "Photo session",
-      "selectedDayTitle": "Selected day: {{date}}",
       "emptyDay": "Nothing logged on this day.",
       "habitsLogged": "Habits logged: {{count}}",
       "treatmentsLogged": "Treatments logged: {{count}}",
@@ -641,17 +675,17 @@
       "photosCount": "Photo sessions: {{count}}"
     },
     "visitPrep": {
-      "title": "Visit preparation checklist",
+      "title": "Prepare for a doctor visit",
       "subtitle": "Points from your logs and evidence notes to mention at a clinic visit.",
-      "empty": "No visit reminders triggered from your current logs.",
+      "empty": "Nothing to flag from your logs right now.",
       "finasteridePsaTitle": "Your medicine and PSA blood tests",
       "biotinLabTitle": "Biotin and lab test results",
       "persistentScalpTitle": "Ongoing scalp or shedding notes",
       "screenerTitle": "Onboarding check items",
       "sideEffectsTitle": "Logged side-effect notes",
-      "sideEffectsCount": "{{count}} note logged to review with your doctor (latest: {{date}}).",
+      "sideEffectsCount": "Notes to go over with your doctor: {{count}} (latest: {{date}})",
       "photoSessionsTitle": "Dated progress photos",
-      "photoSessionsCount": "{{count}} dated photo session ready to reference.",
+      "photoSessionsCount": "Photo sessions ready to show: {{count}}",
       "bringExportHint": "You can share the PDF summary below for your clinician visit."
     },
     "pdf": {
@@ -659,7 +693,7 @@
       "sharingUnavailable": "PDF saved locally at {{uri}} (system sharing sheet unavailable here).",
       "exportError": "Could not create PDF summary right now.",
       "exportedSuccess": "PDF summary prepared for sharing.",
-      "includePhotos": "Include decrypted photo thumbnails"
+      "includePhotos": "Include progress photos"
     },
     "firstWeek": {
       "title": "Your first week",
@@ -695,20 +729,21 @@
       "spanEnded": "{{start}} to {{end}}",
       "eventsTitle": "Life events (dashed lines)",
       "notCause": "This shows only what you logged. A change after starting or stopping a treatment does not mean the treatment caused it."
-    }
+    },
+    "photoCount": "Photo sessions: {{count}}",
+    "paidFeatureTitle": "Part of the paid plan"
   },
   "profile": {
     "myHairTitle": "My hair profile",
     "myHairEmpty": "Not set up yet.",
     "remindersTitle": "Reminders and quiet hours",
-    "quietHours": "Quiet hours: {{start}} to {{end}}",
-    "dailyDigest": "Single daily digest",
-    "wearableTitle": "Wearable connection",
-    "wearableDisclosure": "Optional read-only access to daily summaries only (sleep, resting heart rate, HRV, and steps). Stored locally on this device, never sold or used for ads, and you can disconnect and delete imported data at any time.",
+    "dailyDigest": "One daily summary",
+    "wearableTitle": "Health app connection",
+    "wearableDisclosure": "Optional. Reads daily totals only: sleep, resting heart rate, HRV and steps. It stays on this device, is never sold or used for ads, and you can delete it at any time.",
     "wearableConnected": "Connected: {{provider}}",
-    "wearableDisconnected": "No wearable connected",
-    "connectHealthKit": "Connect Apple Health (iOS)",
-    "connectHealthConnect": "Connect Health Connect (Android)",
+    "wearableDisconnected": "Not connected",
+    "connectHealthKit": "Connect Apple Health",
+    "connectHealthConnect": "Connect Health Connect",
     "syncWearableNow": "Sync recent summaries",
     "wearableSynced": "Synced {{count}} daily summaries.",
     "wearableRequiresDevBuild": "Native wearable access requires a custom development build (not Expo Go).",
@@ -727,13 +762,11 @@
     "billingError": "Store billing could not finish that request. Please try again.",
     "privacyTitle": "Privacy and data controls",
     "consentsTitle": "Your permissions",
-    "withdraw": "Withdraw",
-    "grant": "Allow",
-    "exportData": "Export all my data (JSON)",
-    "exportDone": "JSON data export generated ({{bytes}} bytes).",
-    "deleteAll": "Delete all local data",
+    "exportData": "Export my data as a file",
+    "exportDone": "Data file created ({{bytes}} bytes).",
+    "deleteAll": "Delete all my data",
     "deleteConfirm": "All local data has been deleted.",
-    "rerunOnboarding": "Open onboarding setup",
+    "rerunOnboarding": "Go through setup again",
     "language": {
       "title": "Language",
       "system": "System default",
@@ -745,12 +778,12 @@
       "biometricToggle": "Require Face ID or fingerprint on launch",
       "biometricSubtitle": "Protects private notes and progress photos when returning to the app.",
       "biometricUnavailable": "Biometric unlock is not configured on this device.",
-      "encryptionActive": "Database encrypted with SQLCipher ({{version}})",
+      "encryptionActive": "Your data is encrypted (SQLCipher {{version}})",
       "encryptionDevFallback": "Local dev SQLite active (SQLCipher enables in native builds)"
     },
     "notifications": {
-      "enableAndSync": "Enable and sync notifications",
-      "syncedNotice": "Scheduled {{count}} reminder item locally.",
+      "enableAndSync": "Turn on reminders",
+      "syncedNotice": "Reminders are on. Scheduled: {{count}}.",
       "permissionDenied": "Notification permission was not granted on this device."
     },
     "dev": {
@@ -765,28 +798,26 @@
       "sampleLoaded": "Loaded sample daily sleep and heart summaries."
     },
     "storage": {
-      "title": "Local storage",
-      "subtitle": "All data is stored locally on this device in on-device SQLite.",
-      "contentTitle": "Evidence database",
-      "contentVersion": "Bundled version: {{version}}"
+      "subtitle": "Your data is stored on this device.",
+      "contentVersion": "Guide version {{version}}."
     },
     "quietHoursStartLabel": "Quiet hours start",
     "quietHoursEndLabel": "Quiet hours end",
-    "exportShared": "JSON backup shared ({{bytes}} bytes).",
-    "importData": "Restore from local backup (JSON)",
-    "importHint": "Choose a previously exported Norwood JSON backup file or paste its JSON below to restore on this device.",
-    "importPickFile": "Choose JSON file",
-    "importPastePlaceholder": "Paste backup JSON here",
-    "importRestorePaste": "Restore pasted JSON",
+    "exportShared": "Data file shared ({{bytes}} bytes).",
+    "importData": "Restore from a data file",
+    "importHint": "Choose a data file you exported from Norwood, or paste its contents below.",
+    "importPickFile": "Choose file",
+    "importPastePlaceholder": "Paste the file contents here",
+    "importRestorePaste": "Restore pasted data",
     "importSuccess": "Local backup restored to this device.",
-    "importEmpty": "Paste backup JSON or choose a file first.",
+    "importEmpty": "Choose a file or paste its contents first.",
     "importInvalid": "That file or text is not a valid Norwood backup.",
-    "importUnavailable": "File picker is unavailable here. Paste your backup JSON instead.",
+    "importUnavailable": "Files can't be opened here. Paste the file contents instead.",
     "deleteConfirmTitle": "Delete all local data?",
     "deleteConfirmBody": "This permanently removes your local logs, habits, treatments, reminders, and encrypted progress photos from this device. If you want a copy, make a full backup and save its recovery code first.",
     "deleteConfirmAction": "Yes, delete everything",
     "billingUnavailable": "Upgrades are not available right now. Please try again later.",
-    "exportPhotosNote": "Progress photos are not included in this JSON file. Use the full backup to keep them.",
+    "exportPhotosNote": "Progress photos are not in this file. Use the full backup to keep them.",
     "fullBackup": {
       "title": "Full backup with photos",
       "body": "One encrypted file with all your data and progress photos. Use it to move to a new phone.",
@@ -811,7 +842,10 @@
       "damaged": "The backup file is damaged or incomplete. Nothing was changed.",
       "createFailed": "The backup could not be made. Check your free storage and try again.",
       "restoreFailed": "The backup could not be restored. Your current data was kept. Check your free storage and try again."
-    }
+    },
+    "quietHoursHint": "No reminders between these times.",
+    "dailyDigestHint": "One notification a day instead of one per item.",
+    "resetTitle": "Start over"
   },
   "lock": {
     "title": "App locked",

@@ -1,5 +1,4 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import * as WebBrowser from 'expo-web-browser';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
@@ -15,10 +14,12 @@ import {
   getVisibleStopAndSeeDoctor,
   isMinoxidilSpacingTooClose,
 } from '@/features/treatments/treatmentLogic';
+import { useScheduleText } from '@/features/treatments/scheduleText';
 import { intervalReminderDates } from '@/features/treatments/treatmentSchedule';
 import {
   Badge,
   CautionCard,
+  Chip,
   GradeBadge,
   ListRow,
   NotMedicalAdviceFooter,
@@ -26,9 +27,12 @@ import {
   Screen,
   SectionCard,
   SegmentedTabs,
+  SourceLinks,
   Text,
+  TimeStepper,
 } from '@/ui/components';
-import { Check, ExternalLink, FileText, TriangleAlert } from '@/ui/icons';
+import { useFormat } from '@/ui/format';
+import { Check, FileText, TriangleAlert } from '@/ui/icons';
 import { goBackOr } from '@/ui/navigation/backNavigation';
 import { useTheme } from '@/ui/theme';
 
@@ -38,13 +42,17 @@ export default function TreatmentDetailScreen() {
   const { id } = useLocalSearchParams<{ id?: string | string[] }>();
   const router = useRouter();
   const theme = useTheme();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const format = useFormat();
+  const scheduleText = useScheduleText();
   const content = getContent();
 
   const treatmentId = typeof id === 'string' ? id : '';
   const treatment = useAppStore((s) => s.treatments.find((tr) => tr.id === treatmentId) ?? null);
   const treatmentLogs = useAppStore((s) => s.treatmentLogs);
   const logTreatmentTaken = useAppStore((s) => s.logTreatmentTaken);
+  const removeTreatmentLog = useAppStore((s) => s.removeTreatmentLog);
+  const setTreatmentTimes = useAppStore((s) => s.setTreatmentTimes);
   const setTreatmentPaused = useAppStore((s) => s.setTreatmentPaused);
   const setKetoconazoleWeek4Result = useAppStore((s) => s.setKetoconazoleWeek4Result);
   const stopTreatment = useAppStore((s) => s.stopTreatment);
@@ -103,6 +111,7 @@ export default function TreatmentDetailScreen() {
 
   const myLogs = treatmentLogs.filter((l) => l.treatmentId === treatment.id);
   const todayLogs = myLogs.filter((l) => l.localDate === today);
+  const lastLog = todayLogs[todayLogs.length - 1];
 
   const handleLogTaken = () => {
     const ts = now();
@@ -121,9 +130,9 @@ export default function TreatmentDetailScreen() {
   };
 
   return (
-    <Screen testID="treatment-detail-screen" edges={['top', 'left', 'right', 'bottom']}>
+    <Screen testID="treatment-detail-screen" edges={['left', 'right', 'bottom']}>
       <Text variant="title">{treatment.name}</Text>
-      <Text tone="secondary">{content.treatment_presets.global_rules[0]}</Text>
+      <Text tone="secondary">{t('treatments.followLabel')}</Text>
 
       <SegmentedTabs
         testID="treatment-tabs"
@@ -203,22 +212,6 @@ export default function TreatmentDetailScreen() {
             />
           ) : null}
 
-          {treatment.schedule.kind === 'every_n_days' ? (
-            <SectionCard title={t('treatments.scheduleTitle')}>
-              <Text testID="treatment-interval-summary">
-                {t('treatments.intervalSummary', {
-                  days: treatment.schedule.intervalDays,
-                  date: intervalReminderDates(
-                    treatment,
-                    treatment.schedule.intervalDays,
-                    treatmentLogs,
-                    today
-                  )[0],
-                })}
-              </Text>
-            </SectionCard>
-          ) : null}
-
           <SectionCard title={t('routine.stepsTitle')}>
             {(preset?.steps ?? []).map((step, i) => (
               <View key={step.label} style={{ gap: theme.spacing.s8 }}>
@@ -242,9 +235,71 @@ export default function TreatmentDetailScreen() {
             <PillButton
               testID="treatment-mark-taken"
               leadingIcon={Check}
-              label={`${t('treatments.markTaken')} (${todayLogs.length})`}
+              label={t('treatments.markTaken')}
               onPress={handleLogTaken}
             />
+            {lastLog ? (
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.s12 }}>
+                <Text testID="treatment-today-count" tone="secondary" style={{ flex: 1 }}>
+                  {t('treatments.loggedToday', {
+                    count: todayLogs.length,
+                    time: new Date(lastLog.takenAt).toLocaleTimeString(i18n.language, {
+                      hour: 'numeric',
+                      minute: '2-digit',
+                    }),
+                  })}
+                </Text>
+                <Chip
+                  testID="treatment-undo-log"
+                  label={t('today.toast.undo')}
+                  selected={false}
+                  onPress={() => {
+                    removeTreatmentLog(lastLog.id);
+                    setSpacingNotice(false);
+                  }}
+                />
+              </View>
+            ) : null}
+          </SectionCard>
+
+          <SectionCard testID="treatment-schedule" title={t('treatments.scheduleTitle')}>
+            {treatment.schedule.kind === 'every_n_days' ? (
+              <Text testID="treatment-interval-summary">
+                {t('treatments.intervalSummary', {
+                  days: treatment.schedule.intervalDays,
+                  date: format.day(
+                    intervalReminderDates(
+                      treatment,
+                      treatment.schedule.intervalDays,
+                      treatmentLogs,
+                      today
+                    )[0] ?? today
+                  ),
+                })}
+              </Text>
+            ) : (
+              <Text>{scheduleText(treatment.schedule)}</Text>
+            )}
+            {treatment.schedule.kind !== 'as_directed'
+              ? treatment.schedule.times.map((time, index, times) => (
+                  <TimeStepper
+                    key={index}
+                    testID={`treatment-time-${index}`}
+                    label={
+                      times.length > 1
+                        ? t('treatments.reminderTimeNumber', { number: index + 1 })
+                        : t('treatments.reminderTime')
+                    }
+                    value={time}
+                    onChange={(next) =>
+                      setTreatmentTimes(
+                        treatment.id,
+                        times.map((value, i) => (i === index ? next : value))
+                      )
+                    }
+                  />
+                ))
+              : null}
           </SectionCard>
 
           {psaTip ? (
@@ -322,18 +377,10 @@ export default function TreatmentDetailScreen() {
               {preset.label_facts.map((fact) => (
                 <Text key={fact}>• {fact}</Text>
               ))}
-              {(preset.sources ?? []).map((url) => (
-                <ListRow
-                  key={url}
-                  icon={ExternalLink}
-                  title={t('common.openSource')}
-                  caption={url}
-                  onPress={() => void WebBrowser.openBrowserAsync(url)}
-                />
-              ))}
+              <SourceLinks urls={preset.sources ?? []} />
             </>
           ) : (
-            <Text tone="secondary">{preset?.note ?? content.treatment_presets.global_rules[0]}</Text>
+            <Text tone="secondary">{preset?.note ?? t('treatments.followLabel')}</Text>
           )}
         </SectionCard>
       ) : null}
@@ -362,15 +409,7 @@ export default function TreatmentDetailScreen() {
                 {t('learn.limitations')}
               </Text>
               <Text>{intervention.limitations}</Text>
-              {intervention.sources.map((url) => (
-                <ListRow
-                  key={url}
-                  icon={ExternalLink}
-                  title={t('common.openSource')}
-                  caption={url}
-                  onPress={() => void WebBrowser.openBrowserAsync(url)}
-                />
-              ))}
+              <SourceLinks urls={intervention.sources} />
             </>
           ) : (
             <Text tone="secondary">{t('common.none')}</Text>

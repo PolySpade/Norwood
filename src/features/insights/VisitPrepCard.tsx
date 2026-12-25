@@ -4,6 +4,7 @@ import { View } from 'react-native';
 
 import { useAppStore } from '@/data/appStore';
 import { CautionCard, ListRow, SectionCard, Text } from '@/ui/components';
+import { useFormat } from '@/ui/format';
 import { ClipboardCheck } from '@/ui/icons';
 import { useTheme } from '@/ui/theme';
 
@@ -12,6 +13,7 @@ import { buildVisitPrepChecklist, type VisitPrepItem } from './visitPrep';
 export function VisitPrepCard() {
   const theme = useTheme();
   const { t } = useTranslation();
+  const format = useFormat();
 
   const treatments = useAppStore((s) => s.treatments);
   const supplements = useAppStore((s) => s.supplements);
@@ -83,7 +85,7 @@ export function VisitPrepCard() {
               item.kind === 'side_effects'
                 ? t('progress.visitPrep.sideEffectsCount', {
                     count: item.count ?? 0,
-                    date: item.latestDate ?? '',
+                    date: item.latestDate ? format.day(item.latestDate) : '',
                   })
                 : t('progress.visitPrep.photoSessionsCount', {
                     count: item.count ?? 0,

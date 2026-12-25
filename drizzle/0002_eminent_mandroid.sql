@@ -1,0 +1,1 @@
+ALTER TABLE `treatment` ADD `week4_flaking_improved` integer;

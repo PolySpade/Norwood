@@ -131,6 +131,7 @@ describe('Content-gated Learn explainers', () => {
     await render(withSafeArea(createElement(LearnScreen)));
     expect(screen.getByTestId('learn-explainers')).toBeTruthy();
     expect(screen.getByTestId('explainer-shedding_vs_breakage')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('explainer-shedding_vs_breakage'));
     expect(screen.getByText('Clinical review pending')).toBeTruthy();
     expect(screen.queryByText('Draft caution pending clinician sign-off.')).toBeNull();
     expect(screen.queryByTestId('explainer-four_mechanisms')).toBeNull();
@@ -240,10 +241,7 @@ describe('Content-gated breathing presets & CalmScreen feedback', () => {
     expect(screen.getByText('Guided timer with inhale and exhale pacing, 2 to 10 minutes')).toBeTruthy();
 
     await fireEvent.press(screen.getByTestId('breathing-preset-box_4_4_4'));
-    expect(screen.getByText('Inhale (sec): 5')).toBeTruthy();
-    expect(screen.getByText('Hold (sec): 3')).toBeTruthy();
-    expect(screen.getByText('Exhale (sec): 7')).toBeTruthy();
-    expect(screen.getByText('Length (min): 4')).toBeTruthy();
+    expect(screen.getByText('In 5, hold 3, out 7 · 4 min')).toBeTruthy();
   });
 
   it('wires keep-awake, haptics toggle, phase haptics, and completion haptic in CalmScreen', async () => {
@@ -261,18 +259,20 @@ describe('Content-gated breathing presets & CalmScreen feedback', () => {
 
     await render(withSafeArea(createElement(CalmScreen)));
 
-    // Toggle haptics off and back on
-    expect(screen.getByText('Haptics on')).toBeTruthy();
-    await fireEvent.press(screen.getByTestId('breathing-haptics-toggle'));
-    expect(screen.getByText('Haptics off')).toBeTruthy();
-    await fireEvent.press(screen.getByTestId('breathing-haptics-toggle'));
-    expect(screen.getByText('Haptics on')).toBeTruthy();
-
-    // Reduce duration from 3 -> 4 -> ... -> 2 minutes (wraps from 10 -> 2)
-    for (let i = 0; i < 8; i += 1) {
-      await fireEvent.press(screen.getByText(/^Length \(min\):/));
+    // Turn vibration off and back on
+    const haptics = () => screen.getByTestId('breathing-haptics-toggle');
+    if (!screen.queryByTestId('breathing-haptics-toggle')) {
+      await fireEvent.press(screen.getByTestId('breathing-custom'));
     }
-    expect(screen.getByText('Length (min): 2')).toBeTruthy();
+    expect(haptics().props.accessibilityState).toMatchObject({ checked: true });
+    await fireEvent.press(haptics());
+    expect(haptics().props.accessibilityState).toMatchObject({ checked: false });
+    await fireEvent.press(haptics());
+    expect(haptics().props.accessibilityState).toMatchObject({ checked: true });
+
+    // Shorten the default 3 minutes to 2
+    await fireEvent.press(screen.getByLabelText('Less: Length (min)'));
+    expect(screen.getByText(/ · 2 min$/)).toBeTruthy();
 
     await fireEvent.press(screen.getByTestId('breathing-start'));
     expect(keepAwakeSpy).toHaveBeenCalledWith('calm-paced-breathing');

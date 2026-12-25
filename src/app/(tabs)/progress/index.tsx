@@ -23,16 +23,16 @@ import { openMission } from '@/features/missions/missionNavigation';
 import { useMissions } from '@/features/missions/useMissions';
 import { getPhotoStorageAdapter } from '@/features/photos/photoLogic';
 import {
-  CautionCard,
-  Chip,
   ListRow,
   NotMedicalAdviceFooter,
   PillButton,
   ProgressBar,
   Screen,
   SectionCard,
+  SwitchRow,
   Text,
 } from '@/ui/components';
+import { useFormat } from '@/ui/format';
 import { Camera, ClipboardCheck, Download, FileText, Lock, Pill, Share2 } from '@/ui/icons';
 import { useTheme } from '@/ui/theme';
 
@@ -41,6 +41,7 @@ export default function ProgressScreen() {
   const missions = useMissions();
   const theme = useTheme();
   const { t } = useTranslation();
+  const format = useFormat();
   const today = toLocalDate(new Date());
 
   const habits = useAppStore((s) => s.habits);
@@ -82,7 +83,7 @@ export default function ProgressScreen() {
     () =>
       buildMonthlyReview({
         today,
-        habits: habits.map((h) => ({
+        habits: habits.filter((h) => !h.archived).map((h) => ({
           id: h.id,
           name: h.name,
           scheduledDaysPerWeek: Math.max(1, h.daysOfWeek.length),
@@ -232,6 +233,48 @@ export default function ProgressScreen() {
       {/* Calm Monthly Adherence Calendar */}
       <MonthlyCalendarCard today={today} />
 
+      {/* Trends, treatment timeline and life events on one time axis */}
+      <TrendsCard today={today} />
+
+      {/* Photo Progress entry */}
+      <SectionCard testID="progress-photos-card" title={t('photos.title')}>
+        <ListRow
+          testID="progress-open-photos"
+          icon={Camera}
+          title={t('photos.startSession')}
+          caption={t('progress.photoCount', { count: photoSessions.length })}
+          onPress={() => router.push('/photos')}
+        />
+      </SectionCard>
+
+      {/* Monthly adherence */}
+      <SectionCard testID="progress-adherence-card" title={t('progress.adherenceTitle')}>
+        {review.adherence.length === 0 ? (
+          <Text tone="secondary">{t('progress.adherenceEmpty')}</Text>
+        ) : (
+          <View style={{ gap: theme.spacing.s12 }}>
+            {review.adherence.map((item) => (
+              <View key={item.id} style={{ gap: theme.spacing.s4 }}>
+                <View style={{ flexDirection: 'row', gap: theme.spacing.s12 }}>
+                  <Text style={{ flex: 1 }}>{item.name}</Text>
+                  <Text variant="bodyStrong">{item.percent}%</Text>
+                </View>
+                <ProgressBar
+                  value={item.percent / 100}
+                  accessibilityLabel={`${item.name} ${item.percent}%`}
+                />
+              </View>
+            ))}
+          </View>
+        )}
+        <ListRow
+          testID="progress-open-treatments"
+          icon={Pill}
+          title={t('treatments.openList')}
+          onPress={() => router.push('/treatments')}
+        />
+      </SectionCard>
+
       {/* Hairline Pattern & Norwood Assessment */}
       <SectionCard testID="progress-assessment-card" title={t('assessment.title')}>
         {savedAssessment ? (
@@ -246,7 +289,7 @@ export default function ProgressScreen() {
               </Text>
               {savedAssessment.assessedAt ? (
                 <Text variant="caption" tone="secondary">
-                  {t('assessment.assessedOn', { date: savedAssessment.assessedAt })}
+                  {t('assessment.assessedOn', { date: format.day(savedAssessment.assessedAt) })}
                 </Text>
               ) : null}
             </View>
@@ -260,56 +303,9 @@ export default function ProgressScreen() {
           title={
             savedAssessment ? t('assessment.updateAssessment') : t('assessment.startAssessment')
           }
-          caption={
-            savedAssessment
-              ? formatAssessmentStageLabel(savedAssessment)
-              : t('assessment.notAssessedYet')
-          }
           onPress={() => router.push('/assessment')}
         />
       </SectionCard>
-
-      {/* Photo Progress entry */}
-      <SectionCard testID="progress-photos-card" title={t('photos.title')}>
-        <Text tone="secondary">{t('photos.subtitle')}</Text>
-        <ListRow
-          testID="progress-open-photos"
-          icon={Camera}
-          title={t('photos.startSession')}
-          caption={`${photoSessions.length}`}
-          onPress={() => router.push('/photos')}
-        />
-      </SectionCard>
-
-      {/* Monthly adherence */}
-      <SectionCard testID="progress-adherence-card" title={t('progress.adherenceTitle')}>
-        <ListRow
-          testID="progress-open-treatments"
-          icon={Pill}
-          title={t('treatments.openList')}
-          onPress={() => router.push('/treatments')}
-        />
-        {review.adherence.length === 0 ? (
-          <Text tone="secondary">{t('progress.adherenceEmpty')}</Text>
-        ) : (
-          <View style={{ gap: theme.spacing.s12 }}>
-            {review.adherence.map((item) => (
-              <View key={item.id} style={{ gap: theme.spacing.s4 }}>
-                <Text variant="bodyStrong">
-                  {item.name} ({item.percent}%)
-                </Text>
-                <ProgressBar
-                  value={item.percent / 100}
-                  accessibilityLabel={`${item.name} ${item.percent}%`}
-                />
-              </View>
-            ))}
-          </View>
-        )}
-      </SectionCard>
-
-      {/* Trends, treatment timeline and life events on one time axis */}
-      <TrendsCard today={today} />
 
       {/* Personal observations (strictly >= 4 weeks + sample size) */}
       <SectionCard testID="progress-observations-card" title={t('progress.observationsTitle')}>
@@ -358,11 +354,11 @@ export default function ProgressScreen() {
               onPress={handleGenerateDoctorExport}
             />
             {photoConsentGranted && photos.length > 0 ? (
-              <Chip
+              <SwitchRow
                 testID="doctor-export-include-photos"
-                label={t('progress.pdf.includePhotos')}
-                selected={includePhotos}
-                onPress={() => setIncludePhotos((v) => !v)}
+                title={t('progress.pdf.includePhotos')}
+                value={includePhotos}
+                onChange={setIncludePhotos}
               />
             ) : null}
             <PillButton
@@ -380,23 +376,17 @@ export default function ProgressScreen() {
             ) : null}
           </View>
         ) : (
-          <>
-            <CautionCard
-              title={t('progress.doctorExportTitle')}
-              body={t('progress.paidFeatureLock')}
-              actionLabel={t('screens.profile.title')}
-              onAction={() => router.push('/profile')}
-            />
-            <PillButton
-              leadingIcon={Lock}
-              label={t('progress.generateExport')}
-              disabled
-            />
-          </>
+          <ListRow
+            testID="doctor-export-locked"
+            icon={Lock}
+            title={t('progress.paidFeatureTitle')}
+            caption={t('progress.paidFeatureLock')}
+            onPress={() => router.push('/profile')}
+          />
         )}
         {exportPreview ? (
           <SectionCard testID="doctor-export-preview" title={t('progress.exportReady')}>
-            <ListRow icon={FileText} title={today} />
+            <ListRow icon={FileText} title={format.day(today)} />
             <Text variant="caption">{exportPreview}</Text>
           </SectionCard>
         ) : null}

@@ -1,7 +1,7 @@
 import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { TextInput, View } from 'react-native';
+import { View } from 'react-native';
 
 import { getContent } from '@/content';
 import { useAppStore } from '@/data/appStore';
@@ -21,20 +21,16 @@ import {
   PillButton,
   Screen,
   SectionCard,
+  SwitchRow,
   Text,
+  TextField,
+  TimeStepper,
 } from '@/ui/components';
-import { Check, Pill } from '@/ui/icons';
+import { useFormat } from '@/ui/format';
+import { Pill } from '@/ui/icons';
 import { useTheme } from '@/ui/theme';
 
-const WEEKDAYS: { day: DayOfWeek; label: string }[] = [
-  { day: 0, label: 'Sun' },
-  { day: 1, label: 'Mon' },
-  { day: 2, label: 'Tue' },
-  { day: 3, label: 'Wed' },
-  { day: 4, label: 'Thu' },
-  { day: 5, label: 'Fri' },
-  { day: 6, label: 'Sat' },
-];
+const WEEKDAYS: readonly DayOfWeek[] = [0, 1, 2, 3, 4, 5, 6];
 
 const MIN_INTERVAL_DAYS = 2;
 const MAX_INTERVAL_DAYS = 180;
@@ -44,6 +40,7 @@ export default function AddTreatmentScreen() {
   const router = useRouter();
   const theme = useTheme();
   const { t } = useTranslation();
+  const format = useFormat();
   const content = getContent();
 
   const isAdult = useAppStore((s) => s.onboarding.isAdult);
@@ -77,6 +74,8 @@ export default function AddTreatmentScreen() {
   const [ketoStrength, setKetoStrength] = useState<'1_otc' | '2_rx'>('1_otc');
   const [ketoDays, setKetoDays] = useState<DayOfWeek[]>([1, 4]); // Mon & Thu (3-4 day gap)
   const [intervalText, setIntervalText] = useState('7');
+  // Times the person changed; the preset's own times apply until then.
+  const [customTimes, setCustomTimes] = useState<string[] | null>(null);
   const [customName, setCustomName] = useState('');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -95,7 +94,7 @@ export default function AddTreatmentScreen() {
     setKetoDays(next);
   };
 
-  const buildSchedule = (): IntakeSchedule => {
+  const presetSchedule = (): IntakeSchedule => {
     if (selectedPresetId === 'minoxidil_topical') {
       return {
         kind: 'daily',
@@ -119,6 +118,11 @@ export default function AddTreatmentScreen() {
     return { kind: 'daily', times: ['09:00'] };
   };
 
+  const schedule = presetSchedule();
+  const times = schedule.kind === 'as_directed' ? [] : (customTimes ?? schedule.times);
+  const buildSchedule = (): IntakeSchedule =>
+    schedule.kind === 'as_directed' ? schedule : { ...schedule, times: [...times].sort() };
+
   const handleCreate = () => {
     if (!selectedPresetId) return;
     setErrorMsg(null);
@@ -133,7 +137,7 @@ export default function AddTreatmentScreen() {
     }
     const { result, treatment } = addTreatment({
       presetId: selectedPresetId,
-      name: customName.trim() || undefined,
+      name: customName.trim() || genericLabels[selectedPresetId],
       variant: selectedPresetId === 'minoxidil_topical' ? variant : null,
       strength: selectedPresetId === 'ketoconazole_shampoo' ? ketoStrength : null,
       schedule: buildSchedule(),
@@ -143,7 +147,7 @@ export default function AddTreatmentScreen() {
       setErrorMsg(
         result.error === 'ketoconazole_gap_too_short'
           ? t('treatments.ketoGapError')
-          : content.treatment_presets.global_rules[0] ?? ''
+          : t('treatments.confirmFirst')
       );
       return;
     }
@@ -154,6 +158,7 @@ export default function AddTreatmentScreen() {
       setSelectedPresetId(nextPending.id);
       setGateConfirmed(false);
       setCustomName('');
+      setCustomTimes(null);
       return;
     }
     // Leave the list beneath the new treatment, so Back goes list -> Today.
@@ -166,6 +171,7 @@ export default function AddTreatmentScreen() {
     setGateConfirmed(confirmed);
     setErrorMsg(null);
     setSavedName(null);
+    setCustomTimes(null);
   };
 
   const needsPrescriptionGate =
@@ -174,12 +180,18 @@ export default function AddTreatmentScreen() {
       selectedPresetId,
       selectedPresetId === 'ketoconazole_shampoo' ? ketoStrength : null
     );
+  const genericLabels: Record<string, string> = {
+    generic_daily_tablet: t('treatments.genericDailyTablet'),
+    generic_twice_daily_topical: t('treatments.genericTwiceDailyTopical'),
+    generic_weekday_shampoo: t('treatments.genericWeekdayShampoo'),
+    generic_every_n_days: t('treatments.genericEveryNDays'),
+  };
   const needsLabelGate = selectedPresetId === 'minoxidil_topical';
 
   return (
-    <Screen testID="treatments-add-screen" edges={['top', 'left', 'right', 'bottom']}>
+    <Screen testID="treatments-add-screen" edges={['left', 'right', 'bottom']}>
       <Text variant="title">{t('treatments.addTitle')}</Text>
-      <Text tone="secondary">{content.treatment_presets.global_rules[0]}</Text>
+      <Text tone="secondary">{t('treatments.followLabel')}</Text>
 
       {savedName ? (
         <Text testID="treatment-saved-notice" variant="caption" tone="accent">
@@ -207,43 +219,8 @@ export default function AddTreatmentScreen() {
         </SectionCard>
       ) : null}
 
-      <SectionCard>
-        <View style={{ gap: theme.spacing.s8 }}>
-          {presets.map((preset) => (
-            <ListRow
-              key={preset.id}
-              testID={`preset-pick-${preset.id}`}
-              icon={selectedPresetId === preset.id ? Check : Pill}
-              title={preset.name}
-              onPress={() => pickPreset(preset.id, false)}
-            />
-          ))}
-        </View>
-      </SectionCard>
-
-      <SectionCard title={t('treatments.genericTitle')}>
-        <View style={{ gap: theme.spacing.s8 }}>
-          {(
-            [
-              ['generic_daily_tablet', t('treatments.genericDailyTablet')],
-              ['generic_twice_daily_topical', t('treatments.genericTwiceDailyTopical')],
-              ['generic_weekday_shampoo', t('treatments.genericWeekdayShampoo')],
-              ['generic_every_n_days', t('treatments.genericEveryNDays')],
-            ] as const
-          ).map(([id, label]) => (
-            <ListRow
-              key={id}
-              testID={`preset-pick-${id}`}
-              icon={selectedPresetId === id ? Check : Pill}
-              title={label}
-              onPress={() => pickPreset(id, true)}
-            />
-          ))}
-        </View>
-      </SectionCard>
-
       {selectedPresetId ? (
-        <SectionCard title={selectedPreset?.name ?? t('treatments.genericTitle')}>
+        <SectionCard title={selectedPreset?.name ?? genericLabels[selectedPresetId] ?? t('treatments.genericTitle')}>
           {selectedPresetId === 'minoxidil_topical' && minoxScreener.show ? (
             <CautionCard
               testID="minoxidil-screener-card"
@@ -259,12 +236,12 @@ export default function AddTreatmentScreen() {
               </Text>
               <View style={{ flexDirection: 'row', gap: theme.spacing.s8 }}>
                 <Chip
-                  label="Solution"
+                  label={t('treatments.variantSolution')}
                   selected={variant === 'solution'}
                   onPress={() => setVariant('solution')}
                 />
                 <Chip
-                  label="Foam"
+                  label={t('treatments.variantFoam')}
                   selected={variant === 'foam'}
                   onPress={() => setVariant('foam')}
                 />
@@ -281,12 +258,18 @@ export default function AddTreatmentScreen() {
                 <Chip
                   label={t('treatments.onceDaily')}
                   selected={minoxFreq === 'once'}
-                  onPress={() => setMinoxFreq('once')}
+                  onPress={() => {
+                    setMinoxFreq('once');
+                    setCustomTimes(null);
+                  }}
                 />
                 <Chip
                   label={t('treatments.twiceDaily')}
                   selected={minoxFreq === 'twice'}
-                  onPress={() => setMinoxFreq('twice')}
+                  onPress={() => {
+                    setMinoxFreq('twice');
+                    setCustomTimes(null);
+                  }}
                 />
               </View>
             </>
@@ -326,13 +309,13 @@ export default function AddTreatmentScreen() {
                     {t('treatments.ketoWeekdaysTitle')}
                   </Text>
                   <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.s8 }}>
-                    {WEEKDAYS.map((w) => (
+                    {WEEKDAYS.map((day) => (
                       <Chip
-                        key={w.day}
-                        testID={`keto-day-${w.day}`}
-                        label={w.label}
-                        selected={ketoDays.includes(w.day)}
-                        onPress={() => toggleKetoDay(w.day)}
+                        key={day}
+                        testID={`keto-day-${day}`}
+                        label={format.weekday(day)}
+                        selected={ketoDays.includes(day)}
+                        onPress={() => toggleKetoDay(day)}
                       />
                     ))}
                   </View>
@@ -364,7 +347,7 @@ export default function AddTreatmentScreen() {
                   />
                 ))}
               </View>
-              <TextInput
+              <TextField
                 testID="interval-days-input"
                 value={intervalText}
                 onChangeText={(text) => {
@@ -374,13 +357,6 @@ export default function AddTreatmentScreen() {
                 keyboardType="number-pad"
                 maxLength={3}
                 accessibilityLabel={t('treatments.intervalTitle')}
-                style={{
-                  backgroundColor: theme.colors.bgCardRaised,
-                  color: theme.colors.textPrimary,
-                  padding: theme.spacing.s12,
-                  borderRadius: theme.radius.inner,
-                  minHeight: theme.minTouchTarget,
-                }}
               />
               <Text variant="caption" tone="secondary">
                 {t('treatments.intervalHint')}
@@ -390,37 +366,45 @@ export default function AddTreatmentScreen() {
 
           {(selectedPresetId === 'other_prescription' ||
             selectedPresetId.startsWith('generic_')) ? (
-            <TextInput
+            <TextField
               testID="treatment-custom-name"
               value={customName}
               onChangeText={setCustomName}
               placeholder={t('treatments.otherNamePlaceholder')}
-              placeholderTextColor={theme.colors.textSecondary}
-              style={{
-                backgroundColor: theme.colors.bgCardRaised,
-                color: theme.colors.textPrimary,
-                padding: theme.spacing.s12,
-                borderRadius: theme.radius.inner,
-                minHeight: theme.minTouchTarget,
-              }}
             />
           ) : null}
 
+          {times.map((time, index) => (
+            <TimeStepper
+              key={index}
+              testID={`treatment-time-${index}`}
+              label={
+                times.length > 1
+                  ? t('treatments.reminderTimeNumber', { number: index + 1 })
+                  : t('treatments.reminderTime')
+              }
+              value={time}
+              onChange={(next) =>
+                setCustomTimes(times.map((value, i) => (i === index ? next : value)))
+              }
+            />
+          ))}
+
           {needsLabelGate ? (
-            <Chip
+            <SwitchRow
               testID="treatment-gate-confirm"
-              label={t('treatments.gateConfirmLabel')}
-              selected={gateConfirmed}
-              onPress={() => setGateConfirmed((v) => !v)}
+              title={t('treatments.gateConfirmLabel')}
+              value={gateConfirmed}
+              onChange={setGateConfirmed}
             />
           ) : null}
 
           {needsPrescriptionGate ? (
-            <Chip
+            <SwitchRow
               testID="treatment-gate-confirm"
-              label={t('treatments.gateConfirmPrescribed')}
-              selected={gateConfirmed}
-              onPress={() => setGateConfirmed((v) => !v)}
+              title={t('treatments.gateConfirmPrescribed')}
+              value={gateConfirmed}
+              onChange={setGateConfirmed}
             />
           ) : null}
 
@@ -431,8 +415,44 @@ export default function AddTreatmentScreen() {
             label={t('common.save')}
             onPress={handleCreate}
           />
+          <PillButton
+            testID="treatment-choose-other"
+            variant="secondary"
+            label={t('treatments.chooseOther')}
+            onPress={() => setSelectedPresetId(null)}
+          />
         </SectionCard>
-      ) : null}
+      ) : (
+        <>
+          <SectionCard>
+            <View style={{ gap: theme.spacing.s8 }}>
+              {presets.map((preset) => (
+                <ListRow
+                  key={preset.id}
+                  testID={`preset-pick-${preset.id}`}
+                  icon={Pill}
+                  title={preset.name}
+                  onPress={() => pickPreset(preset.id, false)}
+                />
+              ))}
+            </View>
+          </SectionCard>
+
+          <SectionCard title={t('treatments.genericTitle')}>
+            <View style={{ gap: theme.spacing.s8 }}>
+              {Object.entries(genericLabels).map(([id, label]) => (
+                <ListRow
+                  key={id}
+                  testID={`preset-pick-${id}`}
+                  icon={Pill}
+                  title={label}
+                  onPress={() => pickPreset(id, true)}
+                />
+              ))}
+            </View>
+          </SectionCard>
+        </>
+      )}
 
       <NotMedicalAdviceFooter />
     </Screen>

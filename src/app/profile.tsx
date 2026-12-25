@@ -1,7 +1,7 @@
 import { useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Platform, TextInput, View } from 'react-native';
+import { Platform, View } from 'react-native';
 import { useStore } from 'zustand';
 
 import {
@@ -59,18 +59,20 @@ import {
   Badge,
   CautionCard,
   Chip,
-  ListRow,
   NotMedicalAdviceFooter,
   PillButton,
   Screen,
   SectionCard,
+  SwitchRow,
   Text,
+  TextField,
+  TimeStepper,
 } from '@/ui/components';
+import { useFormat } from '@/ui/format';
 import {
   Bell,
   ClipboardCheck,
   Download,
-  Globe,
   HeartPulse,
   Shield,
   ShieldCheck,
@@ -104,14 +106,17 @@ const LANGUAGE_OPTIONS: { id: LanguagePreference; labelKey: 'system' | 'en' | 'f
   { id: 'fil', labelKey: 'fil' },
 ];
 
-/** Opened from the Today header. The root stack supplies the back button. */
-const QUIET_START_OPTIONS = ['20:00', '21:00', '22:00', '23:00'] as const;
-const QUIET_END_OPTIONS = ['05:00', '06:00', '07:00', '08:00'] as const;
+/** "very_oily" -> "Very oily". */
+function optionLabel(option: string): string {
+  return option.replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase());
+}
 
+/** Opened from the Today header. The root stack supplies the back button. */
 export default function ProfileScreen() {
   const router = useRouter();
   const theme = useTheme();
   const { t } = useTranslation();
+  const format = useFormat();
   const content = getContent();
 
   const hairProfile = useAppStore((s) => s.hairProfile);
@@ -388,7 +393,7 @@ export default function ProfileScreen() {
               </Text>
               {savedAssessment.assessedAt ? (
                 <Text variant="caption" tone="secondary">
-                  {t('assessment.assessedOn', { date: savedAssessment.assessedAt })}
+                  {t('assessment.assessedOn', { date: format.day(savedAssessment.assessedAt) })}
                 </Text>
               ) : null}
             </View>
@@ -414,9 +419,14 @@ export default function ProfileScreen() {
         ) : (
           <View style={{ gap: theme.spacing.s4 }}>
             {visibleHairAnswerEntries.map(([k, v]) => (
-              <Text key={k} variant="caption">
-                {k}: {Array.isArray(v) ? v.join(', ') : v}
-              </Text>
+              <View key={k} style={{ flexDirection: 'row', gap: theme.spacing.s12 }}>
+                <Text variant="label" tone="secondary" style={{ flex: 1 }}>
+                  {questions.find((q) => q.id === k)?.label ?? optionLabel(k)}
+                </Text>
+                <Text variant="label" style={{ flex: 1, textAlign: 'right' }}>
+                  {(Array.isArray(v) ? v : [v]).map(optionLabel).join(', ')}
+                </Text>
+              </View>
             ))}
             {profileEffects.hasActiveEffects ? (
               <Badge label={t('common.basedOnHairProfile')} />
@@ -447,7 +457,7 @@ export default function ProfileScreen() {
                       return (
                         <Chip
                           key={opt}
-                          label={opt.replace(/_/g, ' ')}
+                          label={optionLabel(opt)}
                           selected={selected}
                           onPress={() => toggleHairOption(q.id, opt, q.multi)}
                         />
@@ -481,50 +491,27 @@ export default function ProfileScreen() {
 
       {/* Reminders & Quiet Hours (5.1) */}
       <SectionCard testID="profile-reminders" title={t('profile.remindersTitle')}>
-        <ListRow
-          icon={Bell}
-          title={t('profile.quietHours', {
-            start: notificationSettings.quietHoursStart,
-            end: notificationSettings.quietHoursEnd,
-          })}
+        <Text variant="label" tone="secondary">
+          {t('profile.quietHoursHint')}
+        </Text>
+        <TimeStepper
+          testID="profile-quiet-start"
+          label={t('profile.quietHoursStartLabel')}
+          value={notificationSettings.quietHoursStart}
+          onChange={(time) => updateNotificationSettings({ quietHoursStart: time })}
         />
-        <Text variant="label" tone="secondary">
-          {t('profile.quietHoursStartLabel')}
-        </Text>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.s8 }}>
-          {QUIET_START_OPTIONS.map((time) => (
-            <Chip
-              key={time}
-              testID={`profile-quiet-start-${time}`}
-              label={time}
-              selected={notificationSettings.quietHoursStart === time}
-              onPress={() => updateNotificationSettings({ quietHoursStart: time })}
-            />
-          ))}
-        </View>
-        <Text variant="label" tone="secondary">
-          {t('profile.quietHoursEndLabel')}
-        </Text>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.s8 }}>
-          {QUIET_END_OPTIONS.map((time) => (
-            <Chip
-              key={time}
-              testID={`profile-quiet-end-${time}`}
-              label={time}
-              selected={notificationSettings.quietHoursEnd === time}
-              onPress={() => updateNotificationSettings({ quietHoursEnd: time })}
-            />
-          ))}
-        </View>
-        <Chip
+        <TimeStepper
+          testID="profile-quiet-end"
+          label={t('profile.quietHoursEndLabel')}
+          value={notificationSettings.quietHoursEnd}
+          onChange={(time) => updateNotificationSettings({ quietHoursEnd: time })}
+        />
+        <SwitchRow
           testID="profile-daily-digest-toggle"
-          label={t('profile.dailyDigest')}
-          selected={notificationSettings.dailyDigestEnabled}
-          onPress={() =>
-            updateNotificationSettings({
-              dailyDigestEnabled: !notificationSettings.dailyDigestEnabled,
-            })
-          }
+          title={t('profile.dailyDigest')}
+          caption={t('profile.dailyDigestHint')}
+          value={notificationSettings.dailyDigestEnabled}
+          onChange={(value) => updateNotificationSettings({ dailyDigestEnabled: value })}
         />
         <PillButton
           testID="profile-sync-notifications"
@@ -542,9 +529,8 @@ export default function ProfileScreen() {
 
       {/* Language (English / Filipino) */}
       <SectionCard testID="profile-language" title={t('profile.language.title')}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.s8 }}>
-          <Globe size={18} color={theme.colors.textSecondary} />
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.s8, flex: 1 }}>
+        <View>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.s8 }}>
             {LANGUAGE_OPTIONS.map((opt) => (
               <Chip
                 key={opt.id}
@@ -569,16 +555,13 @@ export default function ProfileScreen() {
 
       {/* App Security & Storage */}
       <SectionCard testID="profile-security" title={t('profile.security.title')}>
-        <ListRow
+        <SwitchRow
+          testID="profile-biometric-toggle"
           icon={ShieldCheck}
           title={t('profile.security.biometricToggle')}
           caption={t('profile.security.biometricSubtitle')}
-        />
-        <Chip
-          testID="profile-biometric-toggle"
-          label={t('profile.security.biometricToggle')}
-          selected={biometricLockEnabled}
-          onPress={() => void handleToggleBiometrics()}
+          value={biometricLockEnabled}
+          onChange={() => void handleToggleBiometrics()}
         />
         {biometricMessage ? (
           <Text variant="caption" tone="caution">
@@ -603,23 +586,30 @@ export default function ProfileScreen() {
         </Text>
         <Text tone="secondary">
           {connectedHealthProvider
-            ? t('profile.wearableConnected', { provider: connectedHealthProvider })
+            ? t('profile.wearableConnected', {
+                provider:
+                  connectedHealthProvider === 'apple_healthkit' ? 'Apple Health' : 'Health Connect',
+              })
             : t('profile.wearableDisconnected')}
         </Text>
-        <PillButton
-          testID="profile-connect-healthkit"
-          variant="secondary"
-          leadingIcon={HeartPulse}
-          label={t('profile.connectHealthKit')}
-          onPress={() => void handleConnectWearable(appleHealthKitProvider)}
-        />
-        <PillButton
-          testID="profile-connect-healthconnect"
-          variant="secondary"
-          leadingIcon={HeartPulse}
-          label={t('profile.connectHealthConnect')}
-          onPress={() => void handleConnectWearable(healthConnectProvider)}
-        />
+        {!connectedHealthProvider && Platform.OS !== 'android' ? (
+          <PillButton
+            testID="profile-connect-healthkit"
+            variant="secondary"
+            leadingIcon={HeartPulse}
+            label={t('profile.connectHealthKit')}
+            onPress={() => void handleConnectWearable(appleHealthKitProvider)}
+          />
+        ) : null}
+        {!connectedHealthProvider && Platform.OS !== 'ios' ? (
+          <PillButton
+            testID="profile-connect-healthconnect"
+            variant="secondary"
+            leadingIcon={HeartPulse}
+            label={t('profile.connectHealthConnect')}
+            onPress={() => void handleConnectWearable(healthConnectProvider)}
+          />
+        ) : null}
         {connectedHealthProvider ? (
           <>
             <PillButton
@@ -643,17 +633,6 @@ export default function ProfileScreen() {
             {wearableNotice}
           </Text>
         ) : null}
-      </SectionCard>
-
-      {/* Local Storage & Bundled Content Version */}
-      <SectionCard testID="profile-storage" title={t('profile.storage.title')}>
-        <Text tone="secondary">{t('profile.storage.subtitle')}</Text>
-        <Text variant="label" tone="secondary">
-          {t('profile.storage.contentTitle')}
-        </Text>
-        <Text variant="caption" tone="secondary">
-          {t('profile.storage.contentVersion', { version: getContentVersion() })}
-        </Text>
       </SectionCard>
 
       {/* Plan & Entitlements (Section 10) */}
@@ -709,13 +688,14 @@ export default function ProfileScreen() {
         {CONSENT_PURPOSES.map((item) => {
           const granted = getConsentStatus(item.id);
           return (
-            <ListRow
+            <SwitchRow
               key={item.id}
+              testID={`profile-consent-${item.id}`}
               icon={Shield}
               title={consentTitle(item.key)}
-              caption={granted ? t('profile.withdraw') : t('profile.grant')}
-              onPress={() =>
-                granted ? withdrawConsent(item.id) : recordConsent(item.id, true)
+              value={granted}
+              onChange={(value) =>
+                value ? recordConsent(item.id, true) : withdrawConsent(item.id)
               }
             />
           );
@@ -769,20 +749,13 @@ export default function ProfileScreen() {
               label={t('profile.importPickFile')}
               onPress={() => void handlePickImportFile()}
             />
-            <TextInput
+            <TextField
               testID="profile-import-paste-input"
               value={importPasteText}
               onChangeText={setImportPasteText}
               multiline
               placeholder={t('profile.importPastePlaceholder')}
-              placeholderTextColor={theme.colors.textSecondary}
-              style={{
-                backgroundColor: theme.colors.bgBase,
-                color: theme.colors.textPrimary,
-                padding: theme.spacing.s12,
-                borderRadius: theme.radius.inner,
-                minHeight: 84,
-              }}
+              style={{ backgroundColor: theme.colors.bgBase }}
             />
             <PillButton
               testID="profile-import-paste-apply"
@@ -799,10 +772,19 @@ export default function ProfileScreen() {
             ) : null}
           </View>
         ) : null}
+      </SectionCard>
 
+      {/* Actions that reset something, kept apart from backup and restore */}
+      <SectionCard testID="profile-reset" title={t('profile.resetTitle')}>
+        <PillButton
+          testID="profile-rerun-onboarding"
+          variant="secondary"
+          label={t('profile.rerunOnboarding')}
+          onPress={() => router.push('/(onboarding)')}
+        />
         <PillButton
           testID="profile-delete-all"
-          variant="secondary"
+          variant="danger"
           leadingIcon={Trash2}
           label={t('profile.deleteAll')}
           onPress={() => {
@@ -818,6 +800,7 @@ export default function ProfileScreen() {
             <View style={{ gap: theme.spacing.s8 }}>
               <PillButton
                 testID="profile-delete-confirm"
+                variant="danger"
                 label={t('profile.deleteConfirmAction')}
                 onPress={() => {
                   deleteAllUserData();
@@ -844,13 +827,6 @@ export default function ProfileScreen() {
             body={t('profile.deleteConfirm')}
           />
         ) : null}
-
-        <PillButton
-          testID="profile-rerun-onboarding"
-          variant="secondary"
-          label={t('profile.rerunOnboarding')}
-          onPress={() => router.push('/(onboarding)')}
-        />
       </SectionCard>
 
       {__DEV__ ? (
@@ -913,6 +889,14 @@ export default function ProfileScreen() {
           <DevGalleryLink />
         </SectionCard>
       ) : null}
+      <Text
+        testID="profile-storage"
+        variant="caption"
+        tone="secondary"
+        style={{ textAlign: 'center' }}>
+        {t('profile.storage.subtitle')}{' '}
+        {t('profile.storage.contentVersion', { version: getContentVersion() })}
+      </Text>
       <NotMedicalAdviceFooter />
     </Screen>
   );

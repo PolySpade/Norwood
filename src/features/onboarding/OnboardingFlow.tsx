@@ -12,9 +12,9 @@
  * 8. Routine template from `routine_templates`
  * 9. Optional extras (wearable / monthly photo reminder) -> Finish
  */
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, View } from 'react-native';
+import { BackHandler, Pressable, View } from 'react-native';
 
 import { getContent, visible } from '@/content';
 import { useAppStore, type GoalId } from '@/data/appStore';
@@ -37,17 +37,22 @@ import { listEligibleTreatmentPresets } from '@/features/treatments/treatmentLog
 import {
   CautionCard,
   Chip,
+  IconButton,
   ListRow,
+  LogoMark,
   NotMedicalAdviceFooter,
   PillButton,
   PillButtonPair,
   ProgressBar,
   Screen,
   SectionCard,
+  SwitchRow,
   Text,
 } from '@/ui/components';
-import { CalendarCheck, Camera, Check, HeartPulse, Pill, Shield, Sparkles } from './onboardingIcons';
+import { ArrowLeft, ClipboardCheck } from '@/ui/icons';
 import { useTheme } from '@/ui/theme';
+
+import { CalendarCheck, Camera, Check, HeartPulse, Pill, Shield, Sparkles } from './onboardingIcons';
 
 export type OnboardingStep =
   | 'age'
@@ -125,7 +130,8 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
   const addHabit = useAppStore((s) => s.addHabit);
   const completeOnboarding = useAppStore((s) => s.completeOnboarding);
 
-  const [step, setStep] = useState<OnboardingStep>('age');
+  const [step, setStepOnly] = useState<OnboardingStep>('age');
+  const [history, setHistory] = useState<{ step: OnboardingStep; questionIndex: number }[]>([]);
   const [localConsentError, setLocalConsentError] = useState(false);
   const [goals, setLocalGoals] = useState<GoalId[]>([]);
   const [answers, setAnswers] = useState<HairProfileAnswers>({});
@@ -140,6 +146,31 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
     content.routine_templates[0]?.id ?? 'starter_gentle'
   );
   const [schedulePhotoReminder, setSchedulePhotoReminder] = useState(false);
+
+  const remember = () => setHistory((prev) => [...prev, { step, questionIndex }]);
+  const setStep = (next: OnboardingStep) => {
+    remember();
+    setStepOnly(next);
+  };
+  const goToQuestion = (index: number) => {
+    remember();
+    setQuestionIndex(index);
+    setStepOnly('hair_questions');
+  };
+  const goBack = useCallback(() => {
+    const previous = history[history.length - 1];
+    if (!previous) return false;
+    setHistory(history.slice(0, -1));
+    setQuestionIndex(previous.questionIndex);
+    setStepOnly(previous.step);
+    return true;
+  }, [history]);
+
+  // Android's back gesture moves one step back instead of leaving the app.
+  useEffect(() => {
+    const subscription = BackHandler.addEventListener('hardwareBackPress', goBack);
+    return () => subscription.remove();
+  }, [goBack]);
 
   const questions = visible(content.hair_profile.questions);
   const quickPicks = visible(content.hair_profile.quick_picks);
@@ -198,9 +229,26 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
     <Screen testID="onboarding-screen" edges={['top', 'left', 'right', 'bottom']}>
       {step !== 'age_blocked' ? (
         <View style={{ gap: theme.spacing.s8 }}>
-          <Text variant="caption" tone="secondary">
-            {t('onboarding.stepProgress', { current: stepNum, total: TOTAL_DISPLAY_STEPS })}
-          </Text>
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: theme.spacing.s8,
+              minHeight: theme.minTouchTarget,
+            }}>
+            {history.length > 0 ? (
+              <IconButton
+                testID="onboarding-back"
+                variant="round"
+                icon={ArrowLeft}
+                accessibilityLabel={t('common.back')}
+                onPress={goBack}
+              />
+            ) : null}
+            <Text variant="label" tone="secondary">
+              {t('onboarding.stepProgress', { current: stepNum, total: TOTAL_DISPLAY_STEPS })}
+            </Text>
+          </View>
           <ProgressBar
             value={stepNum / TOTAL_DISPLAY_STEPS}
             accessibilityLabel={t('onboarding.stepProgress', {
@@ -208,6 +256,16 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
               total: TOTAL_DISPLAY_STEPS,
             })}
           />
+        </View>
+      ) : null}
+
+      {step === 'age' ? (
+        <View style={{ alignItems: 'center', gap: theme.spacing.s8, paddingVertical: theme.spacing.s24 }}>
+          <LogoMark size={104} />
+          <Text variant="title">{t('app.name')}</Text>
+          <Text tone="secondary" style={{ textAlign: 'center' }}>
+            {t('onboarding.welcome')}
+          </Text>
         </View>
       ) : null}
 
@@ -408,8 +466,7 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
               label={t('onboarding.hairProfile.setUpMyself')}
               onPress={() => {
                 setQuickPickId(null);
-                setQuestionIndex(0);
-                setStep('hair_questions');
+                goToQuestion(0);
               }}
             />
           </View>
@@ -440,9 +497,10 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
           <PillButtonPair
             previous={{
               label: t('common.skip'),
+              icon: null,
               onPress: () => {
                 if (questionIndex + 1 < questions.length) {
-                  setQuestionIndex(questionIndex + 1);
+                  goToQuestion(questionIndex + 1);
                 } else {
                   setStep('hair_sex');
                 }
@@ -452,7 +510,7 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
               label: t('common.continue'),
               onPress: () => {
                 if (questionIndex + 1 < questions.length) {
-                  setQuestionIndex(questionIndex + 1);
+                  goToQuestion(questionIndex + 1);
                 } else {
                   setStep('hair_sex');
                 }
@@ -485,6 +543,7 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
           <PillButtonPair
             previous={{
               label: t('common.skip'),
+              icon: null,
               onPress: () => {
                 setSex(null);
                 setStep('hair_pattern');
@@ -574,6 +633,7 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
           <PillButtonPair
             previous={{
               label: t('common.skip'),
+              icon: null,
               onPress: () => {
                 setHairlinePattern(null);
                 setNorwoodStage(null);
@@ -624,8 +684,7 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
                   title={q.label}
                   caption={summary}
                   onPress={() => {
-                    setQuestionIndex(questions.findIndex((item) => item.id === q.id));
-                    setStep('hair_questions');
+                    goToQuestion(questions.findIndex((item) => item.id === q.id));
                   }}
                 />
               );
@@ -661,12 +720,13 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
       {step === 'screener' ? (
         <SectionCard testID="onboarding-screener" title={t('onboarding.screener.title')}>
           <Text tone="secondary">{t('onboarding.screener.subtitle')}</Text>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.s8 }}>
+          <View style={{ gap: theme.spacing.s8 }}>
             {triggers.map((tr) => (
-              <Chip
+              <ListRow
                 key={tr.id}
                 testID={`screener-${tr.id}`}
-                label={tr.user_reports}
+                icon={ClipboardCheck}
+                title={tr.user_reports}
                 selected={screener.includes(tr.id)}
                 onPress={() =>
                   setScreener((prev) =>
@@ -708,8 +768,9 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
                 <ListRow
                   key={preset.id}
                   testID={`onboarding-treatment-${preset.id}`}
-                  icon={active ? Check : Pill}
+                  icon={Pill}
                   title={preset.name}
+                  selected={active}
                   onPress={() =>
                     setPickedTreatments((prev) =>
                       prev.includes(preset.id)
@@ -739,9 +800,10 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
                 <ListRow
                   key={tpl.id}
                   testID={`onboarding-template-${tpl.id}`}
-                  icon={selected ? Check : CalendarCheck}
+                  icon={CalendarCheck}
                   title={tpl.name}
                   caption={tpl.for}
+                  selected={selected}
                   onPress={() => setPickedTemplate(tpl.id)}
                 />
               );
@@ -758,11 +820,12 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
       {step === 'finish' ? (
         <SectionCard testID="onboarding-finish" title={t('onboarding.finish.title')}>
           <Text tone="secondary">{t('onboarding.finish.subtitle')}</Text>
-          <ListRow
+          <SwitchRow
             testID="onboarding-schedule-photos"
-            icon={schedulePhotoReminder ? Check : Camera}
+            icon={Camera}
             title={t('onboarding.finish.schedulePhotos')}
-            onPress={() => setSchedulePhotoReminder((v) => !v)}
+            value={schedulePhotoReminder}
+            onChange={setSchedulePhotoReminder}
           />
           <Text variant="caption" tone="secondary">
             {t('onboarding.finish.connectWearable')}

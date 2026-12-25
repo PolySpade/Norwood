@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next';
 import {
   Image,
   Modal,
-  TextInput,
   View,
   type GestureResponderEvent,
   type ImageStyle,
@@ -30,9 +29,9 @@ import {
   type PhotoSessionRecord,
 } from '@/features/photos/photoLogic';
 import {
-  Badge,
   CautionCard,
   Chip,
+  IconButton,
   ListRow,
   NotMedicalAdviceFooter,
   PillButton,
@@ -40,8 +39,11 @@ import {
   Screen,
   SectionCard,
   SegmentedTabs,
+  SwitchRow,
   Text,
+  TextField,
 } from '@/ui/components';
+import { useFormat } from '@/ui/format';
 import { Camera, Check, Minus, Plus, Trash2, X } from '@/ui/icons';
 import { useTheme } from '@/ui/theme';
 
@@ -120,6 +122,7 @@ function DecryptedPhotoPreview({
 export default function PhotosScreen() {
   const theme = useTheme();
   const { t } = useTranslation();
+  const format = useFormat();
   const content = getContent();
 
   const photoSessions = useAppStore((s) => s.photoSessions);
@@ -159,10 +162,10 @@ export default function PhotosScreen() {
   const [compareEarlierId, setCompareEarlierId] = useState<string | null>(null);
   const [compareLaterId, setCompareLaterId] = useState<string | null>(null);
   const [sliderPercent, setSliderPercent] = useState(50);
-  const sliderTrackWidthRef = useRef(0);
+  const [sliderTrackWidth, setSliderTrackWidth] = useState(0);
 
   const updateSliderFromEvent = (evt: GestureResponderEvent) => {
-    const width = sliderTrackWidthRef.current;
+    const width = sliderTrackWidth;
     if (width <= 0) return;
     const pct = (evt.nativeEvent.locationX / width) * 100;
     setSliderPercent(clampSliderPercent(pct));
@@ -302,34 +305,22 @@ export default function PhotosScreen() {
   }, [compareSelection, compareViewId, photos]);
 
   return (
-    <Screen testID="photos-screen" edges={['top', 'left', 'right', 'bottom']}>
+    <Screen testID="photos-screen" edges={['left', 'right', 'bottom']}>
       <Text variant="title">{t('photos.title')}</Text>
       <Text tone="secondary">{t('photos.subtitle')}</Text>
-      <Badge testID="photos-encrypted-badge" label={t('photos.camera.encryptedBadge')} />
-      <Text variant="caption" tone="secondary">
-        {t('photos.camera.storageNotice')}
-      </Text>
-
       <SegmentedTabs
         testID="photos-mode-tabs"
         value={mode}
         onChange={setMode}
         items={[
-          { key: 'sessions', label: t('photos.title') },
-          { key: 'capture', label: t('photos.startSession') },
-          { key: 'compare', label: t('photos.compareSessions') },
+          { key: 'sessions', label: t('photos.tabs.sessions') },
+          { key: 'capture', label: t('photos.tabs.capture') },
+          { key: 'compare', label: t('photos.tabs.compare') },
         ]}
       />
 
       {mode === 'sessions' ? (
         <View style={{ gap: theme.layout.cardGap }}>
-          <SectionCard title={t('photos.consistencyTitle')}>
-            <Text tone="secondary">{content.photo_protocol.rationale}</Text>
-            {content.photo_protocol.consistency_rules.map((rule) => (
-              <Text key={rule}>• {rule}</Text>
-            ))}
-          </SectionCard>
-
           {hiddenCount > 0 ? (
             <CautionCard
               testID="photos-free-limit"
@@ -350,11 +341,11 @@ export default function PhotosScreen() {
                       key={session.id}
                       testID={`photo-session-row-${session.id}`}
                       icon={Camera}
-                      title={session.localDate}
+                      title={format.day(session.localDate)}
                       caption={
                         session.journalNote
-                          ? `${count} / ${views.length} · ${session.journalNote}`
-                          : `${count} / ${views.length}`
+                          ? `${t('photos.viewCount', { count, total: views.length })} · ${session.journalNote}`
+                          : t('photos.viewCount', { count, total: views.length })
                       }
                       onPress={() => handleOpenSessionDetail(session)}
                     />
@@ -369,17 +360,27 @@ export default function PhotosScreen() {
               onPress={() => setMode('capture')}
             />
           </SectionCard>
+
+          <SectionCard title={t('photos.consistencyTitle')}>
+            <Text tone="secondary">{content.photo_protocol.rationale}</Text>
+            {content.photo_protocol.consistency_rules.map((rule) => (
+              <Text key={rule}>• {rule}</Text>
+            ))}
+          </SectionCard>
         </View>
       ) : null}
 
       {mode === 'capture' ? (
         <View style={{ gap: theme.layout.cardGap }}>
           <SectionCard title={t('photos.consistencyTitle')}>
-            <Chip
+            {content.photo_protocol.consistency_rules.map((rule) => (
+              <Text key={rule}>• {rule}</Text>
+            ))}
+            <SwitchRow
               testID="photos-lighting-check"
-              label={t('photos.lightingCheck')}
-              selected={lightingChecked}
-              onPress={() => setLightingChecked((v) => !v)}
+              title={t('photos.lightingCheck')}
+              value={lightingChecked}
+              onChange={setLightingChecked}
             />
           </SectionCard>
 
@@ -389,66 +390,52 @@ export default function PhotosScreen() {
             const isCaptured = Boolean(capturedPath);
             return (
               <SectionCard key={view.id} testID={`photo-view-${view.id}`} title={viewLabel(view.id)}>
-                <View
-                  style={{
-                    height: 120,
-                    borderRadius: theme.radius.inner,
-                    overflow: 'hidden',
-                    position: 'relative',
-                  }}>
-                  <DecryptedPhotoPreview
-                    testID={`photo-preview-${view.id}`}
-                    encryptedFilePath={capturedPath}
-                    seed={`capture-${view.id}`}
-                  />
-                  {prevPhoto ? (
-                    <View
-                      style={{
-                        position: 'absolute',
-                        top: 8,
-                        left: 8,
-                        opacity: 0.85,
-                      }}>
-                      <Badge label={t('photos.ghostOverlayOn')} />
-                    </View>
-                  ) : (
-                    <View style={{ position: 'absolute', top: 8, left: 8 }}>
-                      <Badge label={t('photos.ghostOverlayNone')} />
-                    </View>
-                  )}
-                </View>
+                {isCaptured ? (
+                  <View
+                    style={{
+                      width: '60%',
+                      aspectRatio: 3 / 4,
+                      alignSelf: 'center',
+                      borderRadius: theme.radius.inner,
+                      overflow: 'hidden',
+                    }}>
+                    <DecryptedPhotoPreview
+                      testID={`photo-preview-${view.id}`}
+                      encryptedFilePath={capturedPath}
+                      seed={`capture-${view.id}`}
+                    />
+                  </View>
+                ) : (
+                  <Text variant="label" tone="secondary">
+                    {prevPhoto ? t('photos.ghostOverlayOn') : t('photos.ghostOverlayNone')}
+                  </Text>
+                )}
                 <PillButton
                   testID={`photo-open-camera-${view.id}`}
                   variant="secondary"
-                  leadingIcon={Camera}
-                  label={t('photos.camera.openLiveCamera')}
+                  leadingIcon={isCaptured ? Check : Camera}
+                  label={isCaptured ? t('photos.retake') : t('photos.camera.openLiveCamera')}
                   onPress={() => void handleOpenCamera(view.id)}
                 />
-                <PillButton
-                  testID={`photo-capture-${view.id}`}
-                  variant={isCaptured ? 'primary' : 'secondary'}
-                  leadingIcon={isCaptured ? Check : Camera}
-                  label={isCaptured ? t('photos.captured') : t('photos.captureView')}
-                  onPress={() => void handleCaptureView(view.id)}
-                />
+                {/* Saves a stand-in image, so it must never reach real users. */}
+                {__DEV__ ? (
+                  <PillButton
+                    testID={`photo-capture-${view.id}`}
+                    variant="secondary"
+                    label={isCaptured ? t('photos.captured') : t('photos.captureView')}
+                    onPress={() => void handleCaptureView(view.id)}
+                  />
+                ) : null}
               </SectionCard>
             );
           })}
 
           <SectionCard>
-            <TextInput
+            <TextField
               testID="photo-journal-note"
               value={journalNote}
               onChangeText={setJournalNote}
               placeholder={t('photos.journalPlaceholder')}
-              placeholderTextColor={theme.colors.textSecondary}
-              style={{
-                backgroundColor: theme.colors.bgCardRaised,
-                color: theme.colors.textPrimary,
-                padding: theme.spacing.s12,
-                borderRadius: theme.radius.inner,
-                minHeight: theme.minTouchTarget,
-              }}
             />
             <PillButton
               testID="photo-save-session"
@@ -486,7 +473,7 @@ export default function PhotosScreen() {
                     <Chip
                       key={`earlier-${s.id}`}
                       testID={`photos-compare-pick-earlier-${s.id}`}
-                      label={s.localDate}
+                      label={format.day(s.localDate)}
                       selected={comparisonPair.earlierSession.id === s.id}
                       onPress={() => setCompareEarlierId(s.id)}
                     />
@@ -500,7 +487,7 @@ export default function PhotosScreen() {
                     <Chip
                       key={`later-${s.id}`}
                       testID={`photos-compare-pick-later-${s.id}`}
-                      label={s.localDate}
+                      label={format.day(s.localDate)}
                       selected={comparisonPair.laterSession.id === s.id}
                       onPress={() => setCompareLaterId(s.id)}
                     />
@@ -524,11 +511,11 @@ export default function PhotosScreen() {
                   <View style={{ flexDirection: 'row', gap: theme.spacing.s12 }}>
                     <View style={{ flex: 1, gap: theme.spacing.s4 }}>
                       <Text variant="caption" tone="secondary">
-                        {t('photos.compare.earlier')}: {comparisonPair.earlierSession.localDate}
+                        {t('photos.compare.earlier')}: {format.day(comparisonPair.earlierSession.localDate)}
                       </Text>
                       <View
                         style={{
-                          height: 140,
+                          aspectRatio: 3 / 4,
                           borderRadius: theme.radius.inner,
                           overflow: 'hidden',
                         }}>
@@ -541,11 +528,11 @@ export default function PhotosScreen() {
                     </View>
                     <View style={{ flex: 1, gap: theme.spacing.s4 }}>
                       <Text variant="caption" tone="secondary">
-                        {t('photos.compare.later')}: {comparisonPair.laterSession.localDate}
+                        {t('photos.compare.later')}: {format.day(comparisonPair.laterSession.localDate)}
                       </Text>
                       <View
                         style={{
-                          height: 140,
+                          aspectRatio: 3 / 4,
                           borderRadius: theme.radius.inner,
                           overflow: 'hidden',
                         }}>
@@ -562,33 +549,44 @@ export default function PhotosScreen() {
                     <View
                       testID="photos-slider-track"
                       onLayout={(e) => {
-                        sliderTrackWidthRef.current = e.nativeEvent.layout.width;
+                        setSliderTrackWidth(e.nativeEvent.layout.width);
                       }}
                       onStartShouldSetResponder={() => true}
                       onMoveShouldSetResponder={() => true}
                       onResponderGrant={updateSliderFromEvent}
                       onResponderMove={updateSliderFromEvent}
                       style={{
-                        height: 160,
+                        aspectRatio: 3 / 4,
                         borderRadius: theme.radius.inner,
                         overflow: 'hidden',
-                        flexDirection: 'row',
                         position: 'relative',
                       }}>
-                      <View style={{ flex: sliderPercent }}>
-                        <DecryptedPhotoPreview
-                          testID="photos-slider-earlier"
-                          encryptedFilePath={comparisonPair.earlierPhoto?.encryptedFilePath}
-                          seed={comparisonPair.earlierPhoto?.id ?? 'earlier'}
-                        />
-                      </View>
-                      <View style={{ width: 2, backgroundColor: theme.colors.accent }} />
-                      <View style={{ flex: 100 - sliderPercent }}>
+                      {/* Both photos keep their full size; dragging uncovers one over the other. */}
+                      <View style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 }}>
                         <DecryptedPhotoPreview
                           testID="photos-slider-later"
                           encryptedFilePath={comparisonPair.laterPhoto?.encryptedFilePath}
                           seed={comparisonPair.laterPhoto?.id ?? 'later'}
                         />
+                      </View>
+                      <View
+                        style={{
+                          position: 'absolute',
+                          top: 0,
+                          bottom: 0,
+                          left: 0,
+                          width: `${sliderPercent}%`,
+                          overflow: 'hidden',
+                          borderRightWidth: 2,
+                          borderRightColor: theme.colors.accent,
+                        }}>
+                        <View style={{ width: sliderTrackWidth, height: '100%' }}>
+                          <DecryptedPhotoPreview
+                            testID="photos-slider-earlier"
+                            encryptedFilePath={comparisonPair.earlierPhoto?.encryptedFilePath}
+                            seed={comparisonPair.earlierPhoto?.id ?? 'earlier'}
+                          />
+                        </View>
                       </View>
                       <View
                         pointerEvents="none"
@@ -650,12 +648,14 @@ export default function PhotosScreen() {
                 justifyContent: 'space-between',
                 gap: theme.spacing.s12,
               }}>
-              <Text variant="title">{selectedSession.localDate}</Text>
-              <PillButton
+              <Text variant="title" style={{ flex: 1 }}>
+                {format.day(selectedSession.localDate)}
+              </Text>
+              <IconButton
                 testID="photo-detail-close"
-                variant="secondary"
-                leadingIcon={X}
-                label={t('common.close')}
+                variant="round"
+                icon={X}
+                accessibilityLabel={t('common.close')}
                 onPress={handleCloseSessionDetail}
               />
             </View>
@@ -670,7 +670,7 @@ export default function PhotosScreen() {
                       <Text variant="label">{viewLabel(p.viewId)}</Text>
                       <View
                         style={{
-                          height: 150,
+                          aspectRatio: 3 / 4,
                           borderRadius: theme.radius.inner,
                           overflow: 'hidden',
                         }}>
@@ -687,7 +687,7 @@ export default function PhotosScreen() {
             </SectionCard>
 
             <SectionCard title={t('photos.detail.noteTitle')}>
-              <TextInput
+              <TextField
                 testID="photo-detail-note-input"
                 value={detailNoteDraft}
                 onChangeText={(value) => {
@@ -695,14 +695,6 @@ export default function PhotosScreen() {
                   setDetailNoteSaved(false);
                 }}
                 placeholder={t('photos.journalPlaceholder')}
-                placeholderTextColor={theme.colors.textSecondary}
-                style={{
-                  backgroundColor: theme.colors.bgCardRaised,
-                  color: theme.colors.textPrimary,
-                  padding: theme.spacing.s12,
-                  borderRadius: theme.radius.inner,
-                  minHeight: theme.minTouchTarget,
-                }}
               />
               <PillButton
                 testID="photo-detail-save-note"
@@ -720,7 +712,7 @@ export default function PhotosScreen() {
             <SectionCard>
               <PillButton
                 testID="photo-detail-delete"
-                variant="secondary"
+                variant="danger"
                 leadingIcon={Trash2}
                 label={t('photos.detail.deleteSession')}
                 onPress={() => setConfirmDeleteSession(true)}
@@ -733,6 +725,7 @@ export default function PhotosScreen() {
                   <View style={{ gap: theme.spacing.s8 }}>
                     <PillButton
                       testID="photo-detail-delete-confirm"
+                      variant="danger"
                       label={t('photos.detail.deleteConfirmAction')}
                       onPress={handleConfirmDeleteSession}
                     />

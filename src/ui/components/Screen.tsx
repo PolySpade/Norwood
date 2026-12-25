@@ -30,7 +30,9 @@ export function Screen({ children, scroll = true, footer, edges, contentStyle, t
       maxWidth: maxContentWidth,
       alignSelf: 'center',
       paddingHorizontal: theme.layout.screenPadding,
-      paddingVertical: theme.spacing.s24,
+      // Under a stack header the header already gives the space above.
+      paddingTop: safeEdges.includes('top') ? theme.spacing.s24 : theme.spacing.s4,
+      paddingBottom: theme.spacing.s24,
       gap: theme.layout.cardGap,
     },
     contentStyle,

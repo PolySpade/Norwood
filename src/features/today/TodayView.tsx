@@ -1,6 +1,6 @@
 import {
   Camera,
-  Check,
+  Circle,
   ClipboardCheck,
   Droplets,
   Hand,
@@ -18,10 +18,8 @@ import {
   IconButton,
   ListRow,
   ProgressBar,
-  ProgressRing,
   Screen,
   SectionCard,
-  StatNumber,
   Text,
 } from '@/ui/components';
 import { useTheme } from '@/ui/theme';
@@ -29,7 +27,6 @@ import { useTheme } from '@/ui/theme';
 import {
   timeOfDay,
   type GreetingPeriod,
-  type Tally,
   type TimelineKind,
   type TodaySummary,
 } from './todaySummary';
@@ -45,7 +42,15 @@ export type TodayViewProps = {
   onOpenTimelineItem?: (id: string) => void;
   /** Un-ticks a done item. Done rows are not pressable without it. */
   onUndoTimelineItem?: (id: string) => void;
-  /** Rendered directly under the greeting, above the progress card. */
+  /** True when a tap opens a screen instead of ticking the item off. */
+  opensScreen?: (id: string) => boolean;
+  /** Today's date, already formatted. */
+  dateLabel?: string;
+  /** Already translated, e.g. "5 day streak". */
+  streakLabel?: string;
+  /** Buttons at the end of the plan card. */
+  planActions?: ReactNode;
+  /** Rendered under today's plan. */
   topSection?: ReactNode;
   /** Additional sections rendered below the massage routines card. */
   extraSections?: ReactNode;
@@ -72,6 +77,10 @@ export function TodayView({
   onOpenRoutine,
   onOpenTimelineItem,
   onUndoTimelineItem,
+  opensScreen,
+  dateLabel,
+  streakLabel,
+  planActions,
   topSection,
   extraSections,
 }: TodayViewProps) {
@@ -84,20 +93,6 @@ export function TodayView({
     evening: t('today.greeting.evening'),
   }[greeting];
 
-  const describe = (label: string, tally: Tally) =>
-    tally.planned > 0
-      ? t('today.stats.summary', { label, done: tally.done, planned: tally.planned })
-      : t('today.stats.summaryNoTarget', { label, done: tally.done });
-
-  const target = (tally: Tally) =>
-    tally.planned > 0 ? t('today.stats.target', { planned: tally.planned }) : undefined;
-
-  const stats = [
-    { key: 'routines', label: t('today.stats.routines'), tally: summary.routines },
-    { key: 'massage', label: t('today.stats.massage'), tally: summary.massageMinutes },
-    { key: 'checkIns', label: t('today.stats.checkIns'), tally: summary.checkIns },
-  ];
-
   const formatTime = (minutesOfDay: number) =>
     timeOfDay(minutesOfDay).toLocaleTimeString(i18n.language, {
       hour: 'numeric',
@@ -108,9 +103,15 @@ export function TodayView({
 
   return (
     <Screen testID="today-screen">
-      {/* The right-hand header button from the style prompt is left out until
-          there is a real action for it (notifications and settings do not exist). */}
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.s8 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.s12 }}>
+        <View style={{ flex: 1, gap: theme.spacing.s4 }}>
+          {dateLabel ? (
+            <Text variant="label" tone="secondary">
+              {dateLabel}
+            </Text>
+          ) : null}
+          <Text variant="title">{greetingText}</Text>
+        </View>
         <IconButton
           testID="today-profile"
           variant="round"
@@ -118,81 +119,53 @@ export function TodayView({
           accessibilityLabel={t('today.openProfile')}
           onPress={onOpenProfile}
         />
-        <Text variant="title" style={{ flex: 1 }}>
-          {greetingText}
-        </Text>
       </View>
 
-      {topSection}
-
-      <SectionCard testID="today-progress-card" title={t('today.progress.title')}>
+      <SectionCard testID="today-up-next-card" title={t('today.progress.title')}>
         <ProgressBar
           testID="today-progress-bar"
           value={routines.fraction}
-          label={
-            routines.planned > 0
-              ? t('today.progress.percent', { percent: routines.percent })
-              : undefined
-          }
           accessibilityLabel={t('today.progress.accessibilityLabel', {
             done: routines.done,
             planned: routines.planned,
           })}
         />
-        <Text variant="caption" tone="secondary">
-          {routines.planned > 0
-            ? t('today.progress.count', { done: routines.done, planned: routines.planned })
-            : t('today.progress.empty')}
-        </Text>
-      </SectionCard>
-
-      <SectionCard testID="today-stats-card" title={t('today.stats.title')}>
-        <View
-          style={{
-            flexDirection: 'row',
-            flexWrap: 'wrap',
-            alignItems: 'center',
-            gap: theme.spacing.s16,
-          }}>
-          <View style={{ flexGrow: 1, flexShrink: 1, gap: theme.spacing.s12 }}>
-            {stats.map((stat) => (
-              <StatNumber
-                key={stat.key}
-                testID={`today-stat-${stat.key}`}
-                value={String(stat.tally.done)}
-                unit={target(stat.tally)}
-                caption={stat.label}
-                accessibilityLabel={describe(stat.label, stat.tally)}
-              />
-            ))}
-          </View>
-          <ProgressRing
-            testID="today-rings"
-            rings={stats.map((stat) => ({
-              value: stat.tally.fraction,
-              accessibilityLabel: describe(stat.label, stat.tally),
-            }))}
-          />
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: theme.spacing.s12 }}>
+          <Text variant="label" tone="secondary">
+            {routines.planned > 0
+              ? t('today.progress.count', { done: routines.done, planned: routines.planned })
+              : t('today.progress.empty')}
+          </Text>
+          {streakLabel ? (
+            <Text variant="label" tone="accent">
+              {streakLabel}
+            </Text>
+          ) : null}
         </View>
-      </SectionCard>
 
-      <SectionCard testID="today-up-next-card" title={t('today.upNext.title')}>
-        {summary.upNext.length === 0 ? (
-          <Text tone="secondary">{t('today.upNext.empty')}</Text>
-        ) : (
+        {routines.planned > 0 && summary.upNext.length === 0 ? (
+          <Text testID="today-all-done" variant="bodyStrong">
+            {t('today.upNext.allDone')}
+          </Text>
+        ) : null}
+
+        {summary.upNext.length > 0 ? (
           <View style={{ gap: theme.spacing.s8 }}>
             {summary.upNext.map((item) => {
               const time = formatTime(item.minutesOfDay);
+              const opens = opensScreen?.(item.id) ?? false;
               return (
                 <ListRow
                   key={item.id}
                   testID={`today-up-next-${item.id}`}
                   icon={KIND_ICONS[item.kind]}
                   title={item.title}
+                  caption={time}
+                  // An empty circle ticks it off here; a chevron opens the activity.
                   trailing={
-                    <Text variant="label" tone="secondary">
-                      {time}
-                    </Text>
+                    opens || !onOpenTimelineItem ? undefined : (
+                      <Circle size={26} strokeWidth={1.75} color={theme.colors.outline} />
+                    )
                   }
                   accessibilityLabel={t('today.upNext.rowAccessibilityLabel', {
                     title: item.title,
@@ -203,12 +176,13 @@ export function TodayView({
               );
             })}
           </View>
-        )}
-      </SectionCard>
+        ) : null}
 
-      {summary.doneToday.length > 0 ? (
-        <SectionCard testID="today-done-card" title={t('today.doneToday.title')}>
-          <View style={{ gap: theme.spacing.s8 }}>
+        {summary.doneToday.length > 0 ? (
+          <View testID="today-done-card" style={{ gap: theme.spacing.s8 }}>
+            <Text variant="label" tone="secondary">
+              {t('today.doneToday.title')}
+            </Text>
             {summary.doneToday.map((item) => {
               // Medicine logs stay; only habits can be un-ticked from here.
               const canUndo = item.kind !== 'treatment' && onUndoTimelineItem !== undefined;
@@ -216,7 +190,7 @@ export function TodayView({
                 <ListRow
                   key={item.id}
                   testID={`today-done-${item.id}`}
-                  icon={Check}
+                  icon={KIND_ICONS[item.kind]}
                   title={item.title}
                   caption={canUndo ? t('today.doneToday.undoHint') : undefined}
                   selected
@@ -225,9 +199,12 @@ export function TodayView({
               );
             })}
           </View>
-        </SectionCard>
-      ) : null}
+        ) : null}
 
+        {planActions}
+      </SectionCard>
+
+      {topSection}
       {massageRoutines.length > 0 ? (
         <SectionCard testID="today-massage-card" title={t('today.massage.title')}>
           <View style={{ gap: theme.spacing.s8 }}>

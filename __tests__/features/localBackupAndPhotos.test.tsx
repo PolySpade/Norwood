@@ -310,8 +310,8 @@ describe('photoLogic helpers and PhotosScreen enhancements', () => {
     await fireEvent.press(screen.getByTestId('photos-mode-tabs-compare'));
     await fireEvent.press(screen.getByTestId(`photos-compare-pick-earlier-${s1.id}`));
     await fireEvent.press(screen.getByTestId(`photos-compare-pick-later-${s2.id}`));
-    expect(screen.getByText('Earlier: 2026-10-01')).toBeTruthy();
-    expect(screen.getByText('Later: 2026-11-01')).toBeTruthy();
+    expect(screen.getByText('Earlier: Oct 1')).toBeTruthy();
+    expect(screen.getByText('Later: Nov 1')).toBeTruthy();
 
     await fireEvent.press(screen.getByText('Slider'));
     expect(screen.getByTestId('photos-slider-track')).toBeTruthy();

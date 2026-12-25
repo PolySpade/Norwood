@@ -1,5 +1,4 @@
-import { BookOpen, ExternalLink, Play } from '@/ui/icons';
-import * as WebBrowser from 'expo-web-browser';
+import { BookOpen, Play } from '@/ui/icons';
 import { useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Modal, ScrollView, View } from 'react-native';
@@ -23,6 +22,7 @@ import {
   PlaceholderArt,
   Screen,
   SectionCard,
+  SourceLinks,
   StatTriplet,
   Text,
 } from '@/ui/components';
@@ -92,10 +92,11 @@ export function MassageRoutineDetailView({
     : undefined;
 
   return (
+    <View style={{ flex: 1, backgroundColor: theme.colors.bgBase }}>
     <ScrollView
       testID="routine-detail"
       style={{ flex: 1, backgroundColor: theme.colors.bgBase }}
-      contentContainerStyle={{ paddingBottom: insets.bottom + theme.spacing.s24 }}>
+      contentContainerStyle={{ paddingBottom: theme.spacing.s24 }}>
       <HeroHeader
         testID="routine-hero"
         title={routine.name}
@@ -122,6 +123,14 @@ export function MassageRoutineDetailView({
           </Text>
           <Text testID="routine-fidelity">{routine.fidelity}</Text>
         </SectionCard>
+
+        {doNotMassage && doNotMassage.length > 0 ? (
+          <CautionCard testID="routine-do-not-massage" title={t('routine.cautionsTitle')}>
+            {doNotMassage.map((item) => (
+              <Text key={item}>• {item}</Text>
+            ))}
+          </CautionCard>
+        ) : null}
 
         <SectionCard testID="routine-stats">
           <StatTriplet
@@ -220,22 +229,6 @@ export function MassageRoutineDetailView({
             ))}
           </View>
         </SectionCard>
-
-        {doNotMassage && doNotMassage.length > 0 ? (
-          <CautionCard testID="routine-do-not-massage" title={t('routine.cautionsTitle')}>
-            {doNotMassage.map((item) => (
-              <Text key={item}>• {item}</Text>
-            ))}
-          </CautionCard>
-        ) : null}
-
-        <PillButton
-          testID="routine-start"
-          label={t('routine.start')}
-          leadingIcon={Play}
-          onPress={onStart}
-          disabled={!onStart}
-        />
       </View>
 
       <Modal
@@ -293,16 +286,8 @@ export function MassageRoutineDetailView({
               ) : null}
 
               {evidenceSheet.sources.length > 0 ? (
-                <SectionCard title={t('common.sources')}>
-                  {evidenceSheet.sources.map((url) => (
-                    <ListRow
-                      key={url}
-                      icon={ExternalLink}
-                      title={t('common.openSource')}
-                      caption={url}
-                      onPress={() => void WebBrowser.openBrowserAsync(url)}
-                    />
-                  ))}
+                <SectionCard>
+                  <SourceLinks urls={evidenceSheet.sources} />
                 </SectionCard>
               ) : null}
             </>
@@ -317,6 +302,25 @@ export function MassageRoutineDetailView({
         </Screen>
       </Modal>
     </ScrollView>
+      {/* Always in reach: the page above is longer than a screen. */}
+      <View
+        style={{
+          width: '100%',
+          maxWidth: maxContentWidth,
+          alignSelf: 'center',
+          paddingHorizontal: theme.layout.screenPadding,
+          paddingTop: theme.spacing.s8,
+          paddingBottom: insets.bottom + theme.spacing.s12,
+        }}>
+        <PillButton
+          testID="routine-start"
+          label={t('routine.start')}
+          leadingIcon={Play}
+          onPress={onStart}
+          disabled={!onStart}
+        />
+      </View>
+    </View>
   );
 }
 

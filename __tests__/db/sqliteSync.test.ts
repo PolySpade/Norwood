@@ -29,6 +29,63 @@ afterEach(() => {
 });
 
 describe('Local SQLite persistence bridge', () => {
+  it('never shows an internal id as a treatment name, including ones saved before', () => {
+    unsubscribe = connectStoreToSqlite(db as unknown as SyncSqliteDb);
+    const { treatment } = useAppStore.getState().addTreatment({
+      presetId: 'generic_daily_tablet',
+      schedule: { kind: 'daily', times: ['09:00'] },
+      gateConfirmed: true,
+    });
+    expect(treatment?.name).toBe('Daily tablet');
+
+    db.update(schema.treatment).set({ name: 'generic_daily_tablet' }).run();
+    const saved = loadSnapshotFromSqlite(db as unknown as SyncSqliteDb)!;
+    expect(saved.treatments[0]?.name).toBe('Daily tablet');
+  });
+
+  it('saves changes to times and ratings that already exist', () => {
+    unsubscribe = connectStoreToSqlite(db as unknown as SyncSqliteDb);
+    const store = useAppStore.getState();
+    const habit = store.addHabit({ sourceKind: 'user', name: 'Stretch', timeOfDay: '09:00' });
+    const { treatment } = store.addTreatment({
+      presetId: 'generic_twice_daily_topical',
+      schedule: { kind: 'daily', times: ['08:00', '20:00'] },
+      gateConfirmed: true,
+    });
+    const session = store.logBreathingSession({
+      localDate: '2026-12-06',
+      inhaleSeconds: 4,
+      holdSeconds: 2,
+      exhaleSeconds: 6,
+      plannedDurationSeconds: 180,
+      durationSeconds: 180,
+      startedAt: 1_700_001_000_000,
+      completedAt: 1_700_001_180_000,
+      stressBefore: 4,
+      stressAfter: null,
+    });
+    const log = store.logTreatmentTaken(treatment!.id, 1_700_000_500_000, '2026-12-06');
+
+    store.setHabitTime(habit.id, '07:15');
+    store.setTreatmentTimes(treatment!.id, ['21:30', '06:45']);
+    store.setBreathingStressAfter(session.id, 2);
+    store.removeTreatmentLog(log.id);
+    store.setKetoconazoleWeek4Result(treatment!.id, false);
+
+    const saved = loadSnapshotFromSqlite(db as unknown as SyncSqliteDb)!;
+    expect(saved.habits[0]?.timeOfDay).toBe('07:15');
+    expect(saved.treatments[0]?.schedule).toEqual({ kind: 'daily', times: ['06:45', '21:30'] });
+    expect(saved.breathingSessions[0]?.stressAfter).toBe(2);
+    expect(saved.treatmentLogs).toEqual([]);
+    expect(saved.treatments[0]?.week4FlakingImproved).toBe(false);
+
+    store.setHabitArchived(habit.id, true);
+    expect(loadSnapshotFromSqlite(db as unknown as SyncSqliteDb)!.habits[0]).toMatchObject({
+      archived: true,
+      reminderEnabled: false,
+    });
+  });
+
   it('persists store mutations directly to SQLite tables and rehydrates into a fresh store', () => {
     unsubscribe = connectStoreToSqlite(db as unknown as SyncSqliteDb);
 

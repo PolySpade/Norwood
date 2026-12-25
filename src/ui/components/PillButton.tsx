@@ -5,7 +5,7 @@ import { useTheme } from '@/ui/theme';
 
 import { Text } from './Text';
 
-export type PillButtonVariant = 'primary' | 'secondary' | 'inverse';
+export type PillButtonVariant = 'primary' | 'secondary' | 'inverse' | 'danger';
 
 export type PillButtonProps = {
   /** Visible text, already translated by the caller. */
@@ -14,6 +14,7 @@ export type PillButtonProps = {
   /**
    * primary: lime fill, dark label. secondary: raised charcoal fill, accent
    * label. inverse: dark fill, lime label, for use on lime panels only.
+   * danger: raised fill, red label, for deleting data.
    */
   variant?: PillButtonVariant;
   leadingIcon?: LucideIcon;
@@ -51,6 +52,7 @@ export function PillButton({
     primary: theme.colors.accent,
     secondary: theme.colors.bgCardRaised,
     inverse: theme.colors.textOnAccent,
+    danger: theme.colors.bgCardRaised,
   }[variant];
 
   // The inverse label sits on the dark fill, so it uses the lime fill colour
@@ -59,6 +61,7 @@ export function PillButton({
     primary: theme.colors.textOnAccent,
     secondary: theme.colors.accentText,
     inverse: theme.colors.accent,
+    danger: theme.colors.danger,
   }[variant];
 
   return (
@@ -110,6 +113,8 @@ export type PillButtonPairAction = {
   onPress?: (event: GestureResponderEvent) => void;
   disabled?: boolean;
   accessibilityLabel?: string;
+  /** Replaces the arrow. Null for none, when the action does not move back or forward. */
+  icon?: LucideIcon | null;
 };
 
 export type PillButtonPairProps = {
@@ -127,7 +132,7 @@ export function PillButtonPair({ previous, next, style, testID = 'pill-button-pa
       <PillButton
         testID={`${testID}-previous`}
         variant="secondary"
-        leadingIcon={ArrowLeft}
+        leadingIcon={previous.icon === undefined ? ArrowLeft : (previous.icon ?? undefined)}
         style={{ flex: 1, paddingHorizontal: theme.spacing.s16 }}
         {...previous}
       />

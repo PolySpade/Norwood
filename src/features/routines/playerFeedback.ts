@@ -53,18 +53,21 @@ export function stopSpeech(): void {
   }
 }
 
-export async function activateSessionKeepAwake(tag: string): Promise<void> {
-  try {
-    await KeepAwake.activateKeepAwakeAsync(tag);
-  } catch {
+/** Requests per tag run in order: releasing a lock still being taken is an error. */
+const keepAwakeQueue = new Map<string, Promise<void>>();
+
+function queueKeepAwake(tag: string, action: () => Promise<void>): Promise<void> {
+  const next = (keepAwakeQueue.get(tag) ?? Promise.resolve()).then(action).catch(() => {
     // Non-fatal in simulators/tests
-  }
+  });
+  keepAwakeQueue.set(tag, next);
+  return next;
+}
+
+export function activateSessionKeepAwake(tag: string): Promise<void> {
+  return queueKeepAwake(tag, () => KeepAwake.activateKeepAwakeAsync(tag));
 }
 
 export function deactivateSessionKeepAwake(tag: string): void {
-  try {
-    KeepAwake.deactivateKeepAwake(tag);
-  } catch {
-    // Non-fatal in simulators/tests
-  }
+  void queueKeepAwake(tag, () => KeepAwake.deactivateKeepAwake(tag));
 }

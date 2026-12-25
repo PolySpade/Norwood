@@ -17,6 +17,7 @@ import * as schema from '@/db/schema';
 import { createCustomRoutineRecord } from '@/features/careRoutines/careLogic';
 import type { WashDaySlotId } from '@/features/habits/catalog';
 import type { NotificationSettings } from '@/features/habits/reminders';
+import { readableTreatmentName } from '@/features/treatments/treatmentLogic';
 import {
   initialAppSnapshot,
   useAppStore,
@@ -204,7 +205,7 @@ export function loadSnapshotFromSqlite(db: SyncSqliteDb): AppDataSnapshot {
     (tr): TreatmentItem => ({
       id: tr.id,
       presetId: tr.presetId,
-      name: tr.name ?? tr.presetId,
+      name: readableTreatmentName(tr.name, tr.presetId),
       variant: tr.variant,
       strength: tr.strength === '1_otc' || tr.strength === '2_rx' ? tr.strength : null,
       schedule: tr.schedule,
@@ -213,7 +214,7 @@ export function loadSnapshotFromSqlite(db: SyncSqliteDb): AppDataSnapshot {
       courseStartDate: tr.courseStartDate,
       paused: tr.paused,
       endedAt: tr.endedAt,
-      week4FlakingImproved: null,
+      week4FlakingImproved: tr.week4FlakingImproved,
       createdAt: tr.createdAt,
     })
   );
@@ -636,6 +637,15 @@ export function persistSnapshotToSqlite(db: SyncSqliteDb, snapshot: AppDataSnaps
           })
           .where(eq(schema.habit.id, h.id))
           .run();
+        tx.update(schema.habitSchedule)
+          .set({
+            daysOfWeek: h.daysOfWeek,
+            timeOfDay: h.timeOfDay,
+            reminderEnabled: h.reminderEnabled,
+            updatedAt: ts,
+          })
+          .where(eq(schema.habitSchedule.habitId, h.id))
+          .run();
       }
     }
 
@@ -753,14 +763,17 @@ export function persistSnapshotToSqlite(db: SyncSqliteDb, snapshot: AppDataSnaps
             courseStartDate: tr.courseStartDate,
             paused: tr.paused,
             endedAt: tr.endedAt,
+            week4FlakingImproved: tr.week4FlakingImproved,
           })
           .run();
       } else {
         tx.update(schema.treatment)
           .set({
+            schedule: tr.schedule,
             paused: tr.paused,
             reminderEnabled: tr.reminderEnabled,
             endedAt: tr.endedAt,
+            week4FlakingImproved: tr.week4FlakingImproved,
             updatedAt: ts,
           })
           .where(eq(schema.treatment.id, tr.id))
@@ -1143,6 +1156,11 @@ export function persistSnapshotToSqlite(db: SyncSqliteDb, snapshot: AppDataSnaps
             stressBefore: b.stressBefore,
             stressAfter: b.stressAfter,
           })
+          .run();
+      } else if (existing.stressAfter !== b.stressAfter) {
+        tx.update(schema.breathingSession)
+          .set({ stressAfter: b.stressAfter, updatedAt: ts })
+          .where(eq(schema.breathingSession.id, b.id))
           .run();
       }
     }

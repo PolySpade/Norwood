@@ -2,7 +2,7 @@ import { useRouter } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useMemo, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
-import { TextInput, View } from 'react-native';
+import { View } from 'react-native';
 import { useStore } from 'zustand';
 
 import {
@@ -27,16 +27,21 @@ import {
   Badge,
   CautionCard,
   Chip,
+  Disclosure,
   GradeBadge,
+  IconButton,
   ListRow,
   NotMedicalAdviceFooter,
   PillButton,
   Screen,
   SectionCard,
   SegmentedTabs,
+  SourceLinks,
   Text,
+  TextField,
 } from '@/ui/components';
-import { ExternalLink, Minus, Plus, Sparkles, Trash2 } from '@/ui/icons';
+import { useFormat } from '@/ui/format';
+import { Minus, Pill, Plus, Sparkles, Trash2 } from '@/ui/icons';
 import { useTheme } from '@/ui/theme';
 
 type LearnTab = 'evidence' | 'shampoo' | 'nutrition';
@@ -75,6 +80,7 @@ export default function LearnScreen() {
   const router = useRouter();
   const theme = useTheme();
   const { t } = useTranslation();
+  const format = useFormat();
   const content = useSyncExternalStore(subscribeContent, getContent, getContent);
   const flagOverrides = useStore(reviewFlagStore, (s) => s.overrides);
   const today = toLocalDate(new Date());
@@ -170,6 +176,11 @@ export default function LearnScreen() {
 
   const hasBiotinLogged = supplements.some((s) => /\bbiotin\b|vitamin\s*b7/i.test(s.name));
 
+  const monthLabel = (value: string) => {
+    const [year, month] = value.split('-').map(Number);
+    return year && month ? format.month(year, month - 1) : value;
+  };
+
   const openUrl = (url: string) => {
     void WebBrowser.openBrowserAsync(url);
   };
@@ -192,21 +203,96 @@ export default function LearnScreen() {
       {/* ==================== 7.1 EVIDENCE GUIDE ==================== */}
       {tab === 'evidence' ? (
         <View style={{ gap: theme.layout.cardGap }}>
-          <SectionCard testID="learn-grade-legend" title={t('learn.gradeLegendTitle')}>
-            {GRADES.map((g) => (
-              <View
-                key={g}
-                style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.s12 }}>
-                <GradeBadge
-                  grade={g}
-                  label={t('routine.gradeLabel', {
-                    grade: g,
-                    meaning: content.meta.grade_scale[g],
-                  })}
-                />
-                <Text variant="caption" style={{ flex: 1 }}>
-                  {content.meta.grade_scale[g]}
+          <SectionCard testID="learn-grade-legend">
+            <Disclosure
+              testID="learn-grade-legend-toggle"
+              title={t('learn.gradeLegendTitle')}
+              caption={t('learn.gradeLegendHint')}>
+              {GRADES.map((g) => (
+                <View
+                  key={g}
+                  style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.s12 }}>
+                  <GradeBadge
+                    grade={g}
+                    label={t('routine.gradeLabel', {
+                      grade: g,
+                      meaning: content.meta.grade_scale[g],
+                    })}
+                  />
+                  <Text variant="label" style={{ flex: 1 }}>
+                    {content.meta.grade_scale[g]}
+                  </Text>
+                </View>
+              ))}
+            </Disclosure>
+          </SectionCard>
+
+          <SectionCard testID="learn-hair-loss-types" title={t('learn.hairLossTypesTitle')}>
+            <View style={{ gap: theme.spacing.s8 }}>
+              {hairLossTypes.map((type) => (
+                <Disclosure key={type.id} testID={`hair-loss-type-${type.id}`} title={type.name}>
+                  <Text>{type.summary}</Text>
+                  <Text variant="label" tone="secondary">
+                    {t('learn.typicalCourse')}: {type.typical_course}
+                  </Text>
+                  {type.notes ? (
+                    <Text variant="label" tone="secondary">
+                      {type.notes}
+                    </Text>
+                  ) : null}
+                  <SourceLinks urls={type.sources} onOpenUrl={openUrl} />
+                </Disclosure>
+              ))}
+            </View>
+          </SectionCard>
+
+          <SectionCard testID="learn-interventions" title={t('learn.interventionsTitle')}>
+            <View style={{ gap: theme.spacing.s8 }}>
+              {interventions.map((item) => (
+                <Disclosure
+                  key={item.id}
+                  testID={`intervention-${item.id}`}
+                  title={item.name}
+                  caption={item.requires_clinician ? t('learn.talkToDoctorBanner') : undefined}
+                  captionTone="caution"
+                  leading={
+                    <GradeBadge
+                      grade={item.grade}
+                      label={t('routine.gradeLabel', {
+                        grade: item.grade,
+                        meaning: content.meta.grade_scale[item.grade],
+                      })}
+                    />
+                  }>
+                  {item.requires_clinician ? (
+                    <CautionCard
+                      testID={`clinician-banner-${item.id}`}
+                      title={t('learn.talkToDoctorBanner')}
+                      body={item.access}
+                    />
+                  ) : null}
+                  <Text variant="label" tone="secondary">
+                    {t('learn.whatStudiesFound')}
+                  </Text>
+                  <Text>{item.what_studies_found}</Text>
+                  <Text variant="label" tone="secondary">
+                    {t('learn.limitations')}
+                  </Text>
+                  <Text tone="secondary">{item.limitations}</Text>
+                  <SourceLinks urls={item.sources} onOpenUrl={openUrl} />
+                </Disclosure>
+              ))}
+            </View>
+          </SectionCard>
+
+          <SectionCard testID="learn-research" title={t('learn.researchTitle')}>
+            {researchUpdates.map((u) => (
+              <View key={u.pubmed} style={{ gap: theme.spacing.s4 }}>
+                <Text variant="label" tone="secondary">
+                  {monthLabel(u.month)}
                 </Text>
+                <Text>{u.finding}</Text>
+                <SourceLinks heading={false} urls={[u.pubmed]} onOpenUrl={openUrl} />
               </View>
             ))}
           </SectionCard>
@@ -218,93 +304,6 @@ export default function LearnScreen() {
             startIndex={Number(today.slice(-2))}
           />
 
-          <SectionCard testID="learn-hair-loss-types" title={t('learn.hairLossTypesTitle')}>
-            {hairLossTypes.map((type) => (
-              <View key={type.id} style={{ gap: theme.spacing.s4 }}>
-                <Text variant="bodyStrong">{type.name}</Text>
-                <Text>{type.summary}</Text>
-                <Text variant="caption" tone="secondary">
-                  {t('learn.typicalCourse')}: {type.typical_course}
-                </Text>
-                {type.notes ? (
-                  <Text variant="caption" tone="secondary">
-                    {type.notes}
-                  </Text>
-                ) : null}
-                {type.sources.map((url) => (
-                  <ListRow
-                    key={url}
-                    icon={ExternalLink}
-                    title={t('common.openSource')}
-                    caption={url}
-                    onPress={() => openUrl(url)}
-                  />
-                ))}
-              </View>
-            ))}
-          </SectionCard>
-
-          <SectionCard testID="learn-interventions" title={t('learn.interventionsTitle')}>
-            {interventions.map((item) => (
-              <View key={item.id} testID={`intervention-${item.id}`} style={{ gap: theme.spacing.s8 }}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.s8 }}>
-                  <GradeBadge
-                    grade={item.grade}
-                    label={t('routine.gradeLabel', {
-                      grade: item.grade,
-                      meaning: content.meta.grade_scale[item.grade],
-                    })}
-                  />
-                  <Text variant="bodyStrong" style={{ flex: 1 }}>
-                    {item.name}
-                  </Text>
-                </View>
-
-                {item.requires_clinician ? (
-                  <CautionCard
-                    testID={`clinician-banner-${item.id}`}
-                    title={t('learn.talkToDoctorBanner')}
-                    body={item.access}
-                  />
-                ) : null}
-
-                <Text variant="label" tone="secondary">
-                  {t('learn.whatStudiesFound')}
-                </Text>
-                <Text>{item.what_studies_found}</Text>
-                <Text variant="label" tone="secondary">
-                  {t('learn.limitations')}
-                </Text>
-                <Text tone="secondary">{item.limitations}</Text>
-
-                {item.sources.map((url) => (
-                  <ListRow
-                    key={url}
-                    icon={ExternalLink}
-                    title={t('common.openSource')}
-                    caption={url}
-                    onPress={() => openUrl(url)}
-                  />
-                ))}
-              </View>
-            ))}
-          </SectionCard>
-
-          <SectionCard testID="learn-research" title={t('learn.researchTitle')}>
-            {researchUpdates.map((u) => (
-              <View key={u.pubmed} style={{ gap: theme.spacing.s4 }}>
-                <Badge label={u.month} />
-                <Text>{u.finding}</Text>
-                <ListRow
-                  icon={ExternalLink}
-                  title={t('common.openSource')}
-                  caption={u.pubmed}
-                  onPress={() => openUrl(u.pubmed)}
-                />
-              </View>
-            ))}
-          </SectionCard>
-
           {/* 4.1: hair_profile.background as a Learn article with why_it_matters marked as interpretation */}
           {!isHiddenWithFlags(content.hair_profile.background, flagOverrides) ? (
             <SectionCard testID="learn-hair-background" title={t('learn.hairBackgroundTitle')}>
@@ -312,15 +311,7 @@ export default function LearnScreen() {
               <Text>{content.hair_profile.background.oiliness}</Text>
               <Badge label={t('learn.ourInterpretationLabel')} />
               <Text tone="secondary">{content.hair_profile.background.why_it_matters}</Text>
-              {content.hair_profile.background.sources.map((url) => (
-                <ListRow
-                  key={url}
-                  icon={ExternalLink}
-                  title={t('common.openSource')}
-                  caption={url}
-                  onPress={() => openUrl(url)}
-                />
-              ))}
+              <SourceLinks urls={content.hair_profile.background.sources} onOpenUrl={openUrl} />
             </SectionCard>
           ) : null}
 
@@ -434,21 +425,12 @@ export default function LearnScreen() {
 
           <SectionCard testID="shampoo-ingredient-checker" title={t('learn.shampoo.checkerTitle')}>
             <Text tone="secondary">{t('learn.shampoo.checkerSubtitle')}</Text>
-            <TextInput
+            <TextField
               testID="ingredient-checker-input"
               value={ingredientInput}
               onChangeText={setIngredientInput}
               multiline
               placeholder={t('learn.shampoo.checkerPlaceholder')}
-              placeholderTextColor={theme.colors.textSecondary}
-              style={{
-                backgroundColor: theme.colors.bgCardRaised,
-                color: theme.colors.textPrimary,
-                padding: theme.spacing.s12,
-                borderRadius: theme.radius.inner,
-                minHeight: 80,
-                textAlignVertical: 'top',
-              }}
             />
             {ingredientResult.hasInput ? (
               <View testID="ingredient-checker-result" style={{ gap: theme.spacing.s8 }}>
@@ -541,8 +523,11 @@ export default function LearnScreen() {
             {nutritionSupplements.map((sup) => {
               const showCautions = !isFieldHiddenWithFlags(sup, 'cautions', flagOverrides);
               return (
-                <View key={sup.id} testID={`supplement-card-${sup.id}`} style={{ gap: theme.spacing.s8 }}>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.s8 }}>
+                <Disclosure
+                  key={sup.id}
+                  testID={`supplement-card-${sup.id}`}
+                  title={sup.name}
+                  leading={
                     <GradeBadge
                       grade={sup.grade}
                       label={t('routine.gradeLabel', {
@@ -550,10 +535,7 @@ export default function LearnScreen() {
                         meaning: content.meta.grade_scale[sup.grade],
                       })}
                     />
-                    <Text variant="bodyStrong" style={{ flex: 1 }}>
-                      {sup.name}
-                    </Text>
-                  </View>
+                  }>
                   <Text variant="bodyStrong" tone="accent">
                     {sup.verdict}
                   </Text>
@@ -574,29 +556,35 @@ export default function LearnScreen() {
                   <Text variant="caption" tone="secondary">
                     {t('learn.nutrition.supplementFooter')}
                   </Text>
-                </View>
+                </Disclosure>
               );
             })}
           </SectionCard>
 
           <SectionCard testID="nutrition-foods-favor" title={t('learn.nutrition.foodsFavorTitle')}>
-            {foodsToFavor.map((item) => (
-              <View key={item.id} style={{ gap: theme.spacing.s4 }}>
-                <Text variant="bodyStrong">{item.tip}</Text>
-                <Text>{item.evidence}</Text>
-                <Badge label={`${t('learn.nutrition.strengthLabel')}: ${item.strength}`} />
-              </View>
-            ))}
+            <View style={{ gap: theme.spacing.s8 }}>
+              {foodsToFavor.map((item) => (
+                <Disclosure
+                  key={item.id}
+                  title={item.tip}
+                  caption={`${t('learn.nutrition.strengthLabel')}: ${item.strength}`}>
+                  <Text>{item.evidence}</Text>
+                </Disclosure>
+              ))}
+            </View>
           </SectionCard>
 
           <SectionCard testID="nutrition-foods-limit" title={t('learn.nutrition.foodsLimitTitle')}>
-            {foodsToLimit.map((item) => (
-              <View key={item.id} style={{ gap: theme.spacing.s4 }}>
-                <Text variant="bodyStrong">{item.tip}</Text>
-                <Text>{item.evidence}</Text>
-                <Badge label={`${t('learn.nutrition.strengthLabel')}: ${item.strength}`} />
-              </View>
-            ))}
+            <View style={{ gap: theme.spacing.s8 }}>
+              {foodsToLimit.map((item) => (
+                <Disclosure
+                  key={item.id}
+                  title={item.tip}
+                  caption={`${t('learn.nutrition.strengthLabel')}: ${item.strength}`}>
+                  <Text>{item.evidence}</Text>
+                </Disclosure>
+              ))}
+            </View>
           </SectionCard>
 
           {showLocalExamples ? (
@@ -663,19 +651,11 @@ export default function LearnScreen() {
                 body={t('learn.nutrition.biotinNotice')}
               />
             ) : null}
-            <TextInput
+            <TextField
               testID="supplement-name-input"
               value={supplementName}
               onChangeText={setSupplementName}
               placeholder={t('learn.nutrition.supplementNamePlaceholder')}
-              placeholderTextColor={theme.colors.textSecondary}
-              style={{
-                backgroundColor: theme.colors.bgCardRaised,
-                color: theme.colors.textPrimary,
-                padding: theme.spacing.s12,
-                borderRadius: theme.radius.inner,
-                minHeight: theme.minTouchTarget,
-              }}
             />
             <PillButton
               testID="supplement-add-button"
@@ -691,9 +671,15 @@ export default function LearnScreen() {
             {supplements.map((sup) => (
               <ListRow
                 key={sup.id}
-                icon={Trash2}
+                icon={Pill}
                 title={sup.name}
-                onPress={() => removeSupplement(sup.id)}
+                trailing={
+                  <IconButton
+                    icon={Trash2}
+                    accessibilityLabel={`${t('common.remove')}: ${sup.name}`}
+                    onPress={() => removeSupplement(sup.id)}
+                  />
+                }
               />
             ))}
           </SectionCard>

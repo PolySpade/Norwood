@@ -68,6 +68,7 @@ describe('Learn screen: review flags and ingredient checker', () => {
 
     await fireEvent.press(screen.getByTestId('learn-tabs-nutrition'));
     const sawPalmetto = content.nutrition.supplements.find((s) => s.id === 'saw_palmetto')!;
+    await fireEvent.press(screen.getByTestId('supplement-card-saw_palmetto'));
     expect(screen.getByText(sawPalmetto.cautions)).toBeTruthy();
     expect(screen.getByTestId('nutrition-local-examples')).toBeTruthy();
   });
@@ -102,12 +103,35 @@ describe('Learn screen: review flags and ingredient checker', () => {
     // Switch to Food tab: saw_palmetto cautions and local_examples are hidden
     await fireEvent.press(screen.getByTestId('learn-tabs-nutrition'));
     const sawPalmetto = content.nutrition.supplements.find((s) => s.id === 'saw_palmetto')!;
+    await fireEvent.press(screen.getByTestId('supplement-card-saw_palmetto'));
+    expect(screen.getByText(sawPalmetto.what_studies_found)).toBeTruthy();
     expect(screen.queryByText(sawPalmetto.cautions)).toBeNull();
     expect(screen.queryByTestId('nutrition-local-examples')).toBeNull();
     // Biotin blood-test notice triggers when biotin is logged
     await fireEvent.changeText(screen.getByTestId('supplement-name-input'), 'Biotin');
     await fireEvent.press(screen.getByTestId('supplement-add-button'));
     expect(screen.getByTestId('biotin-blood-test-notice')).toBeTruthy();
+  });
+});
+
+describe('Calm check-ins', () => {
+  it('suggests no answer, saves the chosen one and then shows it as done', async () => {
+    await render(withSafeArea(<CalmScreen />));
+    expect(screen.getByTestId('morning-save').props.accessibilityState).toMatchObject({
+      disabled: true,
+    });
+    await fireEvent.press(screen.getByTestId('morning-sleep-4'));
+    await fireEvent.press(screen.getByTestId('morning-save'));
+    expect(useAppStore.getState().morningCheckins).toMatchObject([{ sleepQuality: 4 }]);
+    expect(screen.getByText('Saved for today: 4 out of 5.')).toBeTruthy();
+  });
+
+  it('keeps the stress rating given after a breathing session', async () => {
+    await render(withSafeArea(<CalmScreen />));
+    await fireEvent.press(screen.getByTestId('breathing-start'));
+    await fireEvent.press(screen.getByTestId('breathing-stop'));
+    await fireEvent.press(screen.getByTestId('breathing-after-2'));
+    expect(useAppStore.getState().breathingSessions).toMatchObject([{ stressAfter: 2 }]);
   });
 });
 
@@ -125,6 +149,9 @@ describe('Onboarding flow', () => {
 
     await fireEvent.press(screen.getByTestId('onboarding-notice-accept'));
     expect(screen.getByTestId('onboarding-consent-local')).toBeTruthy();
+
+    await fireEvent.press(screen.getByTestId('onboarding-back'));
+    expect(screen.getByTestId('onboarding-notice')).toBeTruthy();
   });
 });
 

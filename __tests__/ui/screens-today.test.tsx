@@ -49,13 +49,13 @@ describe('Today screen (real, empty data)', () => {
   it('shows zeros and honest empty states, with no timeline rows', async () => {
     await render(withSafeArea(<TodayScreen />));
 
-    expect(screen.getByText('No routines set up yet.')).toBeTruthy();
-    expect(screen.getByText('Nothing scheduled yet.')).toBeTruthy();
+    expect(
+      screen.getByText('Nothing planned yet. Add a habit or a treatment to start.')
+    ).toBeTruthy();
+    expect(screen.getByTestId('today-add-habit')).toBeTruthy();
+    expect(screen.getByTestId('today-add-treatment')).toBeTruthy();
     expect(screen.queryByTestId(/^today-up-next-(?!card)/)).toBeNull();
 
-    for (const label of ['Routines done: 0', 'Massage minutes: 0', 'Check-ins: 0']) {
-      expect(screen.getAllByLabelText(label).length).toBeGreaterThan(0);
-    }
     expect(screen.getByTestId('today-progress-bar').props.accessibilityValue).toMatchObject({
       min: 0,
       max: 100,
@@ -105,6 +105,34 @@ describe('Today screen: twice-daily treatment', () => {
     expect(rows()).toHaveLength(1);
     expect(screen.getAllByTestId(/^today-done-treatment:.*:\d$/)).toHaveLength(1);
     expect(useAppStore.getState().treatmentLogs[0]?.treatmentId).toBe(treatment?.id);
+
+    // A tap by mistake can be taken back.
+    await fireEvent.press(screen.getByTestId('action-toast-undo'));
+    expect(useAppStore.getState().treatmentLogs).toHaveLength(0);
+    expect(rows()).toHaveLength(2);
+  });
+});
+
+describe('Today screen: managing habits', () => {
+  it('moves a habit to another time and takes it off the plan, keeping its history', async () => {
+    const store = useAppStore.getState();
+    const habit = store.addHabit({ sourceKind: 'user', name: 'Stretch', timeOfDay: '09:00' });
+    store.toggleHabitDone(habit.id);
+    await render(withSafeArea(<TodayScreen />));
+    await fireEvent.press(screen.getByTestId('today-add-habit'));
+    await fireEvent.press(screen.getByTestId(`habit-edit-${habit.id}`));
+
+    await fireEvent.press(screen.getByTestId(`habit-time-${habit.id}-plus-hour`));
+    await fireEvent.press(screen.getByTestId(`habit-time-${habit.id}-minus-quarter`));
+    expect(useAppStore.getState().habits[0]?.timeOfDay).toBe('09:45');
+
+    await fireEvent.press(screen.getByTestId(`habit-remove-${habit.id}`));
+    expect(useAppStore.getState().habits[0]).toMatchObject({
+      archived: true,
+      reminderEnabled: false,
+    });
+    expect(useAppStore.getState().habitLogs).toHaveLength(1);
+    expect(screen.queryByTestId(`today-done-habit:${habit.id}`)).toBeNull();
   });
 });
 
@@ -123,23 +151,14 @@ describe('TodayView (populated summary)', () => {
       )
     );
 
-  it('shows progress, the percentage and the count', async () => {
+  it('shows progress and the count', async () => {
     await renderPopulated();
     expect(screen.getByText('Good morning')).toBeTruthy();
-    expect(screen.getByText('25%')).toBeTruthy();
     expect(screen.getByText('1 of 4 done')).toBeTruthy();
     expect(screen.getByTestId('today-progress-bar').props.accessibilityValue).toMatchObject({
       now: 25,
     });
     expect(screen.getByLabelText('Routines completed today: 1 of 4')).toBeTruthy();
-  });
-
-  it('gives each stat and each ring a text summary', async () => {
-    await renderPopulated();
-    for (const label of ['Routines done: 1 of 4', 'Massage minutes: 12 of 20', 'Check-ins: 1 of 2']) {
-      expect(screen.getAllByLabelText(label).length).toBeGreaterThan(0);
-    }
-    expect(screen.getByText('/ 20')).toBeTruthy();
   });
 
   it('lists unfinished timeline items in time order, with a time', async () => {
@@ -151,7 +170,7 @@ describe('TodayView (populated summary)', () => {
     const evening = screen.getByTestId('today-up-next-evening');
     expect(massage.props.accessibilityLabel).toMatch(/^Daily 4, .*8:30/);
     expect(evening.props.accessibilityLabel).toMatch(/^Evening check-in, /);
-    expect(screen.queryByText('Nothing scheduled yet.')).toBeNull();
+    expect(screen.queryByText(/^Nothing planned yet/)).toBeNull();
 
     fireEvent.press(massage);
     expect(onOpen).toHaveBeenCalledWith('massage');

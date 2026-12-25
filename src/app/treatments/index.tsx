@@ -1,12 +1,12 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { TextInput, View } from 'react-native';
+import { View } from 'react-native';
 
 import { useAppStore, type RefillReminderItem } from '@/data/appStore';
 import { toLocalDate } from '@/db/helpers';
 import { getNotificationAdapter } from '@/features/habits/reminders';
-import { formatScheduleSummary } from '@/features/insights/doctorExport';
+import { useScheduleText } from '@/features/treatments/scheduleText';
 import {
   computeRefillStatus,
   REFILL_CADENCE_PRESETS,
@@ -21,7 +21,9 @@ import {
   Screen,
   SectionCard,
   Text,
+  TextField,
 } from '@/ui/components';
+import { useFormat } from '@/ui/format';
 import { Check, FileText, Package, Pill, Plus, Trash2 } from '@/ui/icons';
 import { useTheme } from '@/ui/theme';
 
@@ -29,6 +31,8 @@ export default function TreatmentsIndexScreen() {
   const router = useRouter();
   const theme = useTheme();
   const { t } = useTranslation();
+  const format = useFormat();
+  const scheduleText = useScheduleText();
   const today = toLocalDate(new Date());
 
   const treatments = useAppStore((s) => s.treatments).filter((tr) => tr.endedAt === null);
@@ -40,6 +44,7 @@ export default function TreatmentsIndexScreen() {
 
   const [refillName, setRefillName] = useState('');
   const [cadenceDays, setCadenceDays] = useState<RefillCadencePreset>(30);
+  const [refillFormOpen, setRefillFormOpen] = useState(false);
   const [restockedNotice, setRestockedNotice] = useState(false);
 
   const handleAddRefill = () => {
@@ -53,6 +58,7 @@ export default function TreatmentsIndexScreen() {
     const status = computeRefillStatus(item, today);
     void getNotificationAdapter().scheduleRefillReminder(item.id, item.name, status.nextDueDate);
     setRefillName('');
+    setRefillFormOpen(false);
     setRestockedNotice(false);
   };
 
@@ -67,7 +73,7 @@ export default function TreatmentsIndexScreen() {
   };
 
   return (
-    <Screen testID="treatments-index-screen" edges={['top', 'left', 'right', 'bottom']}>
+    <Screen testID="treatments-index-screen" edges={['left', 'right', 'bottom']}>
       <Text variant="title">{t('treatments.title')}</Text>
 
       <SectionCard title={t('treatments.activeTitle')}>
@@ -81,7 +87,11 @@ export default function TreatmentsIndexScreen() {
                 testID={`treatment-row-${tr.id}`}
                 icon={Pill}
                 title={tr.name}
-                caption={formatScheduleSummary(tr.schedule)}
+                caption={
+                  tr.paused
+                    ? t('treatments.pausedLabel', { schedule: scheduleText(tr.schedule) })
+                    : scheduleText(tr.schedule)
+                }
                 onPress={() =>
                   router.push({ pathname: '/treatments/[id]', params: { id: tr.id } })
                 }
@@ -98,45 +108,6 @@ export default function TreatmentsIndexScreen() {
       </SectionCard>
 
       <SectionCard testID="treatments-refills-card" title={t('treatments.refills.title')}>
-        <Text variant="caption" tone="secondary">
-          {t('treatments.refills.subtitle')}
-        </Text>
-        <TextInput
-          testID="refill-name-input"
-          value={refillName}
-          onChangeText={setRefillName}
-          placeholder={t('treatments.refills.namePlaceholder')}
-          placeholderTextColor={theme.colors.textSecondary}
-          style={{
-            backgroundColor: theme.colors.bgCardRaised,
-            color: theme.colors.textPrimary,
-            padding: theme.spacing.s12,
-            borderRadius: theme.radius.inner,
-            minHeight: theme.minTouchTarget,
-          }}
-        />
-        <Text variant="label" tone="secondary">
-          {t('treatments.refills.cadenceDaysLabel')}
-        </Text>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.s8 }}>
-          {REFILL_CADENCE_PRESETS.map((days) => (
-            <Chip
-              key={days}
-              testID={`refill-cadence-${days}`}
-              label={t('treatments.refills.cadenceDaysOption', { days })}
-              selected={cadenceDays === days}
-              onPress={() => setCadenceDays(days)}
-            />
-          ))}
-        </View>
-        <PillButton
-          testID="refill-add-button"
-          leadingIcon={Plus}
-          label={t('treatments.refills.addRefill')}
-          disabled={!refillName.trim()}
-          onPress={handleAddRefill}
-        />
-
         {restockedNotice ? (
           <Text testID="refill-restocked-notice" variant="caption" tone="accent">
             {t('treatments.refills.restockedToday')}
@@ -166,7 +137,7 @@ export default function TreatmentsIndexScreen() {
                   <ListRow
                     icon={Package}
                     title={item.name}
-                    caption={`${statusLabel} · ${status.nextDueDate}`}
+                    caption={`${statusLabel} · ${format.day(status.nextDueDate)}`}
                   />
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.s8 }}>
                     <PillButton
@@ -189,14 +160,58 @@ export default function TreatmentsIndexScreen() {
             })}
           </View>
         )}
+        {refillFormOpen ? (
+          <>
+            <TextField
+              testID="refill-name-input"
+              value={refillName}
+              onChangeText={setRefillName}
+              placeholder={t('treatments.refills.namePlaceholder')}
+            />
+            <Text variant="label" tone="secondary">
+              {t('treatments.refills.cadenceDaysLabel')}
+            </Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.s8 }}>
+              {REFILL_CADENCE_PRESETS.map((days) => (
+                <Chip
+                  key={days}
+                  testID={`refill-cadence-${days}`}
+                  label={t('treatments.refills.cadenceDaysOption', { days })}
+                  selected={cadenceDays === days}
+                  onPress={() => setCadenceDays(days)}
+                />
+              ))}
+            </View>
+            <PillButton
+              testID="refill-add-button"
+              label={t('common.save')}
+              disabled={!refillName.trim()}
+              onPress={handleAddRefill}
+            />
+            <PillButton
+              testID="refill-cancel"
+              variant="secondary"
+              label={t('common.cancel')}
+              onPress={() => setRefillFormOpen(false)}
+            />
+          </>
+        ) : (
+          <PillButton
+            testID="refill-open-form"
+            variant="secondary"
+            leadingIcon={Plus}
+            label={t('treatments.refills.addRefill')}
+            onPress={() => setRefillFormOpen(true)}
+          />
+        )}
       </SectionCard>
 
-      <SectionCard title={t('treatments.sideEffectLog')}>
+      <SectionCard>
         <ListRow
           testID="treatments-open-side-effects"
           icon={FileText}
           title={t('treatments.sideEffectLog')}
-          caption={String(sideEffectsCount)}
+          caption={t('treatments.sideEffectCount', { count: sideEffectsCount })}
           onPress={() => router.push('/treatments/side-effects')}
         />
       </SectionCard>

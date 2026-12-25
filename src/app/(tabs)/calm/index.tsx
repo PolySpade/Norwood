@@ -1,7 +1,7 @@
 import { useRouter } from 'expo-router';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
-import { TextInput, View } from 'react-native';
+import { View } from 'react-native';
 import { useStore } from 'zustand';
 
 import {
@@ -14,7 +14,12 @@ import {
 } from '@/content';
 import { useAppStore } from '@/data/appStore';
 import { now, toLocalDate } from '@/db/helpers';
-import type { LifeEventType, SheddingOrBreakage, SheddingVsUsual } from '@/db/schema';
+import type { LifeEventType } from '@/db/schema';
+import {
+  EveningCheckinCard,
+  MorningCheckinCard,
+  ScalpCheckinCard,
+} from '@/features/calm/CheckinCards';
 import {
   clampBreathingConfig,
   DEFAULT_BREATHING_CONFIG,
@@ -33,14 +38,20 @@ import {
   Badge,
   CautionCard,
   Chip,
+  Disclosure,
+  IconButton,
   ListRow,
   PillButton,
   ProgressRing,
+  RatingScale,
   Screen,
   SectionCard,
+  SwitchRow,
   Text,
+  TextField,
 } from '@/ui/components';
-import { Hand, Moon, Plus, Sun, Wind } from '@/ui/icons';
+import { useFormat } from '@/ui/format';
+import { Calendar, Hand, Minus, Plus, Wind } from '@/ui/icons';
 import { useTheme } from '@/ui/theme';
 
 const BREATHING_KEEP_AWAKE_TAG = 'calm-paced-breathing';
@@ -57,18 +68,20 @@ export default function CalmScreen() {
   const router = useRouter();
   const theme = useTheme();
   const { t } = useTranslation();
+  const format = useFormat();
   const content = useSyncExternalStore(subscribeContent, getContent, getContent);
   const flagOverrides = useStore(reviewFlagStore, (s) => s.overrides);
-  const today = toLocalDate(new Date());
+  const currentTime = new Date();
+  const today = toLocalDate(currentTime);
+  // The check-in that is due now comes first; the other one sits lower down.
+  const morningFirst = currentTime.getHours() < 15;
 
   const healthSummaries = useAppStore((s) => s.healthSummaries);
   const scalpCheckins = useAppStore((s) => s.scalpCheckins);
   const lifeEvents = useAppStore((s) => s.lifeEvents);
-  const logMorningCheckin = useAppStore((s) => s.logMorningCheckin);
-  const logEveningCheckin = useAppStore((s) => s.logEveningCheckin);
-  const logScalpCheckin = useAppStore((s) => s.logScalpCheckin);
   const addLifeEvent = useAppStore((s) => s.addLifeEvent);
   const logBreathingSession = useAppStore((s) => s.logBreathingSession);
+  const setBreathingStressAfter = useAppStore((s) => s.setBreathingStressAfter);
 
   // Decision 1: stress tools stay usable; evidence text is hidden while flagged.
   const breathingView = resolveBreathingView(content, flagOverrides);
@@ -91,6 +104,7 @@ export default function CalmScreen() {
   const [breathingElapsed, setBreathingElapsed] = useState(0);
   const [breathingStartedAt, setBreathingStartedAt] = useState(0);
   const [breathingDoneMsg, setBreathingDoneMsg] = useState(false);
+  const [savedSessionId, setSavedSessionId] = useState<string | null>(null);
 
   const breathingHapticsRef = useRef(breathingHaptics);
   const breathingElapsedRef = useRef(0);
@@ -127,15 +141,16 @@ export default function CalmScreen() {
       if (next >= breathingConfig.plannedDurationSeconds) {
         setBreathingElapsed(breathingConfig.plannedDurationSeconds);
         setBreathingActive(false);
-        logBreathingSession({
+        const session = logBreathingSession({
           localDate: today,
           ...breathingConfig,
           durationSeconds: breathingConfig.plannedDurationSeconds,
           startedAt: breathingStartedAt,
           completedAt: now(),
           stressBefore: breathStressBefore,
-          stressAfter: breathStressAfter,
+          stressAfter: null,
         });
+        setSavedSessionId(session.id);
         setBreathingDoneMsg(true);
         void triggerCompletionHaptic(breathingHapticsRef.current);
         return;
@@ -153,7 +168,6 @@ export default function CalmScreen() {
     breathingConfig,
     breathingStartedAt,
     breathStressBefore,
-    breathStressAfter,
     logBreathingSession,
     today,
   ]);
@@ -166,22 +180,6 @@ export default function CalmScreen() {
         ? t('calm.breathing.phaseHold')
         : t('calm.breathing.phaseExhale');
 
-  // Check-ins state
-  const [sleepQuality, setSleepQuality] = useState<number>(3);
-  const [morningSaved, setMorningSaved] = useState(false);
-
-  const [stressRating, setStressRating] = useState<number>(3);
-  const [stressTags, setStressTags] = useState<string[]>([]);
-  const [eveningSaved, setEveningSaved] = useState(false);
-
-  const [itch, setItch] = useState(0);
-  const [flaking, setFlaking] = useState(0);
-  const [oiliness, setOiliness] = useState(0);
-  const [tenderness, setTenderness] = useState(0);
-  const [sheddingVsUsual, setSheddingVsUsual] = useState<SheddingVsUsual>('same');
-  const [sheddingOrBreakage, setSheddingOrBreakage] = useState<SheddingOrBreakage>('not_sure');
-  const [scalpSaved, setScalpSaved] = useState(false);
-
   const [eventType, setEventType] = useState<LifeEventType>('major_stressor');
   const [eventNote, setEventNote] = useState('');
 
@@ -190,25 +188,12 @@ export default function CalmScreen() {
     [scalpCheckins, content]
   );
 
-  const tagOptions = [
-    { id: 'work', label: t('calm.tags.work') },
-    { id: 'sleep', label: t('calm.tags.sleep') },
-    { id: 'health', label: t('calm.tags.health') },
-    { id: 'family', label: t('calm.tags.family') },
-    { id: 'money', label: t('calm.tags.money') },
-    { id: 'other', label: t('calm.tags.other') },
-  ];
-
   const eventOptions: { id: LifeEventType; label: string }[] = [
     { id: 'illness', label: t('calm.eventTypes.illness') },
     { id: 'major_stressor', label: t('calm.eventTypes.major_stressor') },
     { id: 'diet_change', label: t('calm.eventTypes.diet_change') },
     { id: 'new_medicine', label: t('calm.eventTypes.new_medicine') },
   ];
-
-  const toggleTag = (id: string) => {
-    setStressTags((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
-  };
 
   return (
     <Screen testID="calm-screen">
@@ -243,6 +228,7 @@ export default function CalmScreen() {
         </CautionCard>
       ) : null}
 
+      {morningFirst ? <MorningCheckinCard today={today} /> : <EveningCheckinCard today={today} />}
       {/* Paced breathing player (no hair claims!) */}
       <SectionCard
         testID="calm-breathing-card"
@@ -254,29 +240,13 @@ export default function CalmScreen() {
           </Text>
         ) : null}
 
-        <View
-          style={{
-            flexDirection: 'row',
-            flexWrap: 'wrap',
-            alignItems: 'center',
-            gap: theme.spacing.s8,
-          }}>
-          {breathingPresets.length === 0 ? (
-            <Badge
-              testID="breathing-custom-only-badge"
-              tone="neutral"
-              label={t('calm.breathing.customOnlyLabel')}
-            />
-          ) : null}
-          <Chip
-            testID="breathing-haptics-toggle"
-            label={
-              breathingHaptics ? t('calm.breathing.hapticsOn') : t('calm.breathing.hapticsOff')
-            }
-            selected={breathingHaptics}
-            onPress={() => setBreathingHaptics((v) => !v)}
+        {breathingPresets.length === 0 ? (
+          <Badge
+            testID="breathing-custom-only-badge"
+            tone="neutral"
+            label={t('calm.breathing.customOnlyLabel')}
           />
-        </View>
+        ) : null}
 
         {breathingActive ? (
           <View style={{ alignItems: 'center', gap: theme.spacing.s12 }}>
@@ -300,15 +270,16 @@ export default function CalmScreen() {
               label={t('calm.breathing.stop')}
               onPress={() => {
                 setBreathingActive(false);
-                logBreathingSession({
+                const session = logBreathingSession({
                   localDate: today,
                   ...breathingConfig,
                   durationSeconds: breathingElapsed,
                   startedAt: breathingStartedAt,
                   completedAt: now(),
                   stressBefore: breathStressBefore,
-                  stressAfter: breathStressAfter,
+                  stressAfter: null,
                 });
+                setSavedSessionId(session.id);
                 setBreathingDoneMsg(true);
               }}
             />
@@ -346,41 +317,63 @@ export default function CalmScreen() {
               </View>
             ) : null}
 
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.s8 }}>
-              <Chip
-                label={`${t('calm.breathing.inhale')}: ${inhale}`}
-                selected={false}
-                onPress={() => setInhale((v) => (v >= 8 ? 3 : v + 1))}
+            <Disclosure
+              testID="breathing-custom"
+              title={t('calm.breathing.customise')}
+              caption={t('calm.breathing.pattern', {
+                inhale,
+                hold,
+                exhale,
+                minutes: durationMin,
+              })}>
+              {(
+                [
+                  [t('calm.breathing.inhale'), inhale, setInhale, 3, 8],
+                  [t('calm.breathing.hold'), hold, setHold, 0, 6],
+                  [t('calm.breathing.exhale'), exhale, setExhale, 4, 10],
+                  [t('calm.breathing.duration'), durationMin, setDurationMin, 2, 10],
+                ] as const
+              ).map(([label, value, setValue, min, max]) => (
+                <View key={label} style={{ flexDirection: 'row', alignItems: 'center' }}>
+                  <Text style={{ flex: 1 }}>{label}</Text>
+                  <IconButton
+                    icon={Minus}
+                    variant="round"
+                    accessibilityLabel={t('calm.breathing.less', { label })}
+                    disabled={value <= min}
+                    onPress={() => setValue(value - 1)}
+                  />
+                  <Text variant="bodyStrong" style={{ minWidth: 32, textAlign: 'center' }}>
+                    {value}
+                  </Text>
+                  <IconButton
+                    icon={Plus}
+                    variant="round"
+                    accessibilityLabel={t('calm.breathing.more', { label })}
+                    disabled={value >= max}
+                    onPress={() => setValue(value + 1)}
+                  />
+                </View>
+              ))}
+              <SwitchRow
+                testID="breathing-haptics-toggle"
+                title={t('calm.breathing.haptics')}
+                value={breathingHaptics}
+                onChange={setBreathingHaptics}
               />
-              <Chip
-                label={`${t('calm.breathing.hold')}: ${hold}`}
-                selected={false}
-                onPress={() => setHold((v) => (v >= 6 ? 0 : v + 1))}
-              />
-              <Chip
-                label={`${t('calm.breathing.exhale')}: ${exhale}`}
-                selected={false}
-                onPress={() => setExhale((v) => (v >= 10 ? 4 : v + 1))}
-              />
-              <Chip
-                label={`${t('calm.breathing.duration')}: ${durationMin}`}
-                selected={false}
-                onPress={() => setDurationMin((v) => (v >= 10 ? 2 : v + 1))}
-              />
-            </View>
-            <Text variant="caption" tone="secondary">
+            </Disclosure>
+            <Text variant="label" tone="secondary">
               {t('routine.player.stressBeforeTitle')}
             </Text>
-            <View style={{ flexDirection: 'row', gap: theme.spacing.s8 }}>
-              {[1, 2, 3, 4, 5].map((n) => (
-                <Chip
-                  key={n}
-                  label={String(n)}
-                  selected={breathStressBefore === n}
-                  onPress={() => setBreathStressBefore(n)}
-                />
-              ))}
-            </View>
+            <RatingScale
+              testID="breathing-before"
+              label={t('routine.player.stressBeforeTitle')}
+              values={[1, 2, 3, 4, 5]}
+              value={breathStressBefore}
+              onChange={setBreathStressBefore}
+              lowLabel={t('calm.scale.stressLow')}
+              highLabel={t('calm.scale.stressHigh')}
+            />
             <PillButton
               testID="breathing-start"
               leadingIcon={Wind}
@@ -388,6 +381,8 @@ export default function CalmScreen() {
               onPress={() => {
                 breathingElapsedRef.current = 0;
                 setBreathingDoneMsg(false);
+                setBreathStressAfter(null);
+                setSavedSessionId(null);
                 setBreathingElapsed(0);
                 setBreathingStartedAt(now());
                 setBreathingActive(true);
@@ -395,22 +390,24 @@ export default function CalmScreen() {
             />
             {breathingDoneMsg ? (
               <View style={{ gap: theme.spacing.s8 }}>
-                <Text variant="caption" tone="accent">
+                <Text variant="bodyStrong" tone="accent">
                   {t('calm.breathing.saved')}
                 </Text>
-                <Text variant="caption" tone="secondary">
+                <Text variant="label" tone="secondary">
                   {t('routine.player.stressAfterTitle')}
                 </Text>
-                <View style={{ flexDirection: 'row', gap: theme.spacing.s8 }}>
-                  {[1, 2, 3, 4, 5].map((n) => (
-                    <Chip
-                      key={n}
-                      label={String(n)}
-                      selected={breathStressAfter === n}
-                      onPress={() => setBreathStressAfter(n)}
-                    />
-                  ))}
-                </View>
+                <RatingScale
+                  testID="breathing-after"
+                  label={t('routine.player.stressAfterTitle')}
+                  values={[1, 2, 3, 4, 5]}
+                  value={breathStressAfter}
+                  onChange={(value) => {
+                    setBreathStressAfter(value);
+                    if (savedSessionId) setBreathingStressAfter(savedSessionId, value);
+                  }}
+                  lowLabel={t('calm.scale.stressLow')}
+                  highLabel={t('calm.scale.stressHigh')}
+                />
               </View>
             ) : null}
           </View>
@@ -426,163 +423,9 @@ export default function CalmScreen() {
         />
       </SectionCard>
 
-      {/* Morning sleep check-in */}
-      <SectionCard testID="calm-morning-card" title={t('calm.morningTitle')}>
-        <Text tone="secondary">{t('calm.morningPrompt')}</Text>
-        <View style={{ flexDirection: 'row', gap: theme.spacing.s8 }}>
-          {[1, 2, 3, 4, 5].map((n) => (
-            <Chip
-              key={n}
-              testID={`morning-sleep-${n}`}
-              label={String(n)}
-              selected={sleepQuality === n}
-              onPress={() => setSleepQuality(n)}
-            />
-          ))}
-        </View>
-        <PillButton
-          testID="morning-save"
-          variant="secondary"
-          leadingIcon={Sun}
-          label={t('common.save')}
-          onPress={() => {
-            logMorningCheckin(sleepQuality, today);
-            setMorningSaved(true);
-          }}
-        />
-        {morningSaved ? (
-          <Text variant="caption" tone="accent">
-            {t('calm.morningSaved')}
-          </Text>
-        ) : null}
-      </SectionCard>
+      {morningFirst ? <EveningCheckinCard today={today} /> : <MorningCheckinCard today={today} />}
 
-      {/* Evening stress check-in */}
-      <SectionCard testID="calm-evening-card" title={t('calm.eveningTitle')}>
-        <Text tone="secondary">{t('calm.eveningPrompt')}</Text>
-        <View style={{ flexDirection: 'row', gap: theme.spacing.s8 }}>
-          {[1, 2, 3, 4, 5].map((n) => (
-            <Chip
-              key={n}
-              testID={`evening-stress-${n}`}
-              label={String(n)}
-              selected={stressRating === n}
-              onPress={() => setStressRating(n)}
-            />
-          ))}
-        </View>
-        <Text variant="label" tone="secondary">
-          {t('calm.eveningTagsTitle')}
-        </Text>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.s8 }}>
-          {tagOptions.map((tag) => (
-            <Chip
-              key={tag.id}
-              label={tag.label}
-              selected={stressTags.includes(tag.id)}
-              onPress={() => toggleTag(tag.id)}
-            />
-          ))}
-        </View>
-        <PillButton
-          testID="evening-save"
-          variant="secondary"
-          leadingIcon={Moon}
-          label={t('common.save')}
-          onPress={() => {
-            logEveningCheckin(stressRating, stressTags, today);
-            setEveningSaved(true);
-          }}
-        />
-        {eveningSaved ? (
-          <Text variant="caption" tone="accent">
-            {t('calm.eveningSaved')}
-          </Text>
-        ) : null}
-      </SectionCard>
-
-      {/* Weekly scalp check-in */}
-      <SectionCard testID="calm-scalp-card" title={t('calm.scalpTitle')}>
-        <Text tone="secondary">{t('calm.scalpScaleHint')}</Text>
-        {(
-          [
-            [t('calm.scalpItch'), itch, setItch],
-            [t('calm.scalpFlaking'), flaking, setFlaking],
-            [t('calm.scalpOiliness'), oiliness, setOiliness],
-            [t('calm.scalpTenderness'), tenderness, setTenderness],
-          ] as const
-        ).map(([label, val, setter]) => (
-          <View key={label} style={{ gap: theme.spacing.s4 }}>
-            <Text variant="label">{label}</Text>
-            <View style={{ flexDirection: 'row', gap: theme.spacing.s8 }}>
-              {[0, 1, 2, 3].map((n) => (
-                <Chip key={n} label={String(n)} selected={val === n} onPress={() => setter(n)} />
-              ))}
-            </View>
-          </View>
-        ))}
-
-        <Text variant="label">{t('calm.sheddingTitle')}</Text>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.s8 }}>
-          <Chip
-            label={t('calm.sheddingLess')}
-            selected={sheddingVsUsual === 'less'}
-            onPress={() => setSheddingVsUsual('less')}
-          />
-          <Chip
-            label={t('calm.sheddingSame')}
-            selected={sheddingVsUsual === 'same'}
-            onPress={() => setSheddingVsUsual('same')}
-          />
-          <Chip
-            label={t('calm.sheddingMore')}
-            selected={sheddingVsUsual === 'more'}
-            onPress={() => setSheddingVsUsual('more')}
-          />
-        </View>
-
-        <Text variant="label">{t('calm.sheddingTypeTitle')}</Text>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.s8 }}>
-          <Chip
-            label={t('calm.typeShedding')}
-            selected={sheddingOrBreakage === 'shedding'}
-            onPress={() => setSheddingOrBreakage('shedding')}
-          />
-          <Chip
-            label={t('calm.typeBreakage')}
-            selected={sheddingOrBreakage === 'breakage'}
-            onPress={() => setSheddingOrBreakage('breakage')}
-          />
-          <Chip
-            label={t('calm.typeNotSure')}
-            selected={sheddingOrBreakage === 'not_sure'}
-            onPress={() => setSheddingOrBreakage('not_sure')}
-          />
-        </View>
-
-        <PillButton
-          testID="scalp-save"
-          variant="secondary"
-          label={t('common.save')}
-          onPress={() => {
-            logScalpCheckin({
-              itch,
-              flaking,
-              oiliness,
-              tenderness,
-              sheddingVsUsual,
-              sheddingOrBreakage,
-              localDate: today,
-            });
-            setScalpSaved(true);
-          }}
-        />
-        {scalpSaved ? (
-          <Text variant="caption" tone="accent">
-            {t('calm.scalpSaved')}
-          </Text>
-        ) : null}
-      </SectionCard>
+      <ScalpCheckinCard today={today} />
 
       {/* Major life event log */}
       <SectionCard testID="calm-events-card" title={t('calm.eventsTitle')}>
@@ -597,19 +440,11 @@ export default function CalmScreen() {
             />
           ))}
         </View>
-        <TextInput
+        <TextField
           testID="life-event-note"
           value={eventNote}
           onChangeText={setEventNote}
           placeholder={t('calm.eventNotePlaceholder')}
-          placeholderTextColor={theme.colors.textSecondary}
-          style={{
-            backgroundColor: theme.colors.bgCardRaised,
-            color: theme.colors.textPrimary,
-            padding: theme.spacing.s12,
-            borderRadius: theme.radius.inner,
-            minHeight: theme.minTouchTarget,
-          }}
         />
         <PillButton
           testID="life-event-add"
@@ -624,9 +459,9 @@ export default function CalmScreen() {
         {lifeEvents.slice(0, 5).map((ev) => (
           <ListRow
             key={ev.id}
-            icon={Plus}
-            title={ev.note ?? ev.type}
-            caption={`${ev.localDate} · ${ev.type}`}
+            icon={Calendar}
+            title={eventOptions.find((opt) => opt.id === ev.type)?.label ?? ev.type}
+            caption={ev.note ? `${format.day(ev.localDate)} · ${ev.note}` : format.day(ev.localDate)}
           />
         ))}
       </SectionCard>

@@ -24,6 +24,7 @@ import {
   Text,
 } from '@/ui/components';
 import { Camera, Check, RotateCcw } from '@/ui/icons';
+import { useFormat } from '@/ui/format';
 import { useTheme } from '@/ui/theme';
 import {
   AssessmentStageSvg,
@@ -78,8 +79,11 @@ export function NorwoodAssessmentView({
 }: NorwoodAssessmentViewProps) {
   const theme = useTheme();
   const { t } = useTranslation();
+  const format = useFormat();
 
   const [step, setStep] = useState<AssessmentStep>(initialAssessment ? 'result' : 'pattern');
+  // No pattern is marked until the person picks one, so the app does not suggest an answer.
+  const [patternChosen, setPatternChosen] = useState(false);
   const [pattern, setPattern] = useState<HairlinePatternId>(initialAssessment?.pattern ?? 'm_shape');
   const [templeDepth, setTempleDepth] = useState<TempleDepthId>(
     initialAssessment?.templeDepth ?? 'moderate'
@@ -329,6 +333,7 @@ export function NorwoodAssessmentView({
 
   const handleSelectPattern = (next: HairlinePatternId) => {
     setPattern(next);
+    setPatternChosen(true);
     const defaults = defaultDetailsForPattern(next);
     setTempleDepth(defaults.templeDepth);
     setCrownDensity(defaults.crownDensity);
@@ -348,6 +353,7 @@ export function NorwoodAssessmentView({
     setSinclairOverride(null);
     setLudwigOverride(null);
     setSavedNotice(false);
+    setPatternChosen(false);
     setStep('pattern');
   };
 
@@ -378,7 +384,7 @@ export function NorwoodAssessmentView({
           </Text>
           <View style={styles.patternGrid}>
             {HAIRLINE_PATTERNS.map((id) => {
-              const isSelected = pattern === id;
+              const isSelected = patternChosen && pattern === id;
               return (
                 <Pressable
                   key={id}
@@ -413,6 +419,7 @@ export function NorwoodAssessmentView({
           <PillButton
             testID="assessment-pattern-next"
             label={t('common.continue')}
+            disabled={!patternChosen}
             onPress={() => setStep('temples')}
           />
         </SectionCard>
@@ -777,7 +784,7 @@ export function NorwoodAssessmentView({
                         borderBottomColor: theme.colors.outline,
                       }}>
                       <View style={{ flex: 1, gap: 2 }}>
-                        <Text variant="bodyStrong">{entry.assessedAt}</Text>
+                        <Text variant="bodyStrong">{format.day(entry.assessedAt)}</Text>
                         <Text variant="caption" tone="secondary">
                           {t('assessment.cardSummaryWithScale', {
                             pattern: formatPatternCode(entry.pattern),

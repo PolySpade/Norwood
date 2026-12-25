@@ -200,6 +200,10 @@ describe('AssessmentScreen UI flow', () => {
 
     // Step 1: Select M-shape pattern
     expect(screen.getByTestId('assessment-step-pattern')).toBeTruthy();
+    // Nothing is chosen in advance.
+    expect(screen.getByTestId('assessment-pattern-next').props.accessibilityState).toMatchObject({
+      disabled: true,
+    });
     await fireEvent.press(screen.getByTestId('assessment-pattern-m_shape'));
     await fireEvent.press(screen.getByTestId('assessment-pattern-next'));
 

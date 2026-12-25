@@ -6,12 +6,13 @@ import { useAppStore } from '@/data/appStore';
 import { toLocalDate } from '@/db/helpers';
 import { parseLocalDate } from '@/features/habits/streaks';
 import { IconButton, SectionCard, Text } from '@/ui/components';
-import { Calendar, ChevronLeft, ChevronRight } from '@/ui/icons';
+import { useFormat } from '@/ui/format';
+import { ChevronLeft, ChevronRight } from '@/ui/icons';
 import { useTheme } from '@/ui/theme';
 
 import { buildMonthGrid, shiftMonth, type CalendarDayCell } from './calendarLogic';
 
-const WEEKDAY_HEADERS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const;
+const WEEKDAYS = [0, 1, 2, 3, 4, 5, 6] as const;
 
 export interface MonthlyCalendarCardProps {
   today?: string;
@@ -20,6 +21,7 @@ export interface MonthlyCalendarCardProps {
 export function MonthlyCalendarCard({ today: todayProp }: MonthlyCalendarCardProps) {
   const theme = useTheme();
   const { t } = useTranslation();
+  const format = useFormat();
   const today = todayProp ?? toLocalDate(new Date());
 
   const habitLogs = useAppStore((s) => s.habitLogs);
@@ -94,25 +96,26 @@ export function MonthlyCalendarCard({ today: todayProp }: MonthlyCalendarCardPro
           onPress={() => setCursor((prev) => shiftMonth(prev.year, prev.monthIndex0, -1))}
         />
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.s8 }}>
-          <Calendar size={18} strokeWidth={1.75} color={theme.colors.textSecondary} />
           <Text testID="calendar-month-label" variant="bodyStrong">
-            {grid.label}
+            {format.month(cursor.year, cursor.monthIndex0)}
           </Text>
         </View>
         <IconButton
           testID="calendar-next-month"
           icon={ChevronRight}
           accessibilityLabel={t('progress.calendar.nextMonth')}
+          // Nothing can be logged in a month that has not started.
+          disabled={grid.days.some((d) => d.localDate >= today)}
           onPress={() => setCursor((prev) => shiftMonth(prev.year, prev.monthIndex0, 1))}
         />
       </View>
 
       {/* Weekday headers */}
       <View style={{ flexDirection: 'row', gap: theme.spacing.s4 }}>
-        {WEEKDAY_HEADERS.map((label) => (
-          <View key={label} style={{ flex: 1, alignItems: 'center' }}>
+        {WEEKDAYS.map((day) => (
+          <View key={day} style={{ flex: 1, alignItems: 'center' }}>
             <Text variant="caption" tone="secondary">
-              {label}
+              {format.weekday(day)}
             </Text>
           </View>
         ))}
@@ -139,7 +142,7 @@ export function MonthlyCalendarCard({ today: todayProp }: MonthlyCalendarCardPro
                   testID={`calendar-day-${day.localDate}`}
                   onPress={() => setSelectedDate(day.localDate)}
                   accessibilityRole="button"
-                  accessibilityLabel={day.localDate}
+                  accessibilityLabel={format.fullDay(day.localDate)}
                   accessibilityState={{ selected: isSelected }}
                   style={({ pressed }) => ({
                     flex: 1,
@@ -261,7 +264,7 @@ export function MonthlyCalendarCard({ today: todayProp }: MonthlyCalendarCardPro
             gap: theme.spacing.s4,
           }}>
           <Text variant="bodyStrong">
-            {t('progress.calendar.selectedDayTitle', { date: selectedDay.localDate })}
+            {format.fullDay(selectedDay.localDate)}
           </Text>
           {!selectedDay.hasActivity &&
           selectedDay.eventsCount === 0 &&
@@ -271,21 +274,21 @@ export function MonthlyCalendarCard({ today: todayProp }: MonthlyCalendarCardPro
             </Text>
           ) : (
             <View style={{ gap: theme.spacing.s4 }}>
-              <Text variant="caption">
-                {t('progress.calendar.habitsLogged', { count: selectedDay.habitsDone })}
-              </Text>
-              <Text variant="caption">
-                {t('progress.calendar.treatmentsLogged', { count: selectedDay.treatmentsDone })}
-              </Text>
-              <Text variant="caption">
-                {t('progress.calendar.routinesLogged', { count: selectedDay.routinesDone })}
-              </Text>
-              <Text variant="caption">
-                {t('progress.calendar.eventsCount', { count: selectedDay.eventsCount })}
-              </Text>
-              <Text variant="caption">
-                {t('progress.calendar.photosCount', { count: selectedDay.photosCount })}
-              </Text>
+              {(
+                [
+                  [selectedDay.habitsDone, t('progress.calendar.habitsLogged', { count: selectedDay.habitsDone })],
+                  [selectedDay.treatmentsDone, t('progress.calendar.treatmentsLogged', { count: selectedDay.treatmentsDone })],
+                  [selectedDay.routinesDone, t('progress.calendar.routinesLogged', { count: selectedDay.routinesDone })],
+                  [selectedDay.eventsCount, t('progress.calendar.eventsCount', { count: selectedDay.eventsCount })],
+                  [selectedDay.photosCount, t('progress.calendar.photosCount', { count: selectedDay.photosCount })],
+                ] as const
+              )
+                .filter(([count]) => count > 0)
+                .map(([, label]) => (
+                  <Text key={label} variant="label">
+                    {label}
+                  </Text>
+                ))}
               {selectedDay.eventLabels.map((label, idx) => (
                 <Text
                   key={`${selectedDay.localDate}-ev-${idx}`}

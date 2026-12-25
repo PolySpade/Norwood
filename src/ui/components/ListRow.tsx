@@ -1,4 +1,4 @@
-import { Check, ChevronRight, type LucideIcon } from '@/ui/icons';
+import { Check, ChevronRight, Circle, type LucideIcon } from '@/ui/icons';
 import type { ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 
@@ -14,7 +14,7 @@ export type ListRowProps = {
   /** Replaces the chevron, e.g. a time. */
   trailing?: ReactNode;
   onPress?: () => void;
-  /** Shows the accent tint plus a check icon; never colour alone. */
+  /** Makes the row a choice: a check when true, an empty circle when false. */
   selected?: boolean;
   accessibilityLabel?: string;
   testID?: string;
@@ -80,9 +80,11 @@ export function ListRow({
         </View>
       ) : null}
       {trailing ??
-        (pressable && !selected ? (
+        (!pressable || selected ? null : selected === false ? (
+          <Circle size={22} strokeWidth={1.75} color={theme.colors.outline} />
+        ) : (
           <ChevronRight size={20} strokeWidth={1.75} color={theme.colors.textSecondary} />
-        ) : null)}
+        ))}
     </>
   );
 

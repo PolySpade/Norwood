@@ -1,10 +1,19 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { TextInput, View } from 'react-native';
+import { View } from 'react-native';
 
 import { useAppStore } from '@/data/appStore';
-import { ListRow, NotMedicalAdviceFooter, PillButton, Screen, SectionCard, Text } from '@/ui/components';
+import {
+  ListRow,
+  NotMedicalAdviceFooter,
+  PillButton,
+  Screen,
+  SectionCard,
+  Text,
+  TextField,
+} from '@/ui/components';
+import { useFormat } from '@/ui/format';
 import { FileText } from '@/ui/icons';
 import { useTheme } from '@/ui/theme';
 
@@ -12,6 +21,7 @@ export default function SideEffectsScreen() {
   const { treatmentId } = useLocalSearchParams<{ treatmentId?: string | string[] }>();
   const theme = useTheme();
   const { t } = useTranslation();
+  const format = useFormat();
 
   const linkedId = typeof treatmentId === 'string' ? treatmentId : null;
   const sideEffects = useAppStore((s) => s.sideEffects);
@@ -29,26 +39,17 @@ export default function SideEffectsScreen() {
   };
 
   return (
-    <Screen testID="side-effects-screen" edges={['top', 'left', 'right', 'bottom']}>
+    <Screen testID="side-effects-screen" edges={['left', 'right', 'bottom']}>
       <Text variant="title">{t('treatments.sideEffectLog')}</Text>
       <Text tone="secondary">{t('treatments.sideEffectNote')}</Text>
 
       <SectionCard>
-        <TextInput
+        <TextField
           testID="side-effect-input"
           value={note}
           onChangeText={setNote}
           multiline
           placeholder={t('treatments.sideEffectPlaceholder')}
-          placeholderTextColor={theme.colors.textSecondary}
-          style={{
-            backgroundColor: theme.colors.bgCardRaised,
-            color: theme.colors.textPrimary,
-            padding: theme.spacing.s12,
-            borderRadius: theme.radius.inner,
-            minHeight: 88,
-            textAlignVertical: 'top',
-          }}
         />
         <PillButton
           testID="side-effect-save"
@@ -70,7 +71,11 @@ export default function SideEffectsScreen() {
                   key={entry.id}
                   icon={FileText}
                   title={entry.note}
-                  caption={linkedName ? `${entry.localDate} · ${linkedName}` : entry.localDate}
+                  caption={
+                    linkedName
+                      ? `${format.day(entry.localDate)} · ${linkedName}`
+                      : format.day(entry.localDate)
+                  }
                 />
               );
             })}

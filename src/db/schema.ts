@@ -294,6 +294,8 @@ export const treatment = sqliteTable(
     paused: integer('paused', { mode: 'boolean' }).notNull().default(false),
     /** When the user stopped the treatment. Kept for the doctor export. */
     endedAt: integer('ended_at'),
+    /** Answer to the week-4 flaking question (ketoconazole). NULL = not answered. */
+    week4FlakingImproved: integer('week4_flaking_improved', { mode: 'boolean' }),
   },
   (t) => [
     check('treatment_course_start_date_format', isLocalDateText(t.courseStartDate)),

@@ -39,6 +39,7 @@ import {
   GradeBadge,
   NotMedicalAdviceFooter,
   PillButton,
+  ProgressBar,
   Screen,
   SectionCard,
   SuccessPanel,
@@ -247,7 +248,7 @@ export default function CareRoutinePlayerScreen() {
     isMicroneedlingRoutine && microneedlingCheckState !== 'cleared';
 
   return (
-    <Screen testID="care-player-screen" edges={['top', 'left', 'right', 'bottom']}>
+    <Screen testID="care-player-screen" edges={['left', 'right', 'bottom']}>
       <Text variant="title">{title}</Text>
 
       {isCustom ? <Badge testID="custom-not-reviewed-badge" label={CUSTOM_ROUTINE_LABEL} /> : null}
@@ -419,6 +420,13 @@ export default function CareRoutinePlayerScreen() {
         <SectionCard
           testID={`care-step-${stepIndex}`}
           title={t('routine.stepNumber', { number: stepIndex + 1 })}>
+          <ProgressBar
+            value={(stepIndex + 1) / steps.length}
+            accessibilityLabel={t('onboarding.stepProgress', {
+              current: stepIndex + 1,
+              total: steps.length,
+            })}
+          />
           <Text variant="cardTitle">{currentStep.label}</Text>
 
           {currentStep.massage_routine ? (

@@ -184,9 +184,9 @@ export const typography = {
   /** Button labels. */
   button: { fontSize: 16, lineHeight: 22, fontWeight: '600' },
   /** Chips, row metadata. */
-  label: { fontSize: 13, lineHeight: 18, fontWeight: '500' },
+  label: { fontSize: 14, lineHeight: 20, fontWeight: '500' },
   /** Secondary text, in `textSecondary`. */
-  caption: { fontSize: 12, lineHeight: 16, fontWeight: '400' },
+  caption: { fontSize: 13, lineHeight: 18, fontWeight: '400' },
 } as const satisfies Record<string, TypeStyle>;
 
 export type TextVariant = keyof typeof typography;

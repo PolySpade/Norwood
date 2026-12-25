@@ -37,6 +37,23 @@ export const GENERIC_TREATMENT_PRESETS = [
   { id: 'generic_every_n_days', scheduleKind: 'every_n_days' as const },
 ] as const;
 
+const GENERIC_TREATMENT_NAMES: Record<string, string> = {
+  generic_daily_tablet: 'Daily tablet',
+  generic_twice_daily_topical: 'Twice-daily topical',
+  generic_weekday_shampoo: 'Shampoo on set weekdays',
+  generic_every_n_days: 'Every few days',
+};
+
+/**
+ * Name to show for a saved treatment. Generic schedules added without a name
+ * used to be saved under their internal id, so those are replaced here too.
+ */
+export function readableTreatmentName(name: string | null | undefined, presetId: string): string {
+  const own = name?.trim();
+  if (own && own !== presetId) return own;
+  return GENERIC_TREATMENT_NAMES[presetId] ?? presetId;
+}
+
 export type GenericTreatmentPresetId = (typeof GENERIC_TREATMENT_PRESETS)[number]['id'];
 
 /** Labelled for men only: finasteride (tablet and spray) and dutasteride. */

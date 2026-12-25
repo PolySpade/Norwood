@@ -567,7 +567,7 @@ describe('GuidedCameraModal and PhotosScreen integration', () => {
     await nextTemp.write(new Uint8Array([50, 60, 70, 80]));
 
     await render(withSafeArea(createElement(PhotosScreen)));
-    expect(screen.getByTestId('photos-encrypted-badge')).toBeTruthy();
+    expect(screen.getByText(/^Encrypted on this device/)).toBeTruthy();
 
     // Switch to capture tab and open live camera for hairline_front
     await fireEvent.press(screen.getByTestId('photos-mode-tabs-capture'));

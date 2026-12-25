@@ -24,12 +24,13 @@ import {
   PillButton,
   PillButtonPair,
   ProgressBar,
+  RatingScale,
   Screen,
   SectionCard,
   SuccessPanel,
   Text,
 } from '@/ui/components';
-import { Pause, Play, SkipForward, Volume2, VolumeX } from '@/ui/icons';
+import { Pause, Play } from '@/ui/icons';
 import { useTheme } from '@/ui/theme';
 
 import { HeadMapSvg } from './HeadMapSvg';
@@ -346,16 +347,15 @@ export function MassagePlayerView({ routineId, onExit }: MassagePlayerViewProps)
         <SectionCard
           testID="massage-stress-before"
           title={t('routine.player.stressBeforeTitle')}>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.s8 }}>
-            {[1, 2, 3, 4, 5].map((n) => (
-              <Chip
-                key={n}
-                label={String(n)}
-                selected={stressBefore === n}
-                onPress={() => setStressBefore(n)}
-              />
-            ))}
-          </View>
+          <RatingScale
+            testID="massage-stress-before-rating"
+            label={t('routine.player.stressBeforeTitle')}
+            values={[1, 2, 3, 4, 5]}
+            value={stressBefore}
+            onChange={setStressBefore}
+            lowLabel={t('calm.scale.stressLow')}
+            highLabel={t('calm.scale.stressHigh')}
+          />
           <PillButton label={t('common.continue')} onPress={startPlaying} />
         </SectionCard>
       ) : null}
@@ -478,6 +478,7 @@ export function MassagePlayerView({ routineId, onExit }: MassagePlayerViewProps)
           <PillButtonPair
             previous={{
               label: running ? t('routine.player.pause') : t('routine.player.resume'),
+              icon: running ? Pause : Play,
               onPress: () => {
                 const nextRunning = !running;
                 setRunning(nextRunning);
@@ -515,19 +516,6 @@ export function MassagePlayerView({ routineId, onExit }: MassagePlayerViewProps)
               },
             }}
           />
-          <View style={{ flexDirection: 'row', justifyContent: 'center', gap: theme.spacing.s8 }}>
-            {running ? (
-              <Pause size={16} color={theme.colors.textSecondary} />
-            ) : (
-              <Play size={16} color={theme.colors.textSecondary} />
-            )}
-            <SkipForward size={16} color={theme.colors.textSecondary} />
-            {voiceEnabled ? (
-              <Volume2 size={16} color={theme.colors.accentText} />
-            ) : (
-              <VolumeX size={16} color={theme.colors.textSecondary} />
-            )}
-          </View>
         </View>
       ) : null}
 
@@ -535,16 +523,15 @@ export function MassagePlayerView({ routineId, onExit }: MassagePlayerViewProps)
         <SectionCard
           testID="massage-stress-after"
           title={t('routine.player.stressAfterTitle')}>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.s8 }}>
-            {[1, 2, 3, 4, 5].map((n) => (
-              <Chip
-                key={n}
-                label={String(n)}
-                selected={stressAfter === n}
-                onPress={() => setStressAfter(n)}
-              />
-            ))}
-          </View>
+          <RatingScale
+            testID="massage-stress-after-rating"
+            label={t('routine.player.stressAfterTitle')}
+            values={[1, 2, 3, 4, 5]}
+            value={stressAfter}
+            onChange={setStressAfter}
+            lowLabel={t('calm.scale.stressLow')}
+            highLabel={t('calm.scale.stressHigh')}
+          />
           <PillButton
             label={t('common.done')}
             onPress={() => {

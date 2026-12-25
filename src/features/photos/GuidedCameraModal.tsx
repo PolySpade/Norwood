@@ -110,13 +110,15 @@ function GuidedCameraContent({
             label={t('photos.camera.grantPermission')}
             onPress={() => void requestPermission()}
           />
-          <PillButton
-            testID="camera-simulator-fallback"
-            variant="secondary"
-            label={t('photos.camera.simulatorFallback')}
-            busy={capturing}
-            onPress={() => void handleFallbackCapture()}
-          />
+          {__DEV__ ? (
+            <PillButton
+              testID="camera-simulator-fallback"
+              variant="secondary"
+              label={t('photos.camera.simulatorFallback')}
+              busy={capturing}
+              onPress={() => void handleFallbackCapture()}
+            />
+          ) : null}
         </SectionCard>
       ) : (
         <View style={{ flex: 1, gap: theme.spacing.s12 }}>
@@ -182,13 +184,15 @@ function GuidedCameraContent({
             busy={capturing}
             onPress={() => void handleCapturePhoto()}
           />
-          <PillButton
-            testID="camera-simulator-fallback"
-            variant="secondary"
-            label={t('photos.camera.simulatorFallback')}
-            busy={capturing}
-            onPress={() => void handleFallbackCapture()}
-          />
+          {__DEV__ ? (
+            <PillButton
+              testID="camera-simulator-fallback"
+              variant="secondary"
+              label={t('photos.camera.simulatorFallback')}
+              busy={capturing}
+              onPress={() => void handleFallbackCapture()}
+            />
+          ) : null}
         </View>
       )}
     </Screen>

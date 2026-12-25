@@ -1,7 +1,7 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Modal, TextInput, View } from 'react-native';
+import { View } from 'react-native';
 
 import { useAppStore } from '@/data/appStore';
 import { now, toLocalDate } from '@/db/helpers';
@@ -11,7 +11,8 @@ import {
   formatPatternCode,
   readSavedAssessment,
 } from '@/features/assessment/norwoodAssessment';
-import { listDatabaseHabitCatalog, type WashDaySlotId } from '@/features/habits/catalog';
+import type { WashDaySlotId } from '@/features/habits/catalog';
+import { HabitsSheet } from '@/features/habits/HabitsSheet';
 import { syncAppNotifications } from '@/features/habits/expoNotifications';
 import { parseMinutes } from '@/features/habits/reminders';
 import { habitLink } from '@/features/habits/linkedHabits';
@@ -33,21 +34,22 @@ import {
 import { needsMinoxidilSpacingNotice } from '@/features/treatments/treatmentLogic';
 import { isTreatmentOnToday, treatmentSlotsForDay } from '@/features/treatments/treatmentSchedule';
 import {
-  Badge,
-  Chip,
+  IconButton,
   ListRow,
   PillButton,
-  Screen,
   SectionCard,
+  SwitchRow,
   Text,
 } from '@/ui/components';
-import { ArrowDown, ArrowUp, Check, ClipboardCheck, Droplets, Pill, Plus } from '@/ui/icons';
+import { useFormat } from '@/ui/format';
+import { ArrowDown, ArrowUp, ClipboardCheck, Droplets, Pill, Plus } from '@/ui/icons';
 import { useTheme } from '@/ui/theme';
 
 export default function TodayScreen() {
   const router = useRouter();
   const theme = useTheme();
   const { t } = useTranslation();
+  const format = useFormat();
 
   const todayDate = new Date();
   const today = toLocalDate(todayDate);
@@ -67,10 +69,10 @@ export default function TodayScreen() {
   const washDayEnabled = useAppStore((s) => s.washDayEnabled);
   const washDayOrder = useAppStore((s) => s.washDayOrder);
   const toggleHabitDone = useAppStore((s) => s.toggleHabitDone);
-  const addHabit = useAppStore((s) => s.addHabit);
   const setWashDayEnabled = useAppStore((s) => s.setWashDayEnabled);
   const reorderWashDaySlot = useAppStore((s) => s.reorderWashDaySlot);
   const logTreatmentTaken = useAppStore((s) => s.logTreatmentTaken);
+  const removeTreatmentLog = useAppStore((s) => s.removeTreatmentLog);
 
   const missionNudgeTitle = t('missions.reminder.notification');
   useEffect(() => {
@@ -106,10 +108,7 @@ export default function TodayScreen() {
       openMission(router, mission);
     }
   };
-  const [customHabitName, setCustomHabitName] = useState('');
-  const [customHabitTime, setCustomHabitTime] = useState('09:00');
 
-  const catalog = listDatabaseHabitCatalog();
   const massageRoutines = listMassageRoutines();
 
   const activeHabitsToday = habits.filter((h) => !h.archived && h.daysOfWeek.includes(dow));
@@ -235,7 +234,7 @@ export default function TodayScreen() {
       const takenAt = now();
       const tooClose =
         treatment !== undefined && needsMinoxidilSpacingNotice(treatment, treatmentLogs, takenAt);
-      logTreatmentTaken(trId, takenAt);
+      const log = logTreatmentTaken(trId, takenAt);
       if (treatment) {
         void triggerPulseHaptic(true);
         // Medicines are logged, never scored.
@@ -243,6 +242,7 @@ export default function TodayScreen() {
         showToast({
           message: tooClose ? `${logged}. ${t('treatments.minoxidilSpacingNotice')}` : logged,
           points: 0,
+          onUndo: () => removeTreatmentLog(log.id),
         });
       }
     }
@@ -278,6 +278,40 @@ export default function TodayScreen() {
         onOpenRoutine={(id) => router.push({ pathname: '/routine/[id]', params: { id } })}
         onOpenTimelineItem={handleOpenTimelineItem}
         onUndoTimelineItem={handleUndoTimelineItem}
+        opensScreen={(id) => {
+          const habit = habits.find((h) => `habit:${h.id}` === id);
+          return habit !== undefined && habitLink(habit) !== null;
+        }}
+        dateLabel={format.fullDay(today)}
+        streakLabel={
+          overallStreak.currentStreak > 1
+            ? t('today.habits.streak', { count: overallStreak.currentStreak })
+            : undefined
+        }
+        planActions={
+          <View style={{ gap: theme.spacing.s8 }}>
+            {timeline.length === 0 ? (
+              <PillButton
+                testID="today-add-treatment"
+                variant="secondary"
+                leadingIcon={Pill}
+                label={t('treatments.addTitle')}
+                onPress={() => router.push('/treatments/add')}
+              />
+            ) : null}
+            <PillButton
+              testID="today-add-habit"
+              variant={timeline.length === 0 ? 'primary' : 'secondary'}
+              leadingIcon={Plus}
+              label={
+                habits.some((h) => !h.archived)
+                  ? t('today.habits.manage')
+                  : t('today.habits.addHabit')
+              }
+              onPress={() => setAddHabitOpen(true)}
+            />
+          </View>
+        }
         topSection={
           // Missions, level and this week's active days
           <MissionsCard
@@ -289,76 +323,6 @@ export default function TodayScreen() {
         }
         extraSections={
           <View style={{ gap: theme.layout.cardGap }}>
-            {/* Habits & forgiving streak */}
-            <SectionCard testID="today-habits-card" title={t('today.habits.title')}>
-              {overallStreak.currentStreak > 0 ? (
-                <Badge
-                  label={t('today.habits.streak', { count: overallStreak.currentStreak })}
-                />
-              ) : null}
-              <Text variant="caption" tone="secondary">
-                {t('today.habits.streakRule')}
-              </Text>
-              <PillButton
-                testID="today-add-habit"
-                variant="secondary"
-                leadingIcon={Plus}
-                label={t('today.habits.addHabit')}
-                onPress={() => setAddHabitOpen(true)}
-              />
-            </SectionCard>
-
-            {/* Wash-day sequence ("a common sequence", reorderable) */}
-            <SectionCard testID="today-wash-day-card" title={t('today.washDay.title')}>
-              <Text variant="caption" tone="secondary">
-                {t('today.washDay.subtitle')}
-              </Text>
-              <Chip
-                testID="today-wash-day-toggle"
-                label={
-                  washDayEnabled ? t('today.washDay.toggleOn') : t('today.washDay.toggleOff')
-                }
-                selected={washDayEnabled}
-                onPress={() => setWashDayEnabled(!washDayEnabled)}
-              />
-              {washDayEnabled ? (
-                <View style={{ gap: theme.spacing.s8 }}>
-                  {washDayOrder.map((slot, idx) => (
-                    <View
-                      key={slot}
-                      style={{
-                        flexDirection: 'row',
-                        alignItems: 'center',
-                        gap: theme.spacing.s8,
-                        backgroundColor: theme.colors.bgCardRaised,
-                        padding: theme.spacing.s12,
-                        borderRadius: theme.radius.inner,
-                      }}>
-                      <Text style={{ flex: 1 }}>
-                        {idx + 1}. {washSlotLabel(slot)}
-                      </Text>
-                      <PillButton
-                        variant="secondary"
-                        leadingIcon={ArrowUp}
-                        label=""
-                        accessibilityLabel={t('today.washDay.moveUp')}
-                        disabled={idx === 0}
-                        onPress={() => reorderWashDaySlot(idx, 'up')}
-                      />
-                      <PillButton
-                        variant="secondary"
-                        leadingIcon={ArrowDown}
-                        label=""
-                        accessibilityLabel={t('today.washDay.moveDown')}
-                        disabled={idx === washDayOrder.length - 1}
-                        onPress={() => reorderWashDaySlot(idx, 'down')}
-                      />
-                    </View>
-                  ))}
-                </View>
-              ) : null}
-            </SectionCard>
-
             {/* Quick links to Assessment, Care routines & Treatments */}
             <SectionCard>
               <ListRow
@@ -390,96 +354,57 @@ export default function TodayScreen() {
                 onPress={() => router.push('/treatments')}
               />
             </SectionCard>
+
+            {/* Wash-day sequence ("a common sequence", reorderable) */}
+            <SectionCard testID="today-wash-day-card" title={t('today.washDay.title')}>
+              <SwitchRow
+                testID="today-wash-day-toggle"
+                title={t('today.washDay.toggleOff')}
+                caption={washDayEnabled ? t('today.washDay.subtitle') : undefined}
+                value={washDayEnabled}
+                onChange={setWashDayEnabled}
+              />
+              {washDayEnabled ? (
+                <View style={{ gap: theme.spacing.s8 }}>
+                  {washDayOrder.map((slot, idx) => (
+                    <View
+                      key={slot}
+                      style={{
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        gap: theme.spacing.s8,
+                        backgroundColor: theme.colors.bgCardRaised,
+                        paddingLeft: theme.spacing.s16,
+                        paddingRight: theme.spacing.s4,
+                        borderRadius: theme.radius.inner,
+                      }}>
+                      <Text style={{ flex: 1 }}>
+                        {idx + 1}. {washSlotLabel(slot)}
+                      </Text>
+                      <IconButton
+                        icon={ArrowUp}
+                        accessibilityLabel={t('today.washDay.moveUp')}
+                        disabled={idx === 0}
+                        onPress={() => reorderWashDaySlot(idx, 'up')}
+                      />
+                      <IconButton
+                        icon={ArrowDown}
+                        accessibilityLabel={t('today.washDay.moveDown')}
+                        disabled={idx === washDayOrder.length - 1}
+                        onPress={() => reorderWashDaySlot(idx, 'down')}
+                      />
+                    </View>
+                  ))}
+                </View>
+              ) : null}
+            </SectionCard>
           </View>
         }
       />
 
       <ActionToast toast={toast} onDismiss={dismissToast} />
 
-      <Modal visible={addHabitVisible} animationType="slide" onRequestClose={closeAddHabit}>
-        <Screen testID="add-habit-modal" edges={['top', 'left', 'right', 'bottom']}>
-          <Text variant="title">{t('today.habits.addHabit')}</Text>
-
-          <SectionCard title={t('today.habits.customHabit')}>
-            <TextInput
-              testID="custom-habit-name"
-              value={customHabitName}
-              onChangeText={setCustomHabitName}
-              placeholder={t('today.habits.habitNamePlaceholder')}
-              placeholderTextColor={theme.colors.textSecondary}
-              style={{
-                backgroundColor: theme.colors.bgCardRaised,
-                color: theme.colors.textPrimary,
-                padding: theme.spacing.s12,
-                borderRadius: theme.radius.inner,
-                minHeight: theme.minTouchTarget,
-              }}
-            />
-            <TextInput
-              testID="custom-habit-time"
-              value={customHabitTime}
-              onChangeText={setCustomHabitTime}
-              placeholder={t('today.habits.timePlaceholder')}
-              placeholderTextColor={theme.colors.textSecondary}
-              style={{
-                backgroundColor: theme.colors.bgCardRaised,
-                color: theme.colors.textPrimary,
-                padding: theme.spacing.s12,
-                borderRadius: theme.radius.inner,
-                minHeight: theme.minTouchTarget,
-              }}
-            />
-            <PillButton
-              testID="custom-habit-save"
-              label={t('common.add')}
-              disabled={!customHabitName.trim()}
-              onPress={() => {
-                addHabit({
-                  sourceKind: 'user',
-                  name: customHabitName.trim(),
-                  timeOfDay: /^\d{2}:\d{2}$/.test(customHabitTime) ? customHabitTime : '09:00',
-                  reminderEnabled: true,
-                });
-                setCustomHabitName('');
-                closeAddHabit();
-              }}
-            />
-          </SectionCard>
-
-          <SectionCard title={t('today.habits.fromLibrary')}>
-            <View style={{ gap: theme.spacing.s8 }}>
-              {catalog.map((item) => {
-                const alreadyAdded = habits.some((h) => h.sourceId === item.sourceId);
-                return (
-                  <ListRow
-                    key={`${item.collection}:${item.sourceId}`}
-                    icon={alreadyAdded ? Check : Plus}
-                    title={item.name}
-                    onPress={() => {
-                      if (!alreadyAdded) {
-                        addHabit({
-                          sourceKind: 'database',
-                          sourceCollection: item.collection,
-                          sourceId: item.sourceId,
-                          name: item.name,
-                          reminderEnabled: true,
-                        });
-                      }
-                      closeAddHabit();
-                    }}
-                  />
-                );
-              })}
-            </View>
-          </SectionCard>
-
-          <PillButton
-            variant="secondary"
-            label={t('common.close')}
-            onPress={() => closeAddHabit()}
-          />
-        </Screen>
-      </Modal>
+      <HabitsSheet visible={addHabitVisible} onClose={closeAddHabit} />
     </>
   );
 }

@@ -6,6 +6,7 @@ import { initialAppSnapshot, useAppStore } from '@/data/appStore';
 import { toLocalDate } from '@/db/helpers';
 import type { IntakeSchedule } from '@/db/schema';
 import { addDays } from '@/features/habits/streaks';
+import { formatDay } from '@/ui/format';
 import { TrendsCard } from '@/features/insights/TrendsCard';
 import { buildTrends, type TrendsInput } from '@/features/insights/trendsLogic';
 
@@ -152,7 +153,7 @@ describe('TrendsCard', () => {
     expect(screen.getByTestId('trends-chart')).toBeTruthy();
     expect(screen.getByText(/^Entries in this period: 1\./)).toBeTruthy();
     expect(screen.getByTestId(`trends-span-${added!.id}`)).toBeTruthy();
-    expect(screen.getByText(`${today}: Illness`)).toBeTruthy();
+    expect(screen.getByText(`${formatDay(today, 'en')}: Illness`)).toBeTruthy();
     expect(screen.getByText(/does not mean the treatment caused it/)).toBeTruthy();
   });
 });

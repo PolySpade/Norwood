@@ -32,7 +32,7 @@ export default function CareRoutinesIndexScreen() {
   const deleteCustomRoutine = useAppStore((s) => s.deleteCustomRoutine);
 
   return (
-    <Screen testID="care-index-screen" edges={['top', 'left', 'right', 'bottom']}>
+    <Screen testID="care-index-screen" edges={['left', 'right', 'bottom']}>
       <Text variant="title">{t('care.title')}</Text>
       <Text tone="secondary">{content.care_routines.honest_summary}</Text>
 

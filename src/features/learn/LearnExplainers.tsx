@@ -10,8 +10,7 @@ import {
   type ContentDocument,
   type FlagOverride,
 } from '@/content';
-import { Badge, GradeBadge, ListRow, SectionCard, Text } from '@/ui/components';
-import { ExternalLink } from '@/ui/icons';
+import { Badge, Disclosure, GradeBadge, SectionCard, SourceLinks, Text } from '@/ui/components';
 import { useTheme } from '@/ui/theme';
 
 import { listVisibleExplainers } from './explainersLogic';
@@ -42,16 +41,14 @@ export function LearnExplainers({
 
   return (
     <SectionCard testID="learn-explainers" title={t('learn.explainers.sectionTitle')}>
+      <View style={{ gap: theme.spacing.s8 }}>
       {explainers.map((item) => (
-        <View key={item.id} testID={`explainer-${item.id}`} style={{ gap: theme.spacing.s8 }}>
-          <View
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: theme.spacing.s8,
-              flexWrap: 'wrap',
-            }}>
-            {item.grade ? (
+        <Disclosure
+          key={item.id}
+          testID={`explainer-${item.id}`}
+          title={item.title}
+          leading={
+            item.grade ? (
               <GradeBadge
                 grade={item.grade}
                 label={t('routine.gradeLabel', {
@@ -59,12 +56,8 @@ export function LearnExplainers({
                   meaning: doc.meta.grade_scale[item.grade],
                 })}
               />
-            ) : null}
-            <Text variant="bodyStrong" style={{ flex: 1 }}>
-              {item.title}
-            </Text>
-          </View>
-
+            ) : undefined
+          }>
           {item.hasPendingFieldReview ? (
             <Badge tone="neutral" label={t('learn.explainers.pendingBadge')} />
           ) : null}
@@ -95,17 +88,10 @@ export function LearnExplainers({
             </>
           ) : null}
 
-          {item.sources.map((url) => (
-            <ListRow
-              key={url}
-              icon={ExternalLink}
-              title={t('common.openSource')}
-              caption={url}
-              onPress={onOpenUrl ? () => onOpenUrl(url) : undefined}
-            />
-          ))}
-        </View>
+          <SourceLinks urls={item.sources} onOpenUrl={onOpenUrl} />
+        </Disclosure>
       ))}
+      </View>
     </SectionCard>
   );
 }
